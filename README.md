@@ -121,7 +121,7 @@ kit/                   Google Maps Scraper Kit 2.3.2, sem alterações
 data/                  banco, backups, exportações e registros (fora do Git)
 ```
 
-O motor escuta apenas em `127.0.0.1`, na porta 8791, e é encerrado ao fechar o programa. Se uma busca falhar, veja `data/logs/ultima_busca.log`.
+O motor escuta apenas em `127.0.0.1`, na porta 8791 (8792 no programa instalado), e é encerrado ao fechar o programa. Se uma busca falhar, veja `data/logs/ultima_busca.log`.
 
 ## Testes
 

@@ -15,7 +15,9 @@ from dataclasses import asdict, dataclass
 
 import paths
 
-PORTA = "8791"          # própria, para não disputar a 8080 com outra cópia do kit
+# Própria, para não disputar a 8080 com outra cópia do kit. O instalado usa outra: cada busca limpa as anteriores do
+# motor, e ele não pode ser o mesmo do programa que roda pela pasta.
+PORTA = "8792" if paths.INSTALADO else "8791"
 PARECIDAS = 5           # empresas mostradas quando nenhuma tem o nome procurado
 ESPERA_CANCELAR = 20    # segundos para o motor gravar os resultados parciais antes de ser encerrado
 ABRANGENCIAS = {        # rótulo -> argumentos do kit
