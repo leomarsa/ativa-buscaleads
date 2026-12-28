@@ -59,6 +59,12 @@ class JanelaFunil(Janela):
         self._linha += 1
         return w
 
+    def ajustar(self):
+        """Refaz o tamanho depois que o conteúdo muda: a janela aberta tem tamanho fixo e cortaria os botões."""
+        self.update_idletasks()
+        if self.winfo_viewable() and (self.winfo_reqwidth() > self.winfo_width() or self.winfo_reqheight() != self.winfo_height()):
+            E.centralizar(self, self.master.winfo_toplevel())
+
     def ler(self, chave) -> str:
         w = self.w[chave]
         return (w.get("1.0", "end") if isinstance(w, tk.Text) else w.get()).strip()
@@ -109,6 +115,7 @@ class JanelaFunil(Janela):
         self.trocar("hora", "")
         for w in self._proposta:
             (w.grid if self.ler_etapa() == "proposta" else w.grid_remove)()
+        self.ajustar()
 
     def ler_proposta(self) -> dict:
         if self.ler_etapa() != "proposta":
@@ -215,6 +222,7 @@ class JanelaPerdido(JanelaFunil):
         self.w["retorno"].state(["disabled" if nunca else "!disabled"])
         self.lb.configure(text="O número fica bloqueado para mensagens, e a empresa não volta ao funil." if nunca
                           else "Deixe a data em branco se não quiser retomar.")
+        self.ajustar()
 
     def gravar(self):
         motivo, retorno = self.v_motivo.get(), self.ler("retorno")
@@ -296,6 +304,7 @@ class JanelaAdicionar(JanelaFunil):
         self.lb_dias.configure(text="Primeiros contatos em " + ", ".join(dias[:6]) + (
             f" e mais {len(dias) - 6} dias" if len(dias) > 6 else "") if dias else " ")
         self.bt.state(["!disabled" if n else "disabled"])
+        self.ajustar()
 
     def gravar(self):
         self.entraram = len(F.adicionar(self.ids, self.ler("servico"), *self._dados())["entram"])
