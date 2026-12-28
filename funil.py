@@ -5,11 +5,12 @@ from tkinter import ttk
 
 import estilo as E
 import funil_dados as F
+import ui_icons as UI
 from busca import simplificar
-from componentes import Card, cabecalho
+from componentes import CampoFiltro, Card, cabecalho
 from funil_janelas import AcoesFunil, Ficha, JanelaServicos
 
-FUNDO_COLUNA, BORDA_CARTAO = "#E9EEF2", "#C9D3DB"
+FUNDO_COLUNA = E.MARFIM_ESCURO
 MAX_CARTOES = 60
 
 
@@ -29,17 +30,17 @@ def resumo(o: dict) -> str:
     return F.mostrar_valor(o["valor"]) or o["ultima_nota"] or ("Sem site publicado" if not o["site"] else o["categoria"] or o["cidade"])
 
 
-class Coluna(tk.Frame):
+class Coluna(ttk.Frame):
     """Cartões de uma etapa, desenhados em um Canvas. A barra só aparece quando falta altura."""
 
     def __init__(self, pai, titulo, ao_escolher, ao_abrir, ao_menu):
-        super().__init__(pai, bg=FUNDO_COLUNA)
+        super().__init__(pai, style="Coluna.TFrame", padding=E.FOLGA_CARTAO)
         self.ao_escolher, self.ao_abrir, self.ao_menu = ao_escolher, ao_abrir, ao_menu
         self.itens, self.atual, self._largura, self._agendado = [], None, 0, None
-        topo = tk.Frame(self, bg=E.AZUL_PETROLEO, padx=9, pady=5)
+        topo = tk.Frame(self, bg=FUNDO_COLUNA, padx=10, pady=5)
         topo.grid(row=0, column=0, columnspan=2, sticky="ew")
-        tk.Label(topo, text=titulo, bg=E.AZUL_PETROLEO, fg=E.BRANCO, font=E.F_NEGRITO).pack(side="left")
-        self.lb = tk.Label(topo, bg=E.AZUL_PETROLEO, fg=E.BRANCO, font=E.F_PEQUENA)
+        tk.Label(topo, text=titulo, bg=FUNDO_COLUNA, fg=E.TEXTO, font=E.fonte_titulo(12)).pack(side="left")
+        self.lb = tk.Label(topo, bg=FUNDO_COLUNA, fg=E.TEXTO_SUAVE, font=E.F_PEQUENA)
         self.lb.pack(side="right")
         self.cv = tk.Canvas(self, bg=FUNDO_COLUNA, highlightthickness=0, bd=0, width=60, height=60)
         self.cv.grid(row=1, column=0, sticky="nsew")
@@ -69,6 +70,14 @@ class Coluna(tk.Frame):
             if tag.startswith("o"):
                 return acao(int(tag[1:]))
 
+    def _cartao(self, largura, altura, selecionado):
+        from PIL import Image, ImageDraw, ImageTk
+        img = Image.new("RGB", (largura * 3, altura * 3), FUNDO_COLUNA)
+        d, g = ImageDraw.Draw(img), 6 if selecionado else 3
+        d.rounded_rectangle((0, 0, largura * 3 - 1, altura * 3 - 1), 18, fill=E.TERRACOTA if selecionado else "#D5D2C9")
+        d.rounded_rectangle((g, g, largura * 3 - 1 - g, altura * 3 - 1 - g), 18 - g, fill=E.BRANCO)
+        return ImageTk.PhotoImage(img.resize((largura, altura), Image.Resampling.LANCZOS), master=self)
+
     def desenhar(self):
         self._agendado = None
         cv, L = self.cv, self.cv.winfo_width()
@@ -78,13 +87,14 @@ class Coluna(tk.Frame):
         negrito, pequena = normal.copy(), normal.copy()
         negrito.configure(weight="bold")
         pequena.configure(size=max(8, abs(normal.cget("size")) - 1))
-        a1, a2, m = normal.metrics("linespace"), pequena.metrics("linespace"), 8
+        a1, a2, m = normal.metrics("linespace"), pequena.metrics("linespace"), 6
         alt = 2 * a1 + 2 * a2 + 27
         cv.delete("all")
-        y = m
+        self._fundos = {sel: self._cartao(L - 2 * m, alt, sel) for sel in (False, True)}
+        y = 2
         for o in self.itens[:MAX_CARTOES]:
             tag, sel = f"o{o['id']}", o["id"] == self.atual
-            cv.create_rectangle(m, y, L - m, y + alt, fill=E.BRANCO, outline=E.VERDE_PETROLEO if sel else BORDA_CARTAO, width=2 if sel else 1, tags=tag)
+            cv.create_image(m, y, image=self._fundos[sel], anchor="nw", tags=tag)
             x, largura, tarde = m + 9, L - 2 * m - 18, F.atraso(o) > 0
             for texto, fonte, cor, dy in ((o["nome"], negrito, E.TEXTO, 7), (resumo(o), pequena, E.TEXTO_SUAVE, 8 + a1),
                                           (o["acao"], normal, E.TEXTO, 18 + a1 + a2),
@@ -110,15 +120,14 @@ class AbaQuadro(ttk.Frame, AcoesFunil):
              "Atrasadas e de hoje": lambda o: F.atraso(o) >= 0}
 
     def __init__(self, pai, app):
-        super().__init__(pai, padding=(10, 8, 10, 4))
+        super().__init__(pai, padding=(0, 9, 0, 0))
         self.app, self.ativando, self.itens, self.sel = app, False, [], None
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
         barra = ttk.Frame(self)
         barra.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        ttk.Label(barra, text="Filtrar:").pack(side="left", padx=(0, 6))
         self.v_texto, self.v_servico, self.v_acao = tk.StringVar(self), tk.StringVar(self, self.TODOS), tk.StringVar(self, "Todas")
-        ttk.Entry(barra, textvariable=self.v_texto, width=22).pack(side="left")
+        CampoFiltro(barra, self.v_texto, "Filtrar empresas", 26).pack(side="left")
         self.cb = ttk.Combobox(barra, textvariable=self.v_servico, state="readonly", width=20)
         self.cb.pack(side="left", padx=6)
         ttk.Label(barra, text="Próxima ação:").pack(side="left", padx=(4, 6))
@@ -135,9 +144,10 @@ class AbaQuadro(ttk.Frame, AcoesFunil):
         for i, (e, nome) in enumerate(F.ETAPAS.items()):
             q.columnconfigure(i, weight=1, uniform="etapa")
             self.colunas[e] = Coluna(q, nome, self.escolher, self.abrir, self._menu)
-            self.colunas[e].grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 7, 0))
+            self.colunas[e].grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 9, 0))
         self.lb_vazio = tk.Label(q, text="O funil está vazio. Em Meus leads, selecione as empresas e clique em Adicionar ao funil.",
-                                 bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_NORMAL, padx=18, pady=12, highlightbackground=E.BORDA, highlightthickness=1)
+                                 bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_NORMAL, padx=18, pady=12,
+                                 highlightbackground=E.BORDA, highlightthickness=1)
         acoes = ttk.Frame(self)
         acoes.grid(row=2, column=0, sticky="ew", pady=6)
         self.botoes = {}
@@ -229,7 +239,7 @@ class AbaEncerradas(ttk.Frame, AcoesFunil):
                "Retorno até hoje": lambda o: o["acao_data"] and F.atraso(o) >= 0}
 
     def __init__(self, pai, app):
-        super().__init__(pai, padding=(10, 8, 10, 4))
+        super().__init__(pai, padding=(0, 9, 0, 0))
         self.app, self.ativando, self.itens = app, False, {}
         self.columnconfigure(0, weight=1)
         self.rowconfigure(2, weight=1)
@@ -243,9 +253,8 @@ class AbaEncerradas(ttk.Frame, AcoesFunil):
             self.cards[k].grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 3, 0 if i == 3 else 3))
         barra = ttk.Frame(self)
         barra.grid(row=1, column=0, sticky="ew", pady=(0, 5))
-        ttk.Label(barra, text="Filtrar:").pack(side="left", padx=(0, 6))
         self.v_texto, self.v_filtro, self.v_motivo = tk.StringVar(self), tk.StringVar(self, "Todas"), tk.StringVar(self, "Todos os motivos")
-        ttk.Entry(barra, textvariable=self.v_texto, width=30).pack(side="left")
+        CampoFiltro(barra, self.v_texto, "Filtrar por empresa, cidade ou serviço", 36).pack(side="left")
         ttk.Combobox(barra, textvariable=self.v_filtro, values=list(self.FILTROS), state="readonly", width=16).pack(side="left", padx=6)
         ttk.Combobox(barra, textvariable=self.v_motivo, values=["Todos os motivos", *F.MOTIVOS], state="readonly", width=22).pack(side="left")
         for v in (self.v_texto, self.v_filtro, self.v_motivo):
@@ -319,7 +328,7 @@ class TelaFunil(ttk.Frame):
         topo = ttk.Frame(self)
         topo.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         cabecalho(topo, "Funil de vendas", "Do primeiro contato à venda, com uma próxima ação para cada empresa.").pack(side="left")
-        ttk.Button(topo, text="Adicionar empresas", style="Accent.TButton", command=self.adicionar).pack(side="right")
+        UI.botao(ttk.Button(topo, text="Adicionar empresas", style="Accent.TButton", command=self.adicionar), "novo", E.BRANCO).pack(side="right")
         self.nb = ttk.Notebook(self)
         self.nb.grid(row=1, column=0, sticky="nsew")
         self.quadro, self.encerradas = AbaQuadro(self.nb, app), AbaEncerradas(self.nb, app)

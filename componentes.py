@@ -21,7 +21,7 @@ from whatsapp_api import ErroEvolution, nome_estado
 
 def cabecalho(pai, titulo, subtitulo):
     f = ttk.Frame(pai)
-    ttk.Label(f, text=titulo, font=(E.FONTE, 17, "bold")).pack(anchor="w")
+    ttk.Label(f, text=titulo, font=E.F_PAGINA).pack(anchor="w")
     f.subtitulo = ttk.Label(f, text=subtitulo, style="Suave.TLabel")
     f.subtitulo.pack(anchor="w")
     return f
@@ -32,7 +32,46 @@ def data_br(texto: str) -> str:
 
 
 def painel(pai):
-    return tk.Frame(pai, bg=E.BRANCO, highlightbackground=E.BORDA, highlightcolor=E.BORDA, highlightthickness=1)
+    """Cartão branco com borda e cantos arredondados."""
+    return E.cartao(pai)
+
+
+def secao(pai, titulo, icone="", folga=12):
+    """(cartão, corpo): cartão com título dentro. O corpo é onde entram os campos."""
+    c = painel(pai)
+    cab = tk.Frame(c, bg=E.BRANCO)
+    cab.pack(fill="x", padx=folga, pady=(6, 4))
+    if icone:
+        UI.icone(cab, icone, E.TERRACOTA, E.BRANCO, 18).pack(side="left", padx=(0, 8))
+    tk.Label(cab, text=titulo, bg=E.BRANCO, fg=E.TEXTO, font=E.F_TITULO).pack(side="left")
+    corpo = tk.Frame(c, bg=E.BRANCO)
+    corpo.pack(fill="both", expand=True, padx=folga, pady=(0, 10))
+    return c, corpo
+
+
+class CampoFiltro(ttk.Entry):
+    """Campo de filtro com lupa e texto de exemplo, que some quando se digita."""
+
+    def __init__(self, pai, variavel, exemplo="Filtrar", largura=30):
+        super().__init__(pai, textvariable=variavel, width=largura, style="Filtro.TEntry")
+        self.var = variavel
+        self.exemplo = tk.Label(self, text=exemplo, bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_PEQUENA, bd=0, padx=0, pady=0, cursor="xterm")
+        self.exemplo.bind("<Button-1>", lambda e: self.focus_set())
+        self._recuo = round(34 * UI.escala(self))
+        self._rastro = variavel.trace_add("write", self._mostrar)
+        self.bind("<Destroy>", self._soltar, add="+")
+        self._mostrar()
+
+    def _mostrar(self, *_):
+        if self.var.get():
+            self.exemplo.place_forget()
+        else:
+            self.exemplo.place(x=self._recuo, rely=.5, anchor="w")
+
+    def _soltar(self, _):
+        if self._rastro:
+            self.var.trace_remove("write", self._rastro)
+            self._rastro = None
 
 
 def quebrar(lb):
@@ -42,17 +81,25 @@ def quebrar(lb):
     return lb
 
 
-class Card(tk.Frame):
-    def __init__(self, pai, titulo, icone, cor=E.VERDE_PETROLEO, fundo="#E3F1F1"):
-        super().__init__(pai, bg=E.BRANCO, highlightbackground=E.BORDA, highlightthickness=1)
-        quadro = tk.Frame(self, bg=fundo, padx=6, pady=6)
-        quadro.grid(row=0, column=0, rowspan=3, padx=(8, 8), pady=6)
-        UI.icone(quadro, icone, cor, fundo, 20).pack()
-        tk.Label(self, text=titulo, font=E.F_PEQUENA, fg=E.TEXTO, bg=E.BRANCO).grid(row=0, column=1, sticky="sw", pady=(3, 0))
-        self._valor = tk.Label(self, text="0", font=(E.FONTE, 14, "bold"), fg=E.TEXTO, bg=E.BRANCO)
-        self._valor.grid(row=1, column=1, sticky="w")
-        self._sub = tk.Label(self, text="", font=E.F_PEQUENA, fg=E.TEXTO_SUAVE, bg=E.BRANCO)
-        self._sub.grid(row=2, column=1, sticky="nw", pady=(0, 3))
+class Card(ttk.Frame):
+    """Número em destaque com ícone e título. empilhado: a observação vai embaixo do número, e não ao lado."""
+
+    def __init__(self, pai, titulo, icone, empilhado=False):
+        super().__init__(pai, style="Cartao.TFrame", padding=E.FOLGA_CARTAO)
+        cab = tk.Frame(self, bg=E.BRANCO)
+        cab.pack(fill="x", padx=10, pady=(4, 0))
+        UI.icone(cab, icone, E.TERRACOTA, E.BRANCO, 17).pack(side="left", padx=(0, 6))
+        tk.Label(cab, text=titulo, font=E.F_NORMAL, fg=E.TEXTO_SUAVE, bg=E.BRANCO, pady=0).pack(side="left")
+        linha = tk.Frame(self, bg=E.BRANCO)
+        linha.pack(fill="x", padx=10, pady=(0, 4))
+        self._valor = tk.Label(linha, text="0", font=E.F_NUMERO, fg=E.TEXTO, bg=E.BRANCO, pady=0)
+        self._sub = tk.Label(linha, text="", font=E.F_PEQUENA, fg=E.TEXTO_SUAVE, bg=E.BRANCO, pady=0)
+        if empilhado:
+            self._valor.pack(anchor="w")
+            self._sub.pack(anchor="w")
+        else:
+            self._valor.pack(side="left")
+            self._sub.pack(side="left", padx=(8, 0), anchor="s", pady=(0, 3))
 
     def definir(self, valor, sub=""):
         self._valor.configure(text=f"{valor:,}".replace(",", "."))
@@ -99,14 +146,14 @@ class IconesWhatsApp:
     def _desenhar(self):
         self._agendado = None
         fonte = tkfont.Font(self.tv, ttk.Style(self.tv).lookup("Treeview", "font"))      # muda com a densidade da tela
-        n, recuo = 0, fonte.measure("(65) 99999-9999") + 14
+        n, recuo = 0, E.RECUO_CELULA + fonte.measure("(65) 99999-9999") + 6
         selecionados = set(self.tv.selection())
         for iid, x, y, largura, altura in self._linhas_visiveis() if self.ids else ():
             if iid not in self.ids or x + recuo < 0 or recuo + self.lado > largura:
                 continue
             if n == len(self._rotulos):
                 self._rotulos.append(self._novo())
-            fundo = E.VERDE_PETROLEO if iid in selecionados else (
+            fundo = E.SELECAO if iid in selecionados else (
                 E.LINHA_ALTERNADA if "impar" in self.tv.item(iid, "tags") else E.BRANCO)
             self._rotulos[n].configure(bg=fundo)
             self._rotulos[n].place(x=x + recuo, y=y + (altura - self.lado) // 2, width=self.lado, height=self.lado)
@@ -244,9 +291,8 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
 
         barra = ttk.Frame(self)
         barra.grid(row=1, column=0, sticky="ew", pady=(0, 5))
-        ttk.Label(barra, text="Filtrar:").pack(side="left", padx=(0, 6))
         self.v_texto = tk.StringVar()
-        ttk.Entry(barra, textvariable=self.v_texto, width=30).pack(side="left")
+        CampoFiltro(barra, self.v_texto, "Filtrar por nome, telefone ou cidade", 36).pack(side="left")
         self.v_filtro = tk.StringVar(value=next(iter(self.FILTROS)))
         cb = ttk.Combobox(barra, textvariable=self.v_filtro, values=list(self.FILTROS), state="readonly", width=16)
         cb.pack(side="left", padx=6)
@@ -257,6 +303,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         self.bt_lista = ttk.Button(barra, text="Importar para lista", command=self.adicionar_a_lista)
         self.bt_lista.pack(side="right", padx=4, before=self.lb_total)
         self.bt_funil = ttk.Button(barra, text="Adicionar ao funil", command=self.adicionar_ao_funil)
+        UI.botao(self.bt_funil, "funil", E.TEXTO)
         self.bt_funil.pack(side="right", before=self.lb_total)
         self._timer = None
         self.v_texto.trace_add("write", self._digitou)
@@ -295,6 +342,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
             b.pack(side="left", padx=(0, 4))
         self.bt_csv = ttk.Button(acoes, text="Exportar CSV", style="Accent.TButton", command=lambda: self.exportar("csv"))
         self.bt_xlsx = ttk.Button(acoes, text="Exportar Excel", command=lambda: self.exportar("xlsx"))
+        UI.botao(self.bt_csv, "baixar", E.BRANCO)
         self.bt_csv.pack(side="right")
         self.bt_xlsx.pack(side="right", padx=4)
         self.definir([])

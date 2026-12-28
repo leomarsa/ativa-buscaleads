@@ -2,6 +2,8 @@ import tkinter as tk
 from tkinter import ttk
 import sys
 
+import estilo as E
+
 MODOS = ('Automático', 'Compacto', 'Normal', 'Confortável')
 
 def area_util(root):
@@ -80,17 +82,17 @@ def aplicar_estilos(widget, modo=None, dpi=None):
     gestor = getattr(root, "layout", None)
     modo = modo or getattr(gestor, "atual", None) or "Compacto"
     dpi = dpi if dpi is not None else float(root.tk.call("tk", "scaling"))/(96/72)
-    p, v, row, fonte = {"Compacto": (6,2,22,9), "Normal": (12,6,28,10), "Confortável": (15,8,34,11)}[modo]
+    p, v, row, fonte = {"Compacto": (7,0,24,9), "Normal": (12,3,30,10), "Confortável": (15,6,36,11)}[modo]
     st = ttk.Style(root)
-    st.configure(".", font=("Segoe UI", fonte))
-    for nome in ("TButton", "Header.TButton"):
-        st.configure(nome, padding=(p,v))
-    for nome in ("TEntry", "TCombobox"): st.configure(nome, padding=v)
-    for nome in ("TNotebook.Tab",):
-        st.configure(nome, padding=(p,v))
-    for nome in ("Treeview", "Painel.Treeview"):
-        st.configure(nome, rowheight=max(18,round(row*dpi)), font=("Segoe UI",fonte))
-        st.configure(nome+".Heading", padding=(p,v))
+    st.configure(".", font=E.fonte(fonte))
+    root._fonte_campos.configure(size=E.fonte(fonte)[1])
+    st.configure("TButton", padding=(p,v))
+    for nome in ("Accent.TButton", "Contorno.TButton"): st.configure(nome, font=E.fonte(fonte, "bold"))
+    for nome in ("Suave.TLabel", "Mini.TButton"): st.configure(nome, font=E.fonte(max(9, fonte-1)))
+    for nome in ("TEntry", "TCombobox", "TSpinbox"): st.configure(nome, padding=(5,v))
+    st.configure("TNotebook.Tab", padding=(p+4,v+2))
+    st.configure("Treeview", rowheight=max(18,round(row*dpi)), font=E.fonte(fonte))
+    st.configure("Treeview.Heading", padding=(E.RECUO_CELULA,v+2), font=E.fonte(max(9, fonte-1), "bold"))
 
 
 def tooltip(widget, texto, habilitado=lambda: True):
@@ -101,7 +103,7 @@ def tooltip(widget, texto, habilitado=lambda: True):
         janela = tk.Toplevel(widget)
         janela.overrideredirect(True)
         janela.geometry(f'+{ev.x_root+12}+{ev.y_root+12}')
-        ttk.Label(janela, text=texto, padding=4).pack()
+        tk.Label(janela, text=texto, bg=E.NOITE, fg=E.BRANCO, font=E.F_PEQUENA, padx=8, pady=3).pack()
     def fechar(ev):
         nonlocal janela
         if janela is not None:

@@ -25,8 +25,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.8.2"
-LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
+VERSAO = "1.9.0"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
         ("campanhas", "Campanhas", campanhas.TelaCampanhas),
@@ -95,46 +94,34 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------ estrutura
     def _montar_lateral(self):
-        lat = self._lateral = tk.Frame(self, bg=LATERAL, width=236)
+        lat = self._lateral = tk.Frame(self, bg=E.FUNDO, width=236)
         lat.grid(row=0, column=0, rowspan=2, sticky="ns")
         lat.pack_propagate(False)
-        self._toggle = UI.icone(lat, "menu", "#C8D8E5", LATERAL, 18)
-        self._toggle.pack(anchor="e", padx=10, pady=(8, 2))
+        tk.Frame(lat, bg=E.BORDA, width=1).place(relx=1, rely=0, relheight=1, anchor="ne")
+        topo = tk.Frame(lat, bg=E.FUNDO)
+        topo.pack(fill="x", padx=(12, 9), pady=(12, 12))
+        self._img_marca = UI.marca(self, round(28 * UI.escala(self)))
+        self._marca = tk.Label(topo, image=self._img_marca, bg=E.FUNDO, bd=0)
+        self._nome = tk.Frame(topo, bg=E.FUNDO)
+        self._partes_nome = [tk.Label(self._nome, text=texto, fg=E.MARINHO, bg=E.FUNDO, bd=0, padx=0) for texto in ("ativa", "BuscaLEADs")]
+        for lb in self._partes_nome:
+            lb.pack(side="left")
+        self._toggle = UI.icone(topo, "menu", E.TEXTO_SUAVE, E.FUNDO, 17)
+        self._toggle.configure(cursor="hand2")
         self._toggle.bind("<Button-1>", lambda e: self._alternar_lateral())
         tooltip(self._toggle, "Recolher ou expandir menu")
-        self._marca = tk.Frame(lat, bg=LATERAL)
-        self._marca.pack(fill="x", padx=(12, 4), pady=(5, 14))
-        try:
-            self._img_marca = tk.PhotoImage(master=self, file=str(paths.ASSETS / "marca_clara.png"))
-            tk.Label(self._marca, image=self._img_marca, bg=LATERAL, bd=0).pack(side="left", padx=(0, 8))
-        except tk.TclError:
-            pass
-        for texto, cor, fonte in (("ativa", E.BRANCO, (E.FONTE, 12, "bold")), ("BuscaLEADs", "#2EC4B6", (E.FONTE, 12))):
-            tk.Label(self._marca, text=texto, fg=cor, bg=LATERAL, font=fonte, bd=0, padx=0).pack(side="left")
         self.nav = {chave: self._botao_nav(lat, chave, rotulo, lambda c=chave: self.mostrar(c)) for chave, rotulo, _ in MENU}
-        tk.Frame(lat, bg="#2C4A6B", height=1).pack(fill="x", padx=16, pady=(10, 8))
+        tk.Frame(lat, bg=E.BORDA, height=1).pack(fill="x", padx=16, pady=8)
         self.bt_sair = self._botao_nav(lat, "sair", "Sair", self.sair)
 
     def _botao_nav(self, pai, chave, rotulo, acao):
-        f = tk.Frame(pai, bg=LATERAL, cursor="hand2")
-        f.pack(fill="x", padx=8, pady=1)
-        ic = UI.icone(f, chave, "#C8D8E5", LATERAL, 18)
-        ic.pack(side="left", padx=(10, 9), pady=6)
-        lb = tk.Label(f, text=rotulo, font=(E.FONTE, 10), fg="#D7E3EC", bg=LATERAL, anchor="w")
-        lb.pack(side="left", fill="x", expand=True)
-
-        def pintar(cor):
-            for w in (f, ic, lb):
-                w.configure(bg=cor)
-            UI.desenhar(ic, chave, "#58DBBD" if cor == LATERAL_ATIVO else "#C8D8E5", 18)
-            lb.configure(fg=E.BRANCO if cor == LATERAL_ATIVO else "#D7E3EC")
-
-        for w in (f, ic, lb):
-            w.bind("<Button-1>", lambda e: acao())
-            w.bind("<Enter>", lambda e: pintar(LATERAL_HOVER) if f.cget("bg") != LATERAL_ATIVO else None)
-            w.bind("<Leave>", lambda e: pintar(LATERAL) if f.cget("bg") != LATERAL_ATIVO else None)
-        tooltip(ic, rotulo, lambda: self._lateral_recolhida)
-        return {"pintar": pintar, "label": lb, "icon": ic}
+        lado = round(18 * UI.escala(self))
+        b = ttk.Button(pai, style="Nav.TButton", compound="left", command=acao, cursor="hand2",
+                       image=(UI.imagem(self, chave, E.TEXTO_SUAVE, lado), "selected", UI.imagem(self, chave, E.TERRACOTA, lado)))
+        b.rotulo = rotulo
+        b.pack(fill="x", padx=8, pady=1)
+        tooltip(b, rotulo, lambda: self._lateral_recolhida)
+        return b
 
     def _alternar_lateral(self):
         self._lateral_recolhida = not self._lateral_recolhida
@@ -146,33 +133,38 @@ class App(tk.Tk):
         recolhida = self._lateral_recolhida
         if self.layout is None:         # primeira chamada, de dentro do próprio gestor: ajustado logo depois
             return
-        largura = 56 if recolhida else (200 if self.layout.atual == "Compacto" else 236)
-        self._lateral.configure(width=round(largura * max(1.0, self.winfo_fpixels("1i") / 96)))
+        compacto, escala = self.layout.atual == "Compacto", UI.escala(self)
+        largura = 58 if recolhida else 204 if compacto else 240
+        self._lateral.configure(width=round(largura * escala))
+        lado, acima, abaixo = {"Compacto": (14, 8, 0), "Normal": (22, 14, 2)}.get(self.layout.atual, (28, 18, 4))
+        self.area.configure(padding=(lado, acima, lado, abaixo))
+        for w in (self._marca, self._nome, self._toggle):
+            w.pack_forget()
         if recolhida:
-            self._marca.pack_forget()
-        elif not self._marca.winfo_manager():
-            self._marca.pack(fill="x", padx=(12, 4), pady=(5, 14), after=self._toggle)
+            self._marca.pack(pady=(0, 10))
+            self._toggle.pack()
+        else:
+            for lb, fonte in zip(self._partes_nome, (E.FONTE_TITULO, E.FONTE_LEVE)):
+                lb.configure(font=(fonte, 12 if compacto else 15))
+            self._marca.pack(side="left", padx=(0, 7))
+            self._nome.pack(side="left")
+            self._toggle.pack(side="right")
         for b in (*self.nav.values(), self.bt_sair):
-            if recolhida:
-                b["label"].pack_forget()
-                b["icon"].pack_configure(padx=8)
-            else:
-                b["icon"].pack_configure(padx=(10, 9))
-                b["label"].pack(side="left", fill="x", expand=True)
+            b.configure(text="" if recolhida else "   " + b.rotulo)
 
     def _montar_rodape(self):
-        r = tk.Frame(self, bg=E.BRANCO, highlightbackground=E.BORDA, highlightthickness=1)
+        r = tk.Frame(self, bg=E.FUNDO)
         r.grid(row=1, column=1, sticky="ew")
-        tk.Label(r, text="●", fg=E.POSITIVO, bg=E.BRANCO, font=E.F_PEQUENA).pack(side="left", padx=(14, 4), pady=4)
-        self.lb_rodape = tk.Label(r, text="", fg=E.POSITIVO, bg=E.BRANCO, font=E.F_PEQUENA)
+        tk.Frame(r, bg=E.BORDA, height=1).pack(fill="x")
+        tk.Label(r, text="●", fg=E.POSITIVO, bg=E.FUNDO, font=E.F_PEQUENA).pack(side="left", padx=(16, 5), pady=3)
+        self.lb_rodape = tk.Label(r, text="", fg=E.TEXTO_SUAVE, bg=E.FUNDO, font=E.F_PEQUENA)
         self.lb_rodape.pack(side="left")
-        self.lb_dados = tk.Label(r, fg=E.TEXTO_SUAVE, bg=E.BRANCO, font=E.F_PEQUENA)
-        self.lb_dados.pack(side="right", padx=14)
-        credito = tk.Frame(r, bg=E.BRANCO)
+        self.lb_dados = tk.Label(r, fg=E.TEXTO_SUAVE, bg=E.FUNDO, font=E.F_PEQUENA)
+        self.lb_dados.pack(side="right", padx=16)
+        credito = tk.Frame(r, bg=E.FUNDO)
         credito.pack(expand=True)
-        tk.Label(credito, text="Desenvolvido por", fg=E.TEXTO_SUAVE, bg=E.BRANCO, font=E.F_PEQUENA).pack(side="left", padx=2, pady=4)
-        sobre.Link(credito, creditos.DESENVOLVEDOR, lambda: self.mostrar("info"), "#102B49", (E.FONTE, 9, "bold")).pack(
-            side="left", padx=2, pady=4)
+        tk.Label(credito, text="Desenvolvido por", fg=E.TEXTO_SUAVE, bg=E.FUNDO, font=E.F_PEQUENA).pack(side="left", padx=2, pady=3)
+        sobre.Link(credito, creditos.DESENVOLVEDOR, lambda: self.mostrar("info"), E.NOITE, E.F_NEGRITO_PEQUENA).pack(side="left", padx=2, pady=3)
         self._partes_rodape = ()
         r.bind("<Configure>", lambda e: self._ajustar_rodape(e.width))
         self._rodape_padrao()
@@ -204,12 +196,11 @@ class App(tk.Tk):
                 t.grid_remove()
         nova.grid()
         for k, b in self.nav.items():
-            b["pintar"](LATERAL_ATIVO if k == chave else LATERAL)
+            b.state(["selected" if k == chave else "!selected"])
         if hasattr(nova, "ao_mostrar"):
             nova.ao_mostrar()
 
     def abrir_sobre(self):
-        self.nav["info"]["pintar"](LATERAL)
         self._sobre = self._sobre or sobre.JanelaSobre(self)
         self._sobre.abrir()
 
