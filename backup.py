@@ -21,13 +21,15 @@ from pathlib import Path
 import cofre
 import database
 import paths
+import permissoes
 
 PREFIXO = "AtivaBuscaLEADs_Backup_"
 FORMATO = "AtivaBuscaLEADs-backup"
 MAGIA = b"ABLK\x01"
 BANCO, MANIFESTO, CREDENCIAIS, PLANILHAS = "dados/ativabuscaleads.db", "manifesto.json", "credenciais.json", "planilhas/"
 CONTEUDO = (("Leads", "leads"), ("Buscas", "buscas"), ("Números autorizados do WhatsApp", "whatsapp_autorizados"),
-            ("Mensagens do WhatsApp", "whatsapp_mensagens"), ("Configurações", "configuracoes"))
+            ("Mensagens do WhatsApp", "whatsapp_mensagens"),
+            ("Listas de empresas", "listas"), ("Permissões do WhatsApp", "whatsapp_permissoes"), ("Configurações", "configuracoes"))
 LIMITE = 2 * 1024 ** 3
 
 
@@ -191,9 +193,10 @@ def _conferir_banco(dados: bytes) -> dict:
 # ------------------------------------------------------------ importar
 def importar(p: Pacote) -> dict:
     """Troca os dados atuais pelos do pacote, na thread principal. Se algo falhar, os dados anteriores voltam."""
-    anterior = database.fazer_backup("antes_importacao")
+    anterior, bloqueados = database.fazer_backup("antes_importacao"), permissoes.bloqueados()
     try:
         _gravar_banco(p.banco)
+        permissoes.manter_bloqueios(bloqueados)         # quem pediu para sair depois do backup continua fora
         for nome, valor in p.credenciais.items():
             cofre.salvar(nome, valor)
     except BaseException:

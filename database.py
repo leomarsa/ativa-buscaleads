@@ -103,6 +103,29 @@ MIGRACOES = {
         verificado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
     """,
+    4: """
+    CREATE TABLE whatsapp_permissoes (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        numero     TEXT NOT NULL,
+        situacao   TEXT NOT NULL CHECK (situacao IN ('autorizou', 'nao_quer', 'removida')),
+        origem     TEXT NOT NULL DEFAULT '',
+        observacao TEXT NOT NULL DEFAULT '',
+        data       TEXT NOT NULL,
+        criado_em  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE INDEX idx_whatsapp_permissoes_numero ON whatsapp_permissoes (numero, id);
+    CREATE TABLE listas (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome      TEXT NOT NULL,
+        criada_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE TABLE lista_leads (
+        lista_id INTEGER NOT NULL REFERENCES listas(id) ON DELETE CASCADE,
+        lead_id  INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+        PRIMARY KEY (lista_id, lead_id)
+    );
+    CREATE INDEX idx_lista_leads_lead ON lista_leads (lead_id);
+    """,
 }
 VERSAO = max(MIGRACOES)
 

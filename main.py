@@ -7,6 +7,7 @@ from datetime import datetime
 from tkinter import messagebox, ttk
 
 import busca
+import campanhas
 import configuracoes
 import creditos
 import dashboard
@@ -24,7 +25,8 @@ from responsive_layout import ResponsiveLayoutManager, tooltip
 VERSAO = "1.4.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
-        ("fornecedores", "Meus leads", telas.TelaLeads), ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
+        ("fornecedores", "Meus leads", telas.TelaLeads), ("campanhas", "Campanhas", campanhas.TelaCampanhas),
+        ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
         ("info", "Sobre", sobre.TelaSobre))
 
@@ -203,7 +205,7 @@ class App(tk.Tk):
 
     def ocupado(self) -> bool:
         return (self.tela("buscar").tarefa is not None or self.tela("whatsapp").ocupado
-                or any(self.tela(t).lista.verificacao for t in ("buscar", "fornecedores")))
+                or any(self.tela(t).lista.verificacao for t in ("buscar", "fornecedores", "campanhas")))
 
     def recarregar(self):
         """Refaz todas as telas depois que o banco foi trocado."""
@@ -225,7 +227,7 @@ class App(tk.Tk):
         self._partes_rodape = (str(banco), f"{t['leads']} leads · {t['buscas']} buscas", f"{banco.stat().st_size // 1024} KB",
                                f"atualizado às {datetime.now():%H:%M:%S}")
         self._ajustar_rodape(self.lb_dados.master.winfo_width())
-        for chave in ("dashboard", "fornecedores", "historico"):
+        for chave in ("dashboard", "fornecedores", "campanhas", "historico"):
             aberta = self._telas.get(chave)
             if aberta is not None and aberta.winfo_ismapped():
                 aberta.ao_mostrar()
