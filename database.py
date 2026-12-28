@@ -219,6 +219,27 @@ MIGRACOES = {
     );
     CREATE INDEX idx_oportunidade_eventos ON oportunidade_eventos (oportunidade_id, id);
     """,
+    # refeita porque o nome passa a ser único dentro de cada uso, e o SQLite não troca essa regra em uma tabela pronta
+    7: """
+    CREATE TABLE modelos_novos (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        uso       TEXT NOT NULL DEFAULT 'campanha' CHECK (uso IN ('campanha', 'saudacao')),
+        nome      TEXT NOT NULL,
+        servico   TEXT NOT NULL DEFAULT '',
+        texto     TEXT NOT NULL,
+        imagem    TEXT NOT NULL DEFAULT '',
+        chamada   TEXT NOT NULL DEFAULT '',
+        apoio     TEXT NOT NULL DEFAULT '',
+        figura    TEXT NOT NULL DEFAULT '',
+        cor       TEXT NOT NULL DEFAULT '',
+        foto      TEXT NOT NULL DEFAULT '',
+        criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        UNIQUE (uso, nome)
+    );
+    INSERT INTO modelos_novos (id, nome, texto, imagem, criado_em) SELECT id, nome, texto, imagem, criado_em FROM modelos;
+    DROP TABLE modelos;
+    ALTER TABLE modelos_novos RENAME TO modelos;
+    """,
     8: """
     CREATE TABLE clientes (
         id                  INTEGER PRIMARY KEY AUTOINCREMENT,

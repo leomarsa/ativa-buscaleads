@@ -380,12 +380,11 @@ class JanelaCampanha(tk.Toplevel):
         self.cb_lista = self._linha(q, 1, "Lista", ttk.Combobox(q, state="readonly", width=50,
                                                                values=[f"{l['nome']} ({l['total']})" for l in self.listas]))
         self.cb_lista.bind("<<ComboboxSelected>>", lambda e: self._previa())
-        m = self._linha(q, 2, "Modelo", ttk.Frame(q))
+        m = self._linha(q, 2, "Material", ttk.Frame(q))
         self.cb_modelo = ttk.Combobox(m, state="readonly", width=24)
         self.cb_modelo.pack(side="left")
         self.cb_modelo.bind("<<ComboboxSelected>>", lambda e: self._usar_modelo())
-        self.bt_modelo = [ttk.Button(m, text="Salvar como modelo", style="Mini.TButton", command=self._salvar_modelo),
-                          ttk.Button(m, text="Excluir modelo", style="Mini.TButton", command=self._excluir_modelo)]
+        self.bt_modelo = [ttk.Button(m, text="Salvar em Marketing", style="Mini.TButton", command=self._salvar_modelo),]
         for b in self.bt_modelo:
             b.pack(side="left", padx=(6, 0))
         self._listar_modelos()
@@ -419,30 +418,24 @@ class JanelaCampanha(tk.Toplevel):
     def _usar_modelo(self):
         m = self.modelos[self.cb_modelo.get()]
         if self._texto() and self._texto() not in [C.nova()["texto"].strip(), *(x["texto"] for x in self.modelos.values())] and not \
-                E.confirmar(self, "Usar modelo", "Trocar a mensagem escrita pela do modelo?"):
+                E.confirmar(self, "Usar material", "Trocar a mensagem escrita pela do material?"):
             return self.cb_modelo.set("")
         self.tx.delete("1.0", "end")
         self.tx.insert("1.0", m["texto"])
         self._definir_imagem(m["imagem"])
 
     def _salvar_modelo(self):
-        nome = E.pedir_texto("Salvar como modelo", "Nome do modelo", self.cb_modelo.get() or self.en_nome.get(), self)
+        nome = E.pedir_texto("Salvar em Marketing", "Nome do material", self.cb_modelo.get() or self.en_nome.get(), self)
         if nome is None:
             return
         nome = " ".join(nome.split())[:80]
-        if nome in self.modelos and not E.confirmar(self, "Salvar como modelo", f'Substituir o modelo "{nome}"?'):
+        if nome in self.modelos and not E.confirmar(self, "Salvar em Marketing", f'Substituir o material "{nome}"?'):
             return
         try:
             C.salvar_modelo(nome, self._texto(), self.imagem)
         except ValueError as exc:
-            return E.erro(self, str(exc), "Salvar como modelo")
+            return E.erro(self, str(exc), "Salvar em Marketing")
         self._listar_modelos(nome)
-
-    def _excluir_modelo(self):
-        m = self.modelos.get(self.cb_modelo.get())
-        if m and E.confirmar(self, "Excluir modelo", f'Excluir o modelo "{m["nome"]}"?\n\nAs campanhas que já usam continuam iguais.'):
-            C.excluir_modelo(m["id"])
-            self._listar_modelos()
 
     def _escolher_imagem(self):
         arquivo = filedialog.askopenfilename(parent=self, title="Escolher imagem", filetypes=[("Imagens", "*.jpg *.jpeg *.png")])

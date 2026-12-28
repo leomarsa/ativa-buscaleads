@@ -9,6 +9,7 @@ from tkinter import ttk
 import cofre
 import emitente
 import estilo as E
+import marketing_dados
 import painel_ui as U
 import permissoes
 import ui_icons as UI
@@ -531,14 +532,20 @@ class JanelaMensagem(tk.Toplevel):
         if anteriores:
             ttk.Label(f, text=f"Este lead já recebeu {len(anteriores)} mensagem(ns). A última foi em "
                               f"{data_br(anteriores[0]['enviada_em'])}.", foreground=E.AMBAR).pack(anchor="w", pady=(0, 6))
+        self.saudacoes = {m["nome"]: m["texto"] for m in marketing_dados.listar(marketing_dados.SAUDACAO)}
+        ttk.Label(linha, text="Saudação").pack(side="left", padx=(8, 0))
+        self.cb = ttk.Combobox(linha, values=list(self.saudacoes), state="readonly", width=30)
+        self.cb.pack(side="left", padx=(8, 0))
+        self.cb.bind("<<ComboboxSelected>>", lambda e: self._usar_saudacao())
         self.tx = E.area_texto(f, width=64, height=9)
-        self.tx.pack()
+        self.tx.pack(fill="x")
         empresa = emitente.obter()
         nome = empresa["nome_fantasia"] or empresa["razao_social"]
         padrao = permissoes.convite(nome) if convite else "Olá, {nome}! Tudo bem?" + (f" Aqui é da {nome}." if nome else "")
-        self.tx.insert("1.0", D.obter(self.chave_modelo) or padrao)
-        self.lb = ttk.Label(f, text="{nome} vira o nome do lead. O texto fica guardado para o próximo envio.", style="Suave.TLabel",
-                            wraplength=480)
+        self._inicial = D.obter(self.chave_modelo) or padrao
+        self.tx.insert("1.0", self._inicial)
+        self.lb = ttk.Label(f, text="{nome} vira o nome do lead. O texto fica guardado para o próximo envio. As saudações ficam em Marketing.", style="Suave.TLabel",
+                            wraplength=600)
         self.lb.pack(anchor="w", pady=(6, 10))
         self.bt = ttk.Button(f, text="Enviar…", style="Accent.TButton", command=self.enviar)
         self.bt.pack(side="right")
@@ -549,17 +556,25 @@ class JanelaMensagem(tk.Toplevel):
         self.grab_set()
         self.tx.focus_set()
 
+    def _usar_saudacao(self):
+        texto = self.tx.get("1.0", "end").strip()
+        if texto not in ("", self._inicial.strip(), *self.saudacoes.values()) and not E.confirmar(
+                self, "Usar saudação", "Trocar o texto escrito pelo da saudação?"):
+            return self.cb.set("")
+        self.tx.delete("1.0", "end")
+        self.tx.insert("1.0", self.saudacoes[self.cb.get()])
+
     def fechar(self):
         if not self.enviando:
             self.destroy()
 
     def enviar(self):
         modelo = self.tx.get("1.0", "end").strip()
-        texto = modelo.replace("{nome}", self.lead["nome"])
         try:
+            texto = marketing_dados.montar_saudacao(modelo, self.lead)
             numero = W.normalizar_numero(self.v_num.get())
             permissoes.conferir(numero)
-        except W.ErroEvolution as exc:
+        except (W.ErroEvolution, ValueError) as exc:
             return E.erro(self, str(exc), "Enviar WhatsApp")
         if not modelo:
             return E.erro(self, "Escreva a mensagem.", "Enviar WhatsApp")

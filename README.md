@@ -71,13 +71,23 @@ Quem é perdido por **Pediu para não receber** tem o número bloqueado também 
 
 Os dados ficam só no banco local e entram no backup. Só o CEP e o CNPJ digitados são enviados às consultas.
 
+## Marketing
+
+Em **Marketing > Materiais** ficam as artes e os textos das campanhas. O programa já vem com um conjunto escrito a partir das soluções do portal da Ativa.
+
+- **Novo material** cria uma arte com a marca (chamada, texto de apoio, figura ou foto, e cor) ou usa uma imagem pronta. O nome e o contato que aparecem na arte vêm da aba Emitente; se eles mudarem, as artes são refeitas.
+- **Criar campanha** abre uma campanha nova com o texto e a imagem do material. O mesmo material aparece no campo **Material** ao criar uma campanha.
+- **Salvar imagem** grava a arte em JPG para usar em outros lugares.
+
+Em **Marketing > Saudações** ficam os textos do primeiro contato, sem imagem. Para usar, abra uma empresa em **Primeiro contato** ou **Enviar WhatsApp** e escolha a saudação. Os campos são `{saudacao}` (Bom dia, Boa tarde ou Boa noite), `{nome}`, `{empresa}` (o nome da aba Emitente), `{cidade}` e `{categoria}`.
+
 ## Campanhas
 
 1. Depois de uma busca, clique em **Importar para lista**: vai o resultado inteiro ou só as empresas selecionadas, para uma lista nova ou já existente. O **Histórico** e **Meus leads** têm o mesmo botão, e o menu do botão direito na tabela tem **Copiar para lista de campanha**. Em **Campanhas > Listas**, **Nova lista** cria uma lista vazia ou já com uma busca, e **Importar busca** acrescenta outras, com filtro por cidade, categoria, nota e site.
 2. Use **Primeiro contato** para pedir permissão, uma empresa por vez. Quando a empresa aceitar, clique em **Registrar autorização**.
 3. Quem recusar deve ser marcado como **Não quer receber**.
 4. Em **Campanhas > Campanhas**, clique em **Nova campanha**:
-   - **Mensagem**: lista, imagem JPG ou PNG, texto com `{nome}`, `{cidade}` e `{categoria}`, e prévia. A identificação da empresa (aba Emitente) e a frase do SAIR entram sozinhas.
+   - **Mensagem**: lista, material de Marketing ou imagem JPG ou PNG, texto com `{nome}`, `{cidade}` e `{categoria}`, e prévia. A identificação da empresa (aba Emitente) e a frase do SAIR entram sozinhas.
    - **Disparo**: data de início, dias, horário, limite por dia e intervalo.
    - **Teste e revisão**: envie a mensagem para um número seu, cadastrado em WhatsApp Connect > Números autorizados, confira no celular e inicie.
 5. Em **Respostas**, veja quem respondeu. Quem responde SAIR é bloqueado sozinho.

@@ -196,6 +196,11 @@ class TelaCampanhas(ttk.Frame):
         self.respostas = AbaRespostas(f, self.app, self._permissao_na_resposta)
         self.respostas.pack(fill="both", expand=True)
 
+    def criar_com(self, c):
+        """Abre a janela Nova campanha com o texto e a imagem de um material."""
+        self.nb.select(self.campanhas.master)
+        self.campanhas._janela(c)
+
     def _permissao_na_resposta(self):
         self.lista.recarregar()
         self._listar_permissoes()
