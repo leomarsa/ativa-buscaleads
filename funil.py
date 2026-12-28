@@ -183,7 +183,7 @@ class AbaQuadro(ttk.Frame, AcoesFunil):
         for e, coluna in self.colunas.items():
             coluna.definir([o for o in self.visiveis if o["etapa"] == e], self.sel)
         o = self.atual()
-        self.lb_sel.configure(text="" if o or not self.itens else "Selecione uma empresa")
+        self.lb_sel.configure(text="" if o or not self.itens else "Sem seleção")
         for chave, b in self.botoes.items():
             ativo = o and (chave != "avancar" or o["etapa"] != "proposta") and (chave != "zap" or o["telefone"])
             b.state(["!disabled" if ativo else "disabled"])
