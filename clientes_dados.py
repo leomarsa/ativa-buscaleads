@@ -171,29 +171,49 @@ def do_lead(lead_id: int):
 
 
 def sugerir(lead: dict) -> dict:
-    """Dados iniciais do cadastro de uma empresa captada. """
+    """Dados iniciais do cadastro de uma empresa captada. A razão social começa com o nome do Google, até o CNPJ trazer a oficial."""
     fone = formatar_telefone(lead["telefone"])
     celular = bool(re.fullmatch(r"\(\d\d\) 9\d{4}-\d{4}", fone))
-    return {"tipo": JURIDICA, "nome_fantasia": lead["nome"], "contato": lead.get("contato") or "", "site": lead["site"],
+    return {"tipo": JURIDICA, "nome": lead["nome"], "nome_fantasia": lead["nome"], "contato": lead.get("contato") or "", "site": lead["site"],
             "atividade": lead["categoria"], "origem": "Google Maps",
             "email": re.split(r"[,;\s]+", lead["email"].strip())[0], "celular" if celular else "telefone": fone,
-            **separar_endereco(lead["endereco"], lead["cidade"], lead["uf"])}
+            **separar_endereco(lead["endereco"], lead["cidade"], lead["uf"], lead["nome"])}
 
 
-_ENDERECO = re.compile(r"(?P<logradouro>[^,]+), (?P<numero>\d[\w-]*|[Ss]/?[Nn]º?)(?: - (?P<complemento>[^,]+?))?(?: - (?P<bairro>[^,]+?))?, "
-                       r"(?P<municipio>[^,]+?) - (?P<uf>[A-Z]{2})(?:, (?P<cep>\d{5}-\d{3}))?(?:, Bras?il)?")
+_VIA = re.compile(r"(?:r|rua|av|avenida|al|alameda|tv|trav|travessa|p[çc]a|pra[çc]a|rod|rodovia|estr|estrada|via|vd|viaduto|largo|quadra|qd|"
+                  r"[a-z]{2}-\d{2,3})\b", re.I)
+_CIDADE = re.compile(r"(?:^|, )(?P<municipio>[^,]+?) - (?P<uf>[A-Z]{2})(?:, (?P<cep>\d{5}-\d{3}))?(?:, Bras?il)?$")
+_NUMERO = (re.compile(r"(?P<rua>.+?),? n[°ºo]\.? ?(?P<numero>\d[\w-]*)[ ,]*(?P<resto>.*)", re.I),
+           re.compile(r"(?P<rua>.+), (?P<numero>\d[\w-]*|s/?nº?)(?P<resto>)", re.I),
+           re.compile(r"(?P<rua>(?!rod)[^,\d]+ [^,\d]+ [^,\d]+) (?P<numero>\d+)(?P<resto>)", re.I))       # "Rua das Begônias 615"
+_PARTE_DO_PREDIO = re.compile(r"(?:sala|sl|loja|lj|andar|bloco|bl|box|anexo|torre|tower|conj|cj|galp|ed\.|edif|\d+[°ºo]? ?andar)", re.I)
 
 
-def separar_endereco(texto: str, cidade: str, uf: str) -> dict:
-    """Endereço do Google, que vem em uma linha só. Fora do formato comum, ele fica inteiro no logradouro, sem adivinhar as partes."""
-    m = _ENDERECO.fullmatch(" ".join(texto.split()))
+def separar_endereco(texto: str, cidade: str, uf: str, nome: str = "") -> dict:
+    """Endereço do Google, que vem em uma linha só e costuma começar pelo nome da empresa. O que não tem forma de rua, número ou
+    bairro vai para o complemento, para nada se perder."""
+    nome, texto = " ".join(nome.split()), " ".join(texto.split())
+    if nome and texto.startswith(nome):
+        texto = re.sub(r"^\s*[-,]\s*", "", texto[len(nome):])
+    m = _CIDADE.search(texto)
     if not m:
         cep = re.search(r"\b\d{5}-\d{3}\b", texto)
-        return {"logradouro": texto.strip(), "municipio": cidade, "uf": uf, "cep": cep.group() if cep else ""}
-    d = {c: v or "" for c, v in m.groupdict().items()}
-    if d["complemento"] and not d["bairro"]:            # com uma parte só depois do número, ela é o bairro
-        d["complemento"], d["bairro"] = "", d["complemento"]
-    return d
+        return {"logradouro": texto, "municipio": cidade, "uf": uf, "cep": cep.group() if cep else ""}
+    partes = [p for p in texto[:m.start()].split(" - ") if p]
+    i = next((n for n, p in enumerate(partes) if _VIA.match(p)), None)
+    if i is None and partes and _NUMERO[1].fullmatch(partes[0]):
+        i = 0                                           # rua sem "Rua", mas com número
+    antes, depois = (partes[:i], partes[i + 1:]) if i is not None else ([], partes)
+    rua, numero, extra = partes[i] if i is not None else "", "", []
+    for padrao in _NUMERO:
+        n = padrao.fullmatch(rua)
+        if n:
+            rua, numero = n["rua"], n["numero"]
+            extra = [n["resto"]] if n["resto"] else []
+            break
+    bairro = depois.pop() if depois and not _PARTE_DO_PREDIO.match(depois[-1]) else ""
+    return {"logradouro": rua, "numero": numero, "complemento": ", ".join(extra + depois + antes), "bairro": bairro,
+            "municipio": m["municipio"], "uf": m["uf"], "cep": m["cep"] or ""}
 
 
 def ja_cadastrados() -> set:
@@ -208,7 +228,7 @@ def importar(registros) -> int:
         if lead["id"] in vistos:
             continue
         vistos.add(lead["id"])
-        d = {**sugerir(lead), "nome": lead["nome"]}
+        d = sugerir(lead)
         for c in ("email", "telefone", "celular", "uf", "cep"):
             try:
                 validar({"tipo": JURIDICA, "nome": "x", c: d.get(c)})
