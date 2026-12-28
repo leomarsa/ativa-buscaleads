@@ -50,7 +50,7 @@ class TelaBusca(ttk.Frame):
         self.app, self.tarefa = app, None
         self.columnconfigure(0, weight=1)
         self.rowconfigure(3, weight=1)
-        cabecalho(self, "Buscar leads", "Informe o tipo de negócio e a cidade. As empresas vêm do Google Maps.").grid(
+        cabecalho(self, "Buscar leads", "Procure pelo tipo de negócio ou pelo nome da empresa. As empresas vêm do Google Maps.").grid(
             row=0, column=0, sticky="ew", pady=(0, 6))
         self._montar_formulario().grid(row=1, column=0, sticky="ew")
         self._montar_andamento().grid(row=2, column=0, sticky="ew", pady=6)
@@ -68,16 +68,27 @@ class TelaBusca(ttk.Frame):
         self.v_fone, self.v_sem_site = tk.BooleanVar(), tk.BooleanVar()
         self.ufs = {f"{e['nome']} ({uf})": uf for uf, e in busca.municipios().items()}
 
+        self.v_modo = tk.StringVar(value="tipo")
+        linha = tk.Frame(c, bg=E.BRANCO)
+        linha.pack(fill="x", padx=12, pady=(8, 0), before=f)
+        tk.Label(linha, text="Buscar por", font=E.F_NORMAL, fg=E.TEXTO_SUAVE, bg=E.BRANCO).pack(side="left", padx=(0, 10))
+        self.modos = [ttk.Radiobutton(linha, text=t, value=v, variable=self.v_modo, style="Branco.TRadiobutton",
+                                      command=self._mudou_modo) for v, t in busca.MODOS.items()]
+        for rb in self.modos:
+            rb.pack(side="left", padx=(0, 14))
+
         def rotulo(texto, col, extra="", lin=0):
             r = tk.Frame(f, bg=E.BRANCO)
             r.grid(row=lin, column=col, sticky="w", padx=(0, 10))
-            tk.Label(r, text=texto, font=E.F_NEGRITO, fg=E.TEXTO, bg=E.BRANCO).pack(side="left")
+            lb = tk.Label(r, text=texto, font=E.F_NEGRITO, fg=E.TEXTO, bg=E.BRANCO)
+            lb.pack(side="left")
             tk.Label(r, text=extra, font=E.F_NORMAL, bg=E.BRANCO,
                      fg=E.NEGATIVO if extra == " *" else E.TEXTO_SUAVE).pack(side="left")
+            return lb
 
         for col, peso in enumerate((3, 2, 3, 2, 3)):
             f.columnconfigure(col, weight=peso)
-        rotulo("Tipo de negócio", 0, " *")
+        self.lb_tipo = rotulo("Tipo de negócio", 0, " *")
         rotulo("Estado", 1, " *")
         rotulo("Cidade", 2, " *")
         rotulo("Bairro", 3, " (opcional)")
@@ -120,6 +131,12 @@ class TelaBusca(ttk.Frame):
         return f
 
     # ------------------------------------------------------------ formulário
+    def _mudou_modo(self):
+        modo = self.v_modo.get()
+        self.lb_tipo.configure(text=busca.MODOS[modo])
+        self.cb_tipo.definir(busca.TIPOS if modo == "tipo" else ())
+        self.cb_abr.state(["!disabled" if modo == "tipo" else "disabled"])       # pelo nome, a busca é sempre curta
+
     def _mudou_uf(self):
         self.cb_cidade.definir(busca.cidades(self.ufs.get(self.v_uf.get(), "")))
         self.v_cidade.set("")
@@ -128,6 +145,8 @@ class TelaBusca(ttk.Frame):
         uf = next((r for r, sigla in self.ufs.items() if sigla == d.get("uf")), "")
         self.v_uf.set(uf)
         self._mudou_uf()
+        self.v_modo.set(d["modo"] if d.get("modo") in busca.MODOS else "tipo")
+        self._mudou_modo()
         self.v_tipo.set(d.get("tipo", ""))
         self.v_cidade.set(d.get("cidade", ""))
         self.v_bairro.set(d.get("bairro", ""))
@@ -148,7 +167,8 @@ class TelaBusca(ttk.Frame):
         return busca.Parametros(
             tipo=self.v_tipo.get().strip(), uf=self.ufs.get(self.v_uf.get(), ""), cidade=self.cb_cidade.exata(),
             bairro=self.v_bairro.get().strip(), abrangencia=self.v_abr.get(), emails=self.v_email.get(),
-            redes=self.v_redes.get(), so_telefone=self.v_fone.get(), so_sem_site=self.v_sem_site.get())
+            redes=self.v_redes.get(), so_telefone=self.v_fone.get(), so_sem_site=self.v_sem_site.get(),
+            modo=self.v_modo.get())
 
     # ------------------------------------------------------------ busca
     @property
@@ -178,8 +198,10 @@ class TelaBusca(ttk.Frame):
             self.bt_cancelar.state(["disabled"])
 
     def _ocupado(self, sim):
-        for w in (*self.campos, *self.opcoes, self.bt_buscar):
+        for w in (*self.modos, *self.campos, *self.opcoes, self.bt_buscar):
             w.state(["disabled" if sim else "!disabled"])
+        if not sim:
+            self._mudou_modo()
         if sim:
             self.bt_cancelar.state(["!disabled"])
             self.bt_cancelar.pack(side="right", padx=6)
@@ -247,7 +269,7 @@ class TelaLeads(ttk.Frame):
 
 
 class TelaHistorico(ttk.Frame):
-    COLUNAS = (("data", "Data", 125, "center"), ("tipo", "Tipo de negócio", 200, "w"), ("local", "Local", 260, "w"),
+    COLUNAS = (("data", "Data", 125, "center"), ("tipo", "Tipo ou nome", 200, "w"), ("local", "Local", 260, "w"),
                ("situacao", "Situação", 100, "center"), ("encontrados", "Leads", 70, "center"), ("novos", "Novos", 70, "center"),
                ("duracao", "Duração", 100, "center"), ("mensagem", "Observação", 420, "w"))
 

@@ -1,3 +1,4 @@
+import json
 import threading
 
 import pytest
@@ -69,3 +70,38 @@ def test_municipios():
     (True, False, "emails: 10/10 checked", 100), (False, True, "socials: 0/10 checked", 75)])
 def test_percentual(emails, redes, linha, pct):
     assert busca.Tradutor(busca.Parametros(**P, emails=emails, redes=redes))(linha)[1] == pct
+
+
+def por_nome(nome, **extra):
+    return busca.Parametros(**{**P, "tipo": nome}, modo="nome", **extra)
+
+
+@pytest.mark.parametrize("nome,achadas", [
+    ("farmacia central", ["p1"]), ("Central Farmácia", ["p1"]), ("Farma SemFone", ["p3"])])
+def test_busca_por_nome(motor, banco, nome, achadas):
+    r = busca.executar(por_nome(nome, abrangencia="Cidade inteira (demorada)", emails=False, redes=False),
+                       threading.Event(), lambda i: None)
+    assert [linha["place_id"] for linha in r.linhas] == achadas and r.mensagem == ""
+    assert [j["keywords"] for j in motor.pedidos] == [[f"{nome}, Cuiabá - MT"]]     # uma pesquisa só, sem grade
+    assert motor.pedidos[0]["depth"] == 1
+
+
+def test_busca_por_nome_sem_igual_mostra_parecidas_e_avisa(motor, banco):
+    r = busca.executar(por_nome("Padaria Xpto", emails=False, redes=False), threading.Event(), lambda i: None)
+    assert len(r.linhas) == 3 and "Nenhuma empresa tem exatamente esse nome" in r.mensagem
+
+
+def test_busca_por_nome_vazio():
+    with pytest.raises(busca.ErroBusca, match="nome da empresa"):
+        busca.validar(por_nome(" "))
+
+
+def test_empresa_unica_e_lida_da_ficha(monkeypatch):
+    monkeypatch.syspath_prepend(str(busca.paths.RAIZ))
+    import motor_servidor
+    ficha = [None] * 179
+    ficha[10], ficha[11], ficha[178] = "0x1:0x2", "Auto Escola", [["(65) 3000-0000"]]
+    corpo = ")]}'\n" + json.dumps([["q", [[None] * 14 + [ficha]]]])
+    (empresa,) = motor_servidor.parse_batch(corpo)
+    assert empresa["title"] == "Auto Escola" and empresa["phone"] == "(65) 3000-0000"
+    assert motor_servidor.parse_batch("[[1, 2]]") == motor_servidor.parse_batch("lixo") == []

@@ -14,7 +14,7 @@ Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um nav
 
 ## Como usar
 
-1. Em **Buscar leads**, informe o tipo de negócio, o estado e a cidade. O bairro é opcional.
+1. Em **Buscar leads**, escolha buscar por tipo de negócio ou por nome da empresa e informe o estado e a cidade. O bairro é opcional.
 2. Escolha a abrangência e clique em **Buscar leads**. Dá para cancelar: o que já foi encontrado fica salvo.
 3. Exporte em CSV ou Excel. Com mais de um lead selecionado, a exportação leva só os selecionados.
 
@@ -32,7 +32,7 @@ Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um nav
 2. Clique em **Conectar instância** e leia o QR Code no celular.
 3. Clique em **Ativar integração**.
 
-Depois, selecione um lead e use **Enviar WhatsApp**. O envio é de um lead por vez e sempre pede confirmação. Se a resposta do servidor se perder, a mensagem fica como falha com o aviso de que pode ter sido entregue, e nada é reenviado sozinho. O programa só envia: as respostas aparecem no próprio WhatsApp.
+Depois, selecione um lead e use **Enviar WhatsApp**. Se a conexão estiver salva e a integração desativada, o programa testa a conexão e ativa ali mesmo, depois da sua confirmação. O envio é de um lead por vez e sempre pede confirmação. Se a resposta do servidor se perder, a mensagem fica como falha com o aviso de que pode ter sido entregue, e nada é reenviado sozinho. O programa só envia: as respostas aparecem no próprio WhatsApp.
 
 O botão **Verificar WhatsApp** consulta quais telefones têm WhatsApp e marca cada um com um ícone verde na lista. Nenhuma mensagem é enviada. A consulta vai em lotes de 20, com pausa, e o resultado fica guardado.
 
@@ -66,6 +66,7 @@ painel_ui.py           ícones, cartões e rodapé
 componentes.py         cards e tabela de leads
 busca.py               monta a busca, traduz o andamento e lê o resultado
 motor_busca.py         processo separado que executa o kit
+motor_servidor.py      motor do kit, lendo também a empresa única
 leads.py, database.py  SQLite: leads, histórico, migrações e backup
 exportacao.py          CSV e Excel
 estilo.py, ui_icons.py, responsive_layout.py   visual do AtivaLICITEI

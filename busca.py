@@ -11,18 +11,21 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 from dataclasses import asdict, dataclass
 
 import paths
 
 PORTA = "8791"          # própria, para não disputar a 8080 com outra cópia do kit
 MOTOR = str(paths.RAIZ / "motor_busca.py")
+PARECIDAS = 5           # empresas mostradas quando nenhuma tem o nome procurado
 ESPERA_CANCELAR = 20    # segundos para o motor gravar os resultados parciais antes de ser encerrado
 ABRANGENCIAS = {        # rótulo -> argumentos do kit
     "Rápida (até 40 empresas)": ["--depth", "2"],
     "Normal (até 100 empresas)": ["--depth", "5"],
     "Cidade inteira (demorada)": ["--grid", "3", "--depth", "6"],
 }
+MODOS = {"tipo": "Tipo de negócio", "nome": "Nome da empresa"}
 TIPOS = sorted((
     "Academias", "Açougues", "Advogados", "Agências de marketing", "Agências de viagens", "Assistência técnica de celular",
     "Autoescolas", "Autopeças", "Bares", "Barbearias", "Buffets", "Cafeterias", "Casas de ração", "Clínicas de estética",
@@ -43,7 +46,7 @@ class ErroBusca(Exception):
 
 @dataclass
 class Parametros:
-    tipo: str
+    tipo: str           # tipo de negócio ou, com modo="nome", o nome da empresa
     uf: str
     cidade: str
     bairro: str = ""
@@ -52,6 +55,7 @@ class Parametros:
     redes: bool = True
     so_telefone: bool = False
     so_sem_site: bool = False
+    modo: str = "tipo"
 
     def para_dict(self):
         return asdict(self)
@@ -79,7 +83,7 @@ def cidades(uf: str) -> list:
 
 def validar(p: Parametros):
     if not p.tipo.strip():
-        raise ErroBusca("Informe o tipo de negócio. Exemplo: farmácias.")
+        raise ErroBusca("Informe o nome da empresa." if p.modo == "nome" else "Informe o tipo de negócio. Exemplo: farmácias.")
     if p.uf not in municipios():
         raise ErroBusca("Escolha o estado.")
     if p.cidade not in cidades(p.uf):
@@ -113,7 +117,8 @@ def montar_argumentos(p: Parametros) -> list:
     estado = municipios()[p.uf]
     onde = ", ".join(t for t in (p.bairro.strip(), p.cidade) if t)
     coordenadas = _cidade(p)[2:]
-    args = ["--lang", "pt", "--country", "br", *ABRANGENCIAS[p.abrangencia]]
+    por_nome = p.modo == "nome"         # basta o começo da lista: o Google põe a empresa procurada primeiro
+    args = ["--lang", "pt", "--country", "br", *(["--depth", "1"] if por_nome else ABRANGENCIAS[p.abrangencia])]
     posicao = []
     if coordenadas and "--grid" not in args:
         posicao = [str(v) for v in coordenadas]
@@ -128,7 +133,31 @@ def montar_argumentos(p: Parametros) -> list:
     if p.so_sem_site:
         args.append("--no-website")
     # "=" impede que latitude negativa ou texto começado por "-" seja lido como opção
-    return [*args, "--", f"{p.tipo.strip()} em {onde} - {p.uf}", *posicao]
+    return [*args, "--", f"{p.tipo.strip()}{',' if por_nome else ' em'} {onde} - {p.uf}", *posicao]
+
+
+def simplificar(texto) -> str:
+    """Sem acentos e em minúsculas, para comparar e filtrar."""
+    t = unicodedata.normalize("NFD", str(texto or ""))
+    return "".join(c for c in t if not unicodedata.combining(c)).casefold()
+
+
+def separar_por_nome(p: Parametros, r: "Resultado") -> "Resultado":
+    """O Google completa a lista com empresas parecidas. Ficam só as que têm o nome procurado, em qualquer
+    ordem e com ou sem espaços; se não houver nenhuma, ficam as mais parecidas, com um aviso."""
+    palavras = set(re.findall(r"\w+", simplificar(p.tipo)))
+
+    def confere(linha):
+        nome = re.findall(r"\w+", simplificar(linha.get("title")))
+        return palavras <= set(nome) or all(len(x) > 2 and x in "".join(nome) for x in palavras)
+
+    iguais = [linha for linha in r.linhas if confere(linha)]
+    if r.linhas and not iguais:
+        r.mensagem = f"{r.mensagem} Nenhuma empresa tem exatamente esse nome. Estas são as mais parecidas.".strip()
+    elif not r.linhas and r.situacao == "Concluída":
+        r.mensagem = "Nenhuma empresa encontrada com esse nome. Confira a grafia ou use menos palavras."
+    r.linhas = iguais or r.linhas[:PARECIDAS]
+    return r
 
 
 # ---------------------------------------------------------------------- andamento
@@ -272,7 +301,8 @@ def executar(p: Parametros, cancelar: threading.Event, progresso) -> Resultado:
                     fluxo.close()
                 except OSError:
                     pass
-        return _resultado("\n".join(texto), codigo, saida, cancelar.is_set(), registro)
+        r = _resultado("\n".join(texto), codigo, saida, cancelar.is_set(), registro)
+        return separar_por_nome(p, r) if p.modo == "nome" else r
 
 
 def _resultado(texto, codigo, saida, cancelada, registro) -> Resultado:

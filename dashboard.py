@@ -115,7 +115,7 @@ def milhar(n: int) -> str:
 
 # ------------------------------------------------------------ tela
 class TelaDashboard(ttk.Frame):
-    COLUNAS = (("data", "Data", 140, "center"), ("tipo", "Tipo de negócio", 230, "w"), ("local", "Local", 240, "w"),
+    COLUNAS = (("data", "Data", 140, "center"), ("tipo", "Tipo ou nome", 230, "w"), ("local", "Local", 240, "w"),
                ("situacao", "Situação", 110, "center"), ("leads", "Leads", 80, "center"), ("novos", "Novos", 80, "center"))
     CARDS = (("leads", "Leads salvos", "fornecedores"), ("telefone", "Com telefone", "telefone"),
              ("email", "Com e-mail", "email"), ("sem_site", "Sem site", "site"), ("semana", "Novos em 7 dias", "lucro"))
