@@ -21,7 +21,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.3.0"
+VERSAO = "1.3.1"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
@@ -65,7 +65,8 @@ class App(tk.Tk):
         self.mostrar("dashboard")
         self.dados_alterados()
         carregando.destroy()
-        self.minsize(1000, 600)
+        escala = max(1.0, self.winfo_fpixels("1i") / 96)        # abaixo disso, com o menu aberto, há textos cortados
+        self.minsize(min(round(1160 * escala), self.winfo_screenwidth()), min(round(600 * escala), self.winfo_screenheight() - 60))
         self.geometry("1280x720")
         self.deiconify()
         try:

@@ -9,7 +9,7 @@ import creditos as C
 import estilo as E
 import paths
 import ui_icons as UI
-from componentes import painel
+from componentes import painel, quebrar
 from painel_ui import AreaRolavel
 
 AZUL, DESTAQUE = "#102B49", "#19C2AE"
@@ -17,13 +17,6 @@ AZUL, DESTAQUE = "#102B49", "#19C2AE"
 
 def rotulo(pai, texto, cor=E.TEXTO, fonte=E.F_NORMAL, **kw):
     return tk.Label(pai, text=texto, bg=pai["bg"], fg=cor, font=fonte, anchor="w", justify="left", **kw)
-
-
-def quebrar(lb):
-    """Quebra o texto na largura que o rótulo receber."""
-    lb.configure(width=1, wraplength=300)         # width=1: o texto se adapta ao espaço, sem alargar a tela
-    lb.bind("<Configure>", lambda e: lb.configure(wraplength=max(160, e.width - 4)))
-    return lb
 
 
 class Link(tk.Label):

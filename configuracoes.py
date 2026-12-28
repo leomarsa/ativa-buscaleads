@@ -13,7 +13,7 @@ import database
 import emitente
 import estilo as E
 import paths
-from componentes import cabecalho, data_br, painel
+from componentes import cabecalho, data_br, painel, quebrar
 from painel_ui import AreaRolavel
 from responsive_layout import MODOS
 from tarefa import Tarefa
@@ -274,7 +274,7 @@ class AbaBackup(ttk.Frame):
         self.app, self.ocupada, self.achados = app, False, []
 
         def texto(f, t):
-            ttk.Label(f, text=t, style="Suave.TLabel", wraplength=860, justify="left").pack(anchor="w", pady=(0, 6))
+            quebrar(ttk.Label(f, text=t, style="Suave.TLabel", justify="left")).pack(fill="x", pady=(0, 6))
 
         texto(self, "Para usar o AtivaBuscaLEADs em outro computador: exporte aqui, instale o programa lá e importe o arquivo. "
                     "Também serve como cópia de segurança.")
@@ -301,7 +301,7 @@ class AbaBackup(ttk.Frame):
             e = ttk.Entry(linha, textvariable=v, show="•", width=26)
             e.pack(side="left", padx=(6, 14))
             self.en_senhas.append(e)
-        ttk.Label(linha, text="Mínimo de 12 caracteres, com letras e números.", style="Suave.TLabel").pack(side="left")
+        texto(f, "Mínimo de 12 caracteres, com letras e números.")
         self.bt_exportar = ttk.Button(f, text="Exportar backup agora", style="Accent.TButton", command=self.exportar)
         self.bt_exportar.pack(anchor="w", pady=(10, 0))
 

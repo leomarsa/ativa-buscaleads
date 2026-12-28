@@ -39,6 +39,13 @@ def painel(pai):
     return tk.Frame(pai, bg=E.BRANCO, highlightbackground=E.BORDA, highlightthickness=1)
 
 
+def quebrar(lb):
+    """Quebra o texto na largura que o rótulo receber."""
+    lb.configure(width=1, wraplength=300)         # width=1: o texto se adapta ao espaço, sem alargar a tela
+    lb.bind("<Configure>", lambda e: lb.configure(wraplength=max(160, e.width - 4)))
+    return lb
+
+
 class Card(tk.Frame):
     def __init__(self, pai, titulo, icone, cor=E.VERDE_PETROLEO, fundo="#E3F1F1"):
         super().__init__(pai, bg=E.BRANCO, highlightbackground=E.BORDA, highlightthickness=1)
