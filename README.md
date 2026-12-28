@@ -62,6 +62,15 @@ A tabela mostra uma página por vez, com as setas para mudar de página no rodap
 
 Quem é perdido por **Pediu para não receber** tem o número bloqueado também nas campanhas e não volta ao funil. Uma empresa com histórico no funil não pode ser excluída; se entrou por engano, use antes **Retirar do funil**. A lista de serviços é editada em **Funil > Serviços**.
 
+## Clientes
+
+1. Em **Clientes > Novo cliente**, escolha pessoa física ou jurídica. O CPF ou o CNPJ é conferido pelos dígitos verificadores, inclusive o CNPJ com letras, e não se repete. Ele pode ficar em branco e ser preenchido depois.
+2. O endereço é preenchido ao digitar o CEP (ViaCEP). **Buscar CNPJ** traz os dados públicos da empresa (BrasilAPI). Sem internet, tudo pode ser preenchido à mão.
+3. Em **Clientes > Importar da busca**, escolha uma busca e as empresas que entram no cadastro. O Google não informa o CNPJ: o filtro **Sem CPF/CNPJ** mostra quem falta completar.
+4. **Cadastrar cliente** também aparece em **Buscar leads**, em **Meus leads** e nas vendas ganhas do funil.
+
+Os dados ficam só no banco local e entram no backup. Só o CEP e o CNPJ digitados são enviados às consultas.
+
 ## Campanhas
 
 1. Depois de uma busca, clique em **Importar para lista**: vai o resultado inteiro ou só as empresas selecionadas, para uma lista nova ou já existente. O **Histórico** e **Meus leads** têm o mesmo botão, e o menu do botão direito na tabela tem **Copiar para lista de campanha**. Em **Campanhas > Listas**, **Nova lista** cria uma lista vazia ou já com uma busca, e **Importar busca** acrescenta outras, com filtro por cidade, categoria, nota e site.
@@ -105,6 +114,7 @@ sobre.py, creditos.py  janela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes
+clientes.py            tela Clientes, ficha e importação; regras em clientes_dados.py
 funil.py               quadro e negociações encerradas; janelas em funil_janelas.py e regras em funil_dados.py
 campanhas.py           listas de empresas e permissões; dados em campanhas_dados.py e permissoes.py
 disparos.py            campanhas: mensagem, público, regras de disparo e respostas; telas em disparos_tela.py

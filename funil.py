@@ -261,8 +261,9 @@ class AbaEncerradas(ttk.Frame, AcoesFunil):
         self.bt_ficha = ttk.Button(acoes, text="Abrir ficha", command=self.abrir)
         self.bt_volta = ttk.Button(acoes, text="Trazer de volta ao funil", command=self.trazer_de_volta)
         self.bt_data = ttk.Button(acoes, text="Mudar data de retorno", command=self.mudar_acao)
+        self.bt_cliente = ttk.Button(acoes, text="Cadastrar cliente", command=self.cadastrar_cliente)
         self.bt_retirar = ttk.Button(acoes, text="Retirar do funil", style="Perigo.TButton", command=self.retirar)
-        for b in (self.bt_ficha, self.bt_volta, self.bt_data, self.bt_retirar):
+        for b in (self.bt_ficha, self.bt_cliente, self.bt_volta, self.bt_data, self.bt_retirar):
             b.pack(side="left", padx=(0, 4))
 
     def recarregar(self):
@@ -302,7 +303,7 @@ class AbaEncerradas(ttk.Frame, AcoesFunil):
     def _estado(self):
         o = self.atual()
         volta = o and o["motivo"] != F.NAO_RECEBER
-        for b, ativo in ((self.bt_ficha, o), (self.bt_volta, volta), (self.bt_data, volta), (self.bt_retirar, o)):
+        for b, ativo in ((self.bt_ficha, o), (self.bt_cliente, o and o["desfecho"] == F.GANHO), (self.bt_volta, volta), (self.bt_data, volta), (self.bt_retirar, o)):
             b.state(["!disabled" if ativo else "disabled"])
 
     def abrir(self):

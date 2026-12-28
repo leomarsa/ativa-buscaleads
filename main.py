@@ -8,6 +8,7 @@ from tkinter import messagebox, ttk
 
 import busca
 import campanhas
+import clientes
 import configuracoes
 import creditos
 import dashboard
@@ -29,6 +30,7 @@ VERSAO = "1.8.2"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
+        ("clientes", "Clientes", clientes.TelaClientes),
         ("campanhas", "Campanhas", campanhas.TelaCampanhas),
         ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
@@ -242,7 +244,7 @@ class App(tk.Tk):
         self._partes_rodape = (str(banco), f"{t['leads']} leads · {funil_dados.total_abertas()} no funil", f"{banco.stat().st_size // 1024} KB",
                                f"atualizado às {datetime.now():%H:%M:%S}")
         self._ajustar_rodape(self.lb_dados.master.winfo_width())
-        for chave in ("dashboard", "fornecedores", "funil", "campanhas", "historico"):
+        for chave in ("dashboard", "fornecedores", "funil", "clientes", "campanhas", "historico"):
             aberta = self._telas.get(chave)
             if aberta is not None and aberta.winfo_ismapped():
                 aberta.ao_mostrar()

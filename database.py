@@ -219,6 +219,41 @@ MIGRACOES = {
     );
     CREATE INDEX idx_oportunidade_eventos ON oportunidade_eventos (oportunidade_id, id);
     """,
+    7: "SELECT 1;",  # TEMPORÁRIO: dá lugar à migração 7 do módulo Marketing. Não incorporar assim.
+    8: """
+    CREATE TABLE clientes (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        tipo                TEXT NOT NULL CHECK (tipo IN ('F', 'J')),
+        documento           TEXT NOT NULL DEFAULT '',
+        nome                TEXT NOT NULL,
+        nome_fantasia       TEXT NOT NULL DEFAULT '',
+        rg                  TEXT NOT NULL DEFAULT '',
+        nascimento          TEXT NOT NULL DEFAULT '',
+        inscricao_estadual  TEXT NOT NULL DEFAULT '',
+        inscricao_municipal TEXT NOT NULL DEFAULT '',
+        contato             TEXT NOT NULL DEFAULT '',
+        atividade           TEXT NOT NULL DEFAULT '',
+        origem              TEXT NOT NULL DEFAULT '',
+        email               TEXT NOT NULL DEFAULT '',
+        site                TEXT NOT NULL DEFAULT '',
+        telefone            TEXT NOT NULL DEFAULT '',
+        celular             TEXT NOT NULL DEFAULT '',
+        cep                 TEXT NOT NULL DEFAULT '',
+        logradouro          TEXT NOT NULL DEFAULT '',
+        numero              TEXT NOT NULL DEFAULT '',
+        complemento         TEXT NOT NULL DEFAULT '',
+        bairro              TEXT NOT NULL DEFAULT '',
+        municipio           TEXT NOT NULL DEFAULT '',
+        uf                  TEXT NOT NULL DEFAULT '',
+        observacao          TEXT NOT NULL DEFAULT '',
+        ativo               INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+        lead_id             INTEGER REFERENCES leads(id) ON DELETE SET NULL,
+        criado_em           TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        atualizado_em       TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE UNIQUE INDEX idx_clientes_documento ON clientes (documento) WHERE documento <> '';
+    CREATE INDEX idx_clientes_lead ON clientes (lead_id);
+    """,
 }
 VERSAO = max(MIGRACOES)
 

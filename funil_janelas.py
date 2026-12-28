@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 
+import clientes_dados
 import estilo as E
 import funil_dados as F
 import permissoes
@@ -357,7 +358,23 @@ class AcoesFunil(ComWhatsApp):
             self._janela(JanelaEtapa, etapas[destino])
 
     def ganhar(self):
+        """Depois da venda, oferece o cadastro do cliente, já com os dados da empresa."""
+        o, app = self.atual(), self.app
+        if o is None:
+            return
         self._janela(JanelaGanho)
+        vendida = any(e["id"] == o["id"] and e["desfecho"] == F.GANHO for e in F.encerradas())
+        if vendida and clientes_dados.do_lead(o["lead_id"]) is None and E.messagebox.askyesno(
+                "Venda registrada", f"Cadastrar {o['nome']} como cliente agora?", parent=app):
+            self._cadastrar(app, o)
+
+    def cadastrar_cliente(self):
+        if self.atual():
+            self._cadastrar(self, self.atual())
+
+    def _cadastrar(self, pai, o):
+        from clientes import cadastrar_lead
+        cadastrar_lead(pai, self.app, {**o, "id": o["lead_id"]})
 
     def perder(self):
         self._janela(JanelaPerdido)
