@@ -183,7 +183,7 @@ def sugerir(lead: dict) -> dict:
 _VIA = re.compile(r"(?:r|rua|av|avenida|al|alameda|tv|trav|travessa|p[çc]a|pra[çc]a|rod|rodovia|estr|estrada|via|vd|viaduto|largo|quadra|qd|"
                   r"[a-z]{2}-\d{2,3})\b", re.I)
 _CIDADE = re.compile(r"(?:^|, )(?P<municipio>[^,]+?) - (?P<uf>[A-Z]{2})(?:, (?P<cep>\d{5}-\d{3}))?(?:, Bras?il)?$")
-_NUMERO = (re.compile(r"(?P<rua>.+?),? n[°ºo]\.? ?(?P<numero>\d[\w-]*)[ ,]*(?P<resto>.*)", re.I),
+_NUMERO = (re.compile(r"(?P<rua>.+?),? n[°ºo:]\.? ?(?P<numero>\d[\w-]*)[ ,]*(?P<resto>.*)", re.I),
            re.compile(r"(?P<rua>.+), (?P<numero>\d[\w-]*|s/?nº?)(?P<resto>)", re.I),
            re.compile(r"(?P<rua>(?!rod)[^,\d]+ [^,\d]+ [^,\d]+) (?P<numero>\d+)(?P<resto>)", re.I))       # "Rua das Begônias 615"
 _PARTE_DO_PREDIO = re.compile(r"(?:sala|sl|loja|lj|andar|bloco|bl|box|anexo|torre|tower|conj|cj|galp|ed\.|edif|\d+[°ºo]? ?andar)", re.I)
@@ -193,16 +193,19 @@ def separar_endereco(texto: str, cidade: str, uf: str, nome: str = "") -> dict:
     """Endereço do Google, que vem em uma linha só e costuma começar pelo nome da empresa. O que não tem forma de rua, número ou
     bairro vai para o complemento, para nada se perder."""
     nome, texto = " ".join(nome.split()), " ".join(texto.split())
-    if nome and texto.startswith(nome):
+    sem_nome = bool(nome) and texto.startswith(nome)
+    if sem_nome:
         texto = re.sub(r"^\s*[-,]\s*", "", texto[len(nome):])
     m = _CIDADE.search(texto)
     if not m:
         cep = re.search(r"\b\d{5}-\d{3}\b", texto)
         return {"logradouro": texto, "municipio": cidade, "uf": uf, "cep": cep.group() if cep else ""}
     partes = [p for p in texto[:m.start()].split(" - ") if p]
-    i = next((n for n, p in enumerate(partes) if _VIA.match(p)), None)
-    if i is None and partes and _NUMERO[1].fullmatch(partes[0]):
-        i = 0                                           # rua sem "Rua", mas com número
+    vias = [n for n, p in enumerate(partes) if _VIA.match(p)]
+    i = next((n for n in vias if _NUMERO[1].fullmatch(partes[n])), vias[0] if vias else None)      # a que tem número vem primeiro
+    if i is None and partes and not partes[0].startswith("(") and (_NUMERO[1].fullmatch(partes[0]) or (
+            sem_nome and len(partes) > 1 and not _PARTE_DO_PREDIO.match(partes[0]))):
+        i = 0                                           # rua escrita sem "Rua"
     antes, depois = (partes[:i], partes[i + 1:]) if i is not None else ([], partes)
     rua, numero, extra = partes[i] if i is not None else "", "", []
     for padrao in _NUMERO:

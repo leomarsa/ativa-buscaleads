@@ -104,6 +104,9 @@ def test_enderecos_do_google():
             ("Av. Das Rosas N° 843 Anexo Sala 34, 3º andar - Centro", ["Av. Das Rosas", "843", "Anexo Sala 34, 3º andar", "Centro"]),
             ("Rua das Rosas 615 - anexo a - Jardim", ["Rua das Rosas", "615", "anexo a", "Jardim"]),
             ("Rua 13 de Junho, 742A - Centro", ["Rua 13 de Junho", "742A", "", "Centro"]),
+            ("R. do Exemplo, N: 04 - Quadra 19 - Cpa II", ["R. do Exemplo", "04", "Quadra 19", "Cpa II"]),
+            ("Avenida das - Av. do Exemplo, 30 - quadra 77 - Jardim", ["Av. do Exemplo", "30", "quadra 77, Avenida das", "Jardim"]),
+            ("Fulano de Exemplo - São João", ["Fulano de Exemplo", "", "", "São João"]),
             ("Edifício Um - Poção", ["", "", "Edifício Um", "Poção"]),
             ("Avenida Oito de Abril Patio 84, Loja 07", ["Avenida Oito de Abril Patio 84, Loja 07", "", "", ""])):
         nome = "Loja Um, Dois | Três - MT"
