@@ -8,7 +8,7 @@ import funil_dados as F
 import permissoes
 import whatsapp_dados
 from campanhas import Janela, qtd
-from componentes import ComWhatsApp, data_br, quebrar
+from componentes import ComWhatsApp, data_br, painel, quebrar
 from painel_ui import AreaRolavel
 
 
@@ -53,8 +53,7 @@ class JanelaFunil(Janela):
         return w
 
     def area(self, chave, rotulo, altura=4):
-        w = tk.Text(self.corpo, width=46, height=altura, wrap="word", font=E.F_NORMAL, relief="flat", bd=0, padx=6, pady=4,
-                    highlightthickness=1, highlightbackground=E.BORDA, highlightcolor=E.VERDE_PETROLEO)
+        w = E.area_texto(self.corpo, width=46, height=altura, pady=4)
         w.bind("<Tab>", lambda e: (e.widget.tk_focusNext().focus_set(), "break")[1])
         self.w[chave] = self.campo(self._linha, rotulo, w)
         self._linha += 1
@@ -429,21 +428,20 @@ class Ficha(tk.Toplevel, AcoesFunil):
         self.title(f"Ficha da empresa: {o['nome']}")
         self.transient(pai.winfo_toplevel())
         self.bind("<Escape>", lambda e: self.destroy())
-        topo = tk.Frame(self, bg=E.AZUL_PETROLEO, padx=16, pady=9)
+        topo = ttk.Frame(self, padding=(16, 12, 16, 0))
         topo.pack(fill="x")
-        tk.Label(topo, text=o["nome"], bg=E.AZUL_PETROLEO, fg=E.BRANCO, font=(E.FONTE, 13, "bold")).pack(side="left")
-        tk.Label(topo, text=f"{o['cidade']}, {o['uf']} · no funil desde {F.mostrar_data(o['criada_em'][:10])}", bg=E.AZUL_PETROLEO,
-                 fg="#C8D8E5", font=E.F_NORMAL).pack(side="left", padx=12)
-        pe = ttk.Frame(self, padding=(14, 0, 14, 12))
+        ttk.Label(topo, text=o["nome"], font=E.fonte_titulo(18)).pack(anchor="w")
+        ttk.Label(topo, text=f"{o['cidade']}, {o['uf']} · no funil desde {F.mostrar_data(o['criada_em'][:10])}", style="Suave.TLabel").pack(anchor="w")
+        pe = ttk.Frame(self, padding=(16, 0, 16, 14))
         pe.pack(side="bottom", fill="x")
         self._montar_botoes(pe)
-        self.corpo = ttk.Frame(self, padding=(14, 12))
+        self.corpo = ttk.Frame(self, padding=(16, 10, 16, 12))
         self.corpo.pack(fill="both", expand=True)
         self.corpo.columnconfigure(1, weight=1)
         self.corpo.rowconfigure(2, weight=1)
-        self.faixa = tk.Frame(self.corpo)
+        self.faixa = ttk.Frame(self.corpo)
         self.faixa.grid(row=0, column=0, columnspan=2, sticky="ew")
-        self.aviso = tk.Frame(self.corpo, highlightthickness=1, padx=12, pady=8)
+        self.aviso = ttk.Frame(self.corpo, style="Cartao.TFrame", padding=(14, 8))
         self.aviso.grid(row=1, column=0, columnspan=2, sticky="ew", pady=10)
         lateral = AreaRolavel(self.corpo)
         lateral.canvas.configure(width=370, height=100)
@@ -461,7 +459,7 @@ class Ficha(tk.Toplevel, AcoesFunil):
         aberta = not self.o["desfecho"]
         ttk.Button(pe, text="Fechar", command=self.destroy).pack(side="right")
         if aberta:
-            ttk.Button(pe, text="Marcar como ganho", style="Accent.TButton", command=self.ganhar).pack(side="right", padx=6)
+            ttk.Button(pe, text="Marcar como ganho", command=self.ganhar).pack(side="right", padx=6)
             ttk.Button(pe, text="Marcar como perdido", style="Perigo.TButton", command=self.perder).pack(side="right")
         else:
             self.bt_volta = ttk.Button(pe, text="Trazer de volta ao funil", command=self.trazer_de_volta)
@@ -473,9 +471,9 @@ class Ficha(tk.Toplevel, AcoesFunil):
             b.pack(side="left", padx=(0, 6))
 
     def _montar_historico(self):
-        q = tk.Frame(self.corpo, bg=E.BRANCO, highlightbackground=E.BORDA, highlightthickness=1)
+        q = painel(self.corpo)
         q.grid(row=2, column=1, sticky="nsew")
-        tk.Label(q, text="Histórico", bg=E.BRANCO, fg=E.TEXTO, font=E.F_NEGRITO).grid(row=0, column=0, sticky="w", padx=12, pady=(8, 2))
+        tk.Label(q, text="Histórico", bg=E.BRANCO, fg=E.TEXTO, font=E.F_TITULO).grid(row=0, column=0, sticky="w", padx=12, pady=(8, 2))
         self.tx = tk.Text(q, wrap="word", bd=0, highlightthickness=0, bg=E.BRANCO, fg=E.TEXTO, font=E.F_NORMAL, padx=12, pady=2,
                           width=20, height=4, cursor="arrow", spacing3=2)
         barra = ttk.Scrollbar(q, orient="vertical", command=self.tx.yview)
@@ -523,13 +521,11 @@ class Ficha(tk.Toplevel, AcoesFunil):
             w.destroy()
         etapas = list(F.ETAPAS)
         atual = etapas.index(self.o["etapa"])
-        self.faixa.configure(bg=E.FUNDO)
         for i, e in enumerate(etapas):
-            fundo, cor = ((E.VERDE_PETROLEO, E.BRANCO) if i == atual else ("#D5E9E9", E.AZUL_PETROLEO) if i < atual
-                          else ("#E6ECF1", E.TEXTO_SUAVE))
             self.faixa.columnconfigure(i, weight=1, uniform="etapa")
-            tk.Label(self.faixa, text=F.ETAPAS[e], bg=fundo, fg=cor, pady=6, font=E.F_NEGRITO if i == atual else E.F_NORMAL).grid(
-                row=0, column=i, sticky="ew", padx=(0 if i == 0 else 3, 0))
+            ttk.Label(self.faixa, text=F.ETAPAS[e], style=f"Etapa{'Atual' if i == atual else 'Feita' if i < atual else 'Futura'}.TLabel",
+                      anchor="center").grid(
+                row=0, column=i, sticky="ew", padx=(0 if i == 0 else 6, 0))
 
     def _mostrar_aviso(self):
         for w in self.aviso.winfo_children():
@@ -538,7 +534,7 @@ class Ficha(tk.Toplevel, AcoesFunil):
         ruim = o["desfecho"] == F.PERDIDO or not o["desfecho"] and F.atraso(o) > 0
         bom = o["desfecho"] == F.GANHO
         fundo = E.FUNDO_NEGATIVO if ruim else E.FUNDO_POSITIVO if bom else E.BRANCO
-        self.aviso.configure(bg=fundo, highlightbackground="#EDB9B9" if ruim else E.BORDA)
+        self.aviso.configure(style="CartaoNegativo.TFrame" if ruim else "CartaoPositivo.TFrame" if bom else "Cartao.TFrame")
         if o["desfecho"]:
             titulo = f"{F.DESFECHOS[o['desfecho']]} em {F.mostrar_data(o['encerrada_em'])}" + (f": {o['motivo']}" if o["motivo"] else "")
             texto = f"{o['acao']} em {F.mostrar_data(o['acao_data'])}" if o["acao_data"] else "Sem data de retorno"
@@ -565,11 +561,12 @@ class Ficha(tk.Toplevel, AcoesFunil):
                 ("Empresa", (("Contato", o["contato"]), ("Quem decide", o["decisor"]), ("Telefone", o["telefone"]), ("E-mail", o["email"]),
                              ("Site", o["site"]), ("Endereço", o["endereco"]), ("Google", nota),
                              ("Mensagens", permissoes.NOMES.get(permissao, "")))))):
-            q = tk.Frame(self.dados, bg=E.BRANCO, highlightbackground=E.BORDA, highlightthickness=1, padx=12, pady=8)
+            q = painel(self.dados)
+            q.configure(padding=(14, 8))
             q.grid(row=n, column=0, sticky="nsew", pady=(0, 10 if n == 0 else 0))
             q.columnconfigure(1, weight=1)
-            tk.Label(q, text=titulo, bg=E.BRANCO, fg=E.TEXTO, font=E.F_NEGRITO).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 3))
+            tk.Label(q, text=titulo, bg=E.BRANCO, fg=E.TEXTO, font=E.F_TITULO).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 3))
             cheias = [(r, v) for r, v in linhas if v]
             for i, (r, v) in enumerate(cheias or [("", "Use Editar dados para preencher.")], start=1):
-                tk.Label(q, text=r, bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_NORMAL, width=11 if r else 0, anchor="nw").grid(row=i, column=0, sticky="nw", pady=1)
+                tk.Label(q, text=r, bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_NORMAL, width=12 if r else 0, anchor="nw").grid(row=i, column=0, sticky="nw", pady=1)
                 quebrar(tk.Label(q, text=v, bg=E.BRANCO, fg=E.TEXTO, font=E.F_NORMAL, anchor="w", justify="left")).grid(row=i, column=1, sticky="ew", pady=1)

@@ -1,13 +1,14 @@
 """Tela Campanhas: listas de empresas, campanhas, respostas e permissões. Campanhas e respostas ficam em disparos_tela.py."""
 import tkinter as tk
 from datetime import datetime
-from tkinter import simpledialog, ttk
+from tkinter import ttk
 
 import campanhas_dados as C
 import estilo as E
 import leads
 import permissoes as P
-from componentes import ListaLeads, cabecalho, data_br, simplificar
+import ui_icons as UI
+from componentes import CampoFiltro, ListaLeads, cabecalho, data_br, simplificar
 from whatsapp_api import formatar_numero
 
 TITULO = "Campanhas"
@@ -68,6 +69,8 @@ class EmpresasDaLista(ListaLeads):
         self.bt_nao_quer = ttk.Button(acoes, text="Não quer receber", command=self.nao_quer)
         for b in (self.bt_autorizou, self.bt_nao_quer):
             b.pack(side="left", padx=(0, 4))
+        self.bt_csv.configure(style="TButton")          # aqui a ação principal é Nova lista
+        UI.botao(self.bt_csv, "baixar", E.TEXTO)
         self.bt_excluir.configure(text="Retirar da lista")
         self.bt_excluir.pack(side="left", padx=(0, 4))
         self.tv.tag_configure(P.AUTORIZOU, foreground=E.POSITIVO)
@@ -179,7 +182,7 @@ class TelaCampanhas(ttk.Frame):
         self.nb.grid(row=1, column=0, sticky="nsew")
         for titulo, montar in (("Listas", self._montar_listas), ("Campanhas", self._montar_campanhas),
                                ("Respostas", self._montar_respostas), ("Permissões", self._montar_permissoes)):
-            f = ttk.Frame(self.nb, padding=(10, 8, 10, 4))
+            f = ttk.Frame(self.nb, padding=(0, 9, 0, 0))
             self.nb.add(f, text=titulo)
             montar(f)
 
@@ -207,7 +210,7 @@ class TelaCampanhas(ttk.Frame):
         self.cb = ttk.Combobox(barra, state="readonly", width=38)
         self.cb.pack(side="left")
         self.cb.bind("<<ComboboxSelected>>", lambda e: self._abrir(self.listas[self.cb.current()]["id"]))
-        ttk.Button(barra, text="Nova lista", style="Accent.TButton", command=self.nova).pack(side="left", padx=(6, 4))
+        UI.botao(ttk.Button(barra, text="Nova lista", style="Accent.TButton", command=self.nova), "novo", E.BRANCO).pack(side="left", padx=(6, 4))
         self.botoes = [ttk.Button(barra, text="Importar busca", command=self.adicionar),
                        ttk.Button(barra, text="Renomear", command=self.renomear),
                        ttk.Button(barra, text="Excluir lista", style="Perigo.TButton", command=self.excluir)]
@@ -265,7 +268,7 @@ class TelaCampanhas(ttk.Frame):
             self._abrir(janela.lista_id)
 
     def renomear(self):
-        nome = simpledialog.askstring("Renomear lista", "Nome da lista:", initialvalue=self._registro()["nome"], parent=self)
+        nome = E.pedir_texto("Renomear lista", "Nome da lista", self._registro()["nome"], self)
         if nome is None:
             return
         try:
@@ -286,9 +289,8 @@ class TelaCampanhas(ttk.Frame):
                   style="Suave.TLabel").pack(anchor="w", pady=(0, 6))
         barra = ttk.Frame(f)
         barra.pack(fill="x", pady=(0, 6))
-        ttk.Label(barra, text="Filtrar:").pack(side="left")
         self.v_texto = tk.StringVar(self)
-        ttk.Entry(barra, textvariable=self.v_texto, width=30).pack(side="left", padx=6)
+        CampoFiltro(barra, self.v_texto, "Filtrar por empresa ou número", 34).pack(side="left", padx=(0, 6))
         self.v_situacao = tk.StringVar(self, value="Todas")
         ttk.Combobox(barra, textvariable=self.v_situacao, state="readonly", width=18,
                      values=["Todas", P.NOMES[P.AUTORIZOU], P.NOMES[P.NAO_QUER]]).pack(side="left")

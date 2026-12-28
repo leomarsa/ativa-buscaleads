@@ -72,7 +72,7 @@ class TelaBusca(ttk.Frame):
         linha = tk.Frame(c, bg=E.BRANCO)
         linha.pack(fill="x", padx=12, pady=(8, 0), before=f)
         tk.Label(linha, text="Buscar por", font=E.F_NORMAL, fg=E.TEXTO_SUAVE, bg=E.BRANCO).pack(side="left", padx=(0, 10))
-        self.modos = [ttk.Radiobutton(linha, text=t, value=v, variable=self.v_modo, style="Branco.TRadiobutton",
+        self.modos = [ttk.Radiobutton(linha, text=t, value=v, variable=self.v_modo,
                                       command=self._mudou_modo) for v, t in busca.MODOS.items()]
         for rb in self.modos:
             rb.pack(side="left", padx=(0, 14))
@@ -107,7 +107,7 @@ class TelaBusca(ttk.Frame):
 
         op = tk.Frame(f, bg=E.BRANCO)
         op.grid(row=2, column=0, columnspan=5, sticky="ew")
-        self.opcoes = [ttk.Checkbutton(op, text=t, variable=v, style="Branco.TCheckbutton") for t, v in (
+        self.opcoes = [ttk.Checkbutton(op, text=t, variable=v) for t, v in (
             ("Procurar e-mails nos sites", self.v_email), ("Procurar redes sociais", self.v_redes),
             ("Somente com telefone", self.v_fone), ("Somente sem site", self.v_sem_site))]
         for ck in self.opcoes:
@@ -271,9 +271,9 @@ class TelaLeads(ttk.Frame):
 
 
 class TelaHistorico(ttk.Frame):
-    COLUNAS = (("data", "Data", 125, "center"), ("tipo", "Tipo ou nome", 200, "w"), ("local", "Local", 260, "w"),
+    COLUNAS = (("data", "Data", 145, "center"), ("tipo", "Tipo ou nome", 200, "w"), ("local", "Local", 230, "w"),
                ("situacao", "Situação", 100, "center"), ("encontrados", "Leads", 70, "center"), ("novos", "Novos", 70, "center"),
-               ("duracao", "Duração", 100, "center"), ("mensagem", "Observação", 420, "w"))
+               ("duracao", "Duração", 100, "center"), ("mensagem", "Observação", 260, "w"))
 
     def __init__(self, pai, app):
         super().__init__(pai)
