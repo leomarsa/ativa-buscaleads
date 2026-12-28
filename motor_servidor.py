@@ -10,6 +10,10 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit", "engine"))
 
+import paths  # noqa: E402
+import browser  # noqa: E402
+
+browser.HOME = str(paths.pasta_motor())
 import details  # noqa: E402
 import maps  # noqa: E402
 import serve  # noqa: E402
