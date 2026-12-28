@@ -22,7 +22,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.4.0"
+VERSAO = "1.6.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("campanhas", "Campanhas", campanhas.TelaCampanhas),

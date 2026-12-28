@@ -1,6 +1,5 @@
 """Componentes visuais compartilhados pelas telas: cabeçalho, cards e tabela de leads."""
 import tkinter as tk
-import unicodedata
 import webbrowser
 from tkinter import filedialog, ttk
 from tkinter import font as tkfont
@@ -13,14 +12,11 @@ import leads
 import paths
 import ui_icons as UI
 import whatsapp_dados
+from busca import simplificar
+from cofre import ErroCofre
+from tarefa import Tarefa
 from verificacao import Verificacao
-from whatsapp_api import ErroEvolution
-
-
-def simplificar(texto) -> str:
-    """Sem acentos e em minúsculas, para comparar e filtrar."""
-    t = unicodedata.normalize("NFD", str(texto or ""))
-    return "".join(c for c in t if not unicodedata.combining(c)).casefold()
+from whatsapp_api import ErroEvolution, nome_estado
 
 
 def cabecalho(pai, titulo, subtitulo):
@@ -154,7 +150,7 @@ class ListaLeads(ttk.Frame):
         self.app, self.rotulo, self.vazio = app, rotulo, vazio
         self.registros, self.visiveis = [], []
         self._ordem, self._desc = "nome", False
-        self.verificacao = None
+        self.verificacao, self.ativando = None, False
         self.columnconfigure(0, weight=1)
         self.rowconfigure(2, weight=1)
 
@@ -177,9 +173,9 @@ class ListaLeads(ttk.Frame):
         self.lb_total = ttk.Label(barra, text="", style="Suave.TLabel")
         self.lb_total.pack(side="left", padx=6)
         self.bt_verificar = ttk.Button(barra, text="Verificar WhatsApp", command=self.verificar_whatsapp)
-        self.bt_verificar.pack(side="right")
+        self.bt_verificar.pack(side="right", before=self.lb_total)       # o texto é o que encolhe, não os botões
         self.bt_lista = ttk.Button(barra, text="Adicionar à lista", command=self.adicionar_a_lista)
-        self.bt_lista.pack(side="right", padx=4)
+        self.bt_lista.pack(side="right", padx=4, before=self.lb_total)
         self._timer = None
         self.v_texto.trace_add("write", self._digitou)
         cb.bind("<<ComboboxSelected>>", lambda e: self.atualizar())
@@ -278,7 +274,7 @@ class ListaLeads(ttk.Frame):
         sel = self.selecionados()
         n = len(sel)
         if self.verificacao is None:
-            self.lb_total.configure(text=f"{n} selecionados. A exportação leva somente eles." if n > 1 else "")
+            self.lb_total.configure(text=f"{n} selecionados" if n > 1 else "")
         for botao, ativo in ((self.bt_site, n == 1 and sel[0]["site"]), (self.bt_maps, n == 1),
                              (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n),
                              (self.bt_zap, n == 1 and sel[0]["telefone"]), (self.bt_lista, any(r["_numero"] for r in sel)),
@@ -350,32 +346,66 @@ class ListaLeads(ttk.Frame):
 
     def enviar_whatsapp(self):
         sel = self.selecionados()
-        if len(sel) != 1 or not self._whatsapp_pronto("Enviar WhatsApp"):
-            return
-        from whatsapp import JanelaMensagem      # whatsapp usa este módulo
-        JanelaMensagem(self, self.app, sel[0])
+        if len(sel) == 1:
+            self._com_whatsapp("Enviar WhatsApp", lambda: self._abrir_mensagem(sel[0]))
 
     def adicionar_a_lista(self):
         from campanhas import JanelaEscolherLista      # campanhas usa este módulo
         JanelaEscolherLista(self, self.app, [r["id"] for r in self.selecionados()])
 
-    def _whatsapp_pronto(self, titulo) -> bool:
+    def _abrir_mensagem(self, lead):
+        from whatsapp import JanelaMensagem      # whatsapp usa este módulo
+        JanelaMensagem(self, self.app, lead)
+
+    def _com_whatsapp(self, titulo, seguir):
+        """Chama seguir() com a integração ativa. Se ela estiver só desativada, testa a conexão e ativa aqui mesmo."""
         if whatsapp_dados.configurado() and whatsapp_dados.ativo():
-            return True
-        if E.messagebox.askyesno(titulo, "O WhatsApp ainda não está configurado e ativo.\n\nAbrir a tela WhatsApp Connect agora?",
-                                 parent=self):
+            return seguir()
+        instancia = whatsapp_dados.obter("instancia")
+        if not whatsapp_dados.configurado() or not instancia:
+            return self._oferecer_whatsapp(titulo, "O WhatsApp ainda não está configurado.")
+        if self.ativando or not E.confirmar(self, titulo, "A conexão com o WhatsApp está salva, mas desativada.\n\n"
+                                                          "Testar a conexão e ativar agora?"):
+            return
+
+        def testou(estado):
+            self.ativando = False
+            whatsapp_dados.registrar_estado(instancia, estado)
+            if estado != "open":
+                return self._oferecer_whatsapp(titulo, f"O servidor respondeu, mas o WhatsApp não está conectado nele. "
+                                                       f"Situação: {nome_estado(estado)}.")
+            whatsapp_dados.salvar(ativo="1")
+            self.app.avisar("Integração com o WhatsApp ativada")
+            seguir()
+
+        def falhou(exc):
+            self.ativando = False
+            if not isinstance(exc, ErroEvolution):
+                self.app.registrar_erro(exc)
+            self._oferecer_whatsapp(titulo, str(exc))
+
+        try:
+            cliente = whatsapp_dados.cliente()
+        except (ErroEvolution, ErroCofre) as exc:
+            return self._oferecer_whatsapp(titulo, str(exc))
+        self.ativando = True
+        self.app.avisar("Testando a conexão com o WhatsApp…")
+        Tarefa(self, lambda c, p: cliente.estado(instancia), None, testou, falhou)
+
+    def _oferecer_whatsapp(self, titulo, motivo):
+        if E.messagebox.askyesno(titulo, f"{motivo}\n\nAbrir a tela WhatsApp Connect agora?", parent=self):
             self.app.mostrar("whatsapp")
-        return False
 
     def verificar_whatsapp(self):
         """Com vários selecionados, verifica só eles. Os já verificados só são repetidos a pedido."""
-        titulo = "Verificar WhatsApp"
         if self.verificacao:
             self.verificacao.cancelar()
             self.bt_verificar.state(["disabled"])
             return
-        if not self._whatsapp_pronto(titulo):
-            return
+        self._com_whatsapp("Verificar WhatsApp", self._verificar)
+
+    def _verificar(self):
+        titulo = "Verificar WhatsApp"
         sel = self.selecionados()
         alvo = [r for r in (sel if len(sel) > 1 else self.visiveis) if r["_numero"]]
         numeros = list(dict.fromkeys(r["_numero"] for r in alvo if r["_whatsapp"] is None))

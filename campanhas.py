@@ -14,13 +14,18 @@ TITULO = "Campanhas"
 CORES = {P.AUTORIZOU: E.POSITIVO, P.NAO_QUER: E.NEGATIVO}
 
 
+def qtd(n: int, um: str, varios: str) -> str:
+    return f"{n} {um if n == 1 else varios}"
+
+
 def frase_adicao(r: dict) -> str:
     """Resultado de campanhas_dados.adicionar em uma frase para a tela."""
-    partes = [f"{r['novas']} empresa(s) adicionada(s)"]
-    for campo, texto in (("ja_estavam", "já estava(m) na lista"), ("sem_telefone", "sem telefone"),
-                         ("bloqueados", "não quer(em) receber")):
+    partes = [qtd(r["novas"], "empresa adicionada", "empresas adicionadas")]
+    for campo, um, varios in (("ja_estavam", "já estava na lista", "já estavam na lista"),
+                              ("sem_telefone", "sem telefone", "sem telefone"),
+                              ("bloqueados", "não quer receber", "não querem receber")):
         if r[campo]:
-            partes.append(f"{r[campo]} {texto}")
+            partes.append(qtd(r[campo], um, varios))
     return " · ".join(partes)
 
 
@@ -47,7 +52,7 @@ class EmpresasDaLista(ListaLeads):
         for b in (self.bt_site, self.bt_maps, self.bt_fone, self.bt_excluir):
             b.pack_forget()
         acoes = self.bt_zap.master
-        self.bt_autorizou = ttk.Button(acoes, text="Autorizou…", command=self.autorizou)
+        self.bt_autorizou = ttk.Button(acoes, text="Registrar autorização", command=self.autorizou)
         self.bt_nao_quer = ttk.Button(acoes, text="Não quer receber", command=self.nao_quer)
         for b in (self.bt_autorizou, self.bt_nao_quer):
             b.pack(side="left", padx=(0, 4))
@@ -109,12 +114,9 @@ class EmpresasDaLista(ListaLeads):
         m.tk_popup(ev.x_root, ev.y_root)
 
     # ------------------------------------------------------------ ações
-    def enviar_whatsapp(self):
-        sel = self.selecionados()
-        if len(sel) != 1 or not self._whatsapp_pronto("Enviar WhatsApp"):
-            return
+    def _abrir_mensagem(self, lead):
         from whatsapp import JanelaMensagem
-        self.wait_window(JanelaMensagem(self, self.app, sel[0], convite=sel[0]["_situacao"] != P.AUTORIZOU))
+        self.wait_window(JanelaMensagem(self, self.app, lead, convite=lead["_situacao"] != P.AUTORIZOU))
         if self.winfo_exists():
             self.recarregar()
 
@@ -123,13 +125,13 @@ class EmpresasDaLista(ListaLeads):
         if not sel:
             return
         bloqueadas = sum(r["_situacao"] == P.NAO_QUER for r in sel)
-        if bloqueadas and not E.confirmar(self, "Registrar autorização", f"{bloqueadas} empresa(s) da seleção pediu(ram) para não "
-                                          "receber mensagens.\n\nContinue só se a própria empresa voltou a autorizar."):
+        if bloqueadas and not E.confirmar(self, "Registrar autorização", qtd(bloqueadas, "empresa pediu", "empresas pediram")
+                                          + " para não receber mensagens.\n\nContinue só se a própria empresa voltou a autorizar."):
             return
         janela = JanelaAutorizacao(self, sel)
         self.wait_window(janela)
         if janela.registrou:
-            self.app.avisar(f"Autorização registrada para {len(sel)} empresa(s)")
+            self.app.avisar("Autorização registrada para " + qtd(len(sel), "empresa", "empresas"))
             self._permissao_mudou()
 
     def nao_quer(self):
@@ -148,7 +150,7 @@ class EmpresasDaLista(ListaLeads):
 
     def excluir(self):
         sel = self.selecionados()
-        if sel and E.confirmar(self, "Retirar da lista", f"Retirar {len(sel)} empresa(s) desta lista?\nOs leads continuam salvos em "
+        if sel and E.confirmar(self, "Retirar da lista", f"Retirar {qtd(len(sel), 'empresa', 'empresas')} desta lista?\nOs leads continuam salvos em "
                                                          "Meus leads."):
             C.retirar(self.lista_id, [r["id"] for r in sel])
             self.recarregar()
@@ -381,8 +383,9 @@ class JanelaEmpresas(Janela):
     def _contar(self):
         s = self._escolhidas()
         n = len(s["entram"])
-        self.lb.configure(text=f"{n} empresa(s) com telefone" if n else "Nenhuma empresa com telefone nesta seleção")
-        fora = [f"{len(s[c])} {t}" for c, t in (("sem_telefone", "sem telefone"), ("bloqueados", "não quer(em) receber")) if s[c]]
+        self.lb.configure(text=qtd(n, "empresa com telefone", "empresas com telefone") if n else "Nenhuma empresa com telefone nesta seleção")
+        fora = [qtd(len(s[c]), um, varios) for c, um, varios in (
+            ("sem_telefone", "sem telefone", "sem telefone"), ("bloqueados", "não quer receber", "não querem receber")) if s[c]]
         self.lb_fora.configure(text="Ficam de fora: " + " e ".join(fora) if fora else " ")
         self.bt.state(["!disabled" if n else "disabled"])
 
@@ -402,7 +405,7 @@ class JanelaEscolherLista(Janela):
     def __init__(self, pai, app, ids):
         super().__init__(pai, "Adicionar à lista", "Adicionar")
         self.app, self.ids, self.listas = app, ids, {l["nome"]: l["id"] for l in C.listas()}
-        ttk.Label(self.corpo, text=f"{len(ids)} lead(s) selecionado(s)", style="Titulo.TLabel").grid(
+        ttk.Label(self.corpo, text=qtd(len(ids), "lead selecionado", "leads selecionados"), style="Titulo.TLabel").grid(
             row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
         self.cb = self.campo(1, "Lista", ttk.Combobox(self.corpo, values=list(self.listas), width=44))
         if self.listas:

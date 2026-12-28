@@ -13,11 +13,21 @@ import sys
 import threading
 import unicodedata
 
-KIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit")
+RAIZ = os.path.dirname(os.path.abspath(__file__))
+KIT = os.path.join(RAIZ, "kit")
 sys.path.insert(0, os.path.join(KIT, "scripts"))
 
 import engine  # noqa: E402
 import scrape  # noqa: E402
+
+
+def usar_motor_com_ficha():
+    """Troca o serve.py do kit pelo motor_servidor.py, que também lê a ficha quando só há uma empresa.
+    Um motor deixado por uma versão anterior do programa ainda é o serve.py: encerra esse antes."""
+    pid = (engine.read_state() or {}).get("pid")
+    if pid and os.path.normcase(engine.SERVE) in os.path.normcase(engine.command_line(pid) or ""):
+        engine.stop(quiet=True)
+    engine.SERVE = os.path.join(RAIZ, "motor_servidor.py")
 
 
 def limpar_motor():
@@ -64,6 +74,7 @@ def salvar_parciais(saida):
 
 
 def main():
+    usar_motor_com_ficha()
     if sys.argv[1:] == ["--parar"]:
         return engine.stop(quiet=True)
     saida, argumentos = sys.argv[1], sys.argv[2:]

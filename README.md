@@ -14,7 +14,7 @@ Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um nav
 
 ## Como usar
 
-1. Em **Buscar leads**, informe o tipo de negócio, o estado e a cidade. O bairro é opcional.
+1. Em **Buscar leads**, escolha buscar por tipo de negócio ou por nome da empresa e informe o estado e a cidade. O bairro é opcional.
 2. Escolha a abrangência e clique em **Buscar leads**. Dá para cancelar: o que já foi encontrado fica salvo.
 3. Exporte em CSV ou Excel. Com mais de um lead selecionado, a exportação leva só os selecionados.
 
@@ -32,11 +32,19 @@ Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um nav
 2. Clique em **Conectar instância** e leia o QR Code no celular.
 3. Clique em **Ativar integração**.
 
-Depois, selecione um lead e use **Enviar WhatsApp**. O envio é de um lead por vez e sempre pede confirmação. Se a resposta do servidor se perder, a mensagem fica como falha com o aviso de que pode ter sido entregue, e nada é reenviado sozinho. O programa só envia: as respostas aparecem no próprio WhatsApp.
+Depois, selecione um lead e use **Enviar WhatsApp**. Se a conexão estiver salva e a integração desativada, o programa testa a conexão e ativa ali mesmo, depois da sua confirmação. O envio é de um lead por vez e sempre pede confirmação. Se a resposta do servidor se perder, a mensagem fica como falha com o aviso de que pode ter sido entregue, e nada é reenviado sozinho. O programa só envia: as respostas aparecem no próprio WhatsApp.
 
 O botão **Verificar WhatsApp** consulta quais telefones têm WhatsApp e marca cada um com um ícone verde na lista. Nenhuma mensagem é enviada. A consulta vai em lotes de 20, com pausa, e o resultado fica guardado.
 
 Se a instância também for usada por outro sistema, reiniciar, desconectar ou excluir afeta os dois.
+
+## Campanhas
+
+1. Em **Campanhas > Listas**, clique em **Nova lista** e escolha uma busca, a cidade, a categoria, a nota ou quem tem site. Em **Meus leads**, selecione empresas e use **Adicionar à lista**.
+2. Use **Primeiro contato** para pedir permissão, uma empresa por vez. Quando a empresa aceitar, clique em **Registrar autorização**.
+3. Quem recusar deve ser marcado como **Não quer receber**.
+
+O bloqueio é do número: ele continua mesmo se o lead for excluído e encontrado de novo, ou se um backup antigo for importado. A aba **Permissões** mostra todos os registros. O envio de campanhas em fila ainda não existe.
 
 ## Backup e migração
 
@@ -60,12 +68,14 @@ sobre.py, creditos.py  tela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes
+campanhas.py           listas de empresas e permissões; dados em campanhas_dados.py e permissoes.py
 whatsapp.py            telas do WhatsApp; whatsapp_api.py e whatsapp_dados.py fazem a conexão e o histórico
 backup.py, cofre.py    pacote de migração e chaves protegidas pelo Windows
 painel_ui.py           ícones, cartões e rodapé
 componentes.py         cards e tabela de leads
 busca.py               monta a busca, traduz o andamento e lê o resultado
 motor_busca.py         processo separado que executa o kit
+motor_servidor.py      motor do kit, lendo também a empresa única
 leads.py, database.py  SQLite: leads, histórico, migrações e backup
 exportacao.py          CSV e Excel
 estilo.py, ui_icons.py, responsive_layout.py   visual do AtivaLICITEI
