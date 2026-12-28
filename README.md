@@ -62,6 +62,21 @@ A tabela mostra uma página por vez, com as setas para mudar de página no rodap
 
 Quem é perdido por **Pediu para não receber** tem o número bloqueado também nas campanhas e não volta ao funil. Uma empresa com histórico no funil não pode ser excluída; se entrou por engano, use antes **Retirar do funil**. A lista de serviços vem da tela **Serviços**.
 
+## Copiloto IA
+
+Faz buscas sozinho no dia e na hora marcados e monta a lista de campanha. Não usa inteligência artificial paga nem envia mensagens.
+
+1. Em **Copiloto IA > Nova tarefa**, escolha quando a tarefa se repete, o tipo de negócio, a cidade e a lista que recebe as empresas. A lista pode ser nova.
+2. **Executar agora** faz a tarefa na hora, sem mudar a agenda. **Pausar** deixa a tarefa parada; ao ativar, vale o próximo horário.
+3. Em **Histórico**, veja o resultado de cada execução e abra as empresas ou a lista.
+
+- Entram na lista as empresas que a tarefa ainda não tinha posto nela. Ficam de fora as sem telefone, quem não quer receber e as que você retirou da lista.
+- O programa precisa estar aberto. Se estiver fechado no horário, a tarefa é feita uma vez quando ele abrir.
+- **Abrir o programa sozinho no horário** cria uma tarefa no Agendador do Windows, que abre o programa minimizado. A sessão do Windows precisa estar iniciada. Vem desligado.
+- Se a busca falhar, ela é repetida até duas vezes, com 15 minutos de intervalo. Uma busca feita à mão tem prioridade: a tarefa espera ela terminar.
+
+O robô no pé do menu avisa quando uma busca ou uma tarefa termina. Clique nele para ver o que há para hoje e uma dica da tela aberta. Para ocultar, use o botão direito ou **Configurações > Geral**. Com a janela baixa ou o menu recolhido, aparece só a cabeça.
+
 ## Clientes
 
 1. Em **Clientes > Novo cliente**, escolha pessoa física ou jurídica. O CPF ou o CNPJ é conferido pelos dígitos verificadores, inclusive o CNPJ com letras, e não se repete. Ele pode ficar em branco e ser preenchido depois.
@@ -136,6 +151,9 @@ sobre.py, creditos.py  janela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes
+agente_tela.py         tela Copiloto IA; agente.py é o relógio e agente_dados.py, as regras e o histórico
+agendador.py           tarefa do Windows que abre o programa no horário
+mascote.py             robô do menu: animação e balões
 clientes.py            tela Clientes, ficha e importação; regras em clientes_dados.py
 catalogo.py            telas Produtos e Serviços e suas fichas; regras em catalogo_dados.py
 funil.py               quadro e negociações encerradas; janelas em funil_janelas.py e regras em funil_dados.py

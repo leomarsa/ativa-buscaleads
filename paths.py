@@ -52,3 +52,36 @@ def registrar_mutex():
     if INSTALADO and sys.platform == "win32":
         import ctypes
         ctypes.windll.kernel32.CreateMutexW(None, False, "AtivaBuscaLEADs.App")
+
+
+_travas = {}
+
+
+def trancar(nome: str) -> bool:
+    """Trava que só um processo por pasta de dados consegue. O sistema solta quando o processo termina, mesmo se cair."""
+    caminho = pasta_dados() / f"{nome}.trava"
+    if caminho in _travas:
+        return True
+    try:
+        arquivo = open(caminho, "a+b")
+    except OSError:
+        return False
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            arquivo.seek(0)
+            msvcrt.locking(arquivo.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(arquivo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        arquivo.close()
+        return False
+    _travas[caminho] = arquivo
+    return True
+
+
+def destrancar(nome: str):
+    arquivo = _travas.pop(pasta_dados() / f"{nome}.trava", None)
+    if arquivo:
+        arquivo.close()

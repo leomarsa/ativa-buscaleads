@@ -37,6 +37,13 @@ class Janela:
     def after(self, ms, f):
         self.agenda.append(f)
 
+    @property
+    def mascote(self):
+        return self
+
+    def dizer(self, *_, **__):
+        pass
+
     def avisar(self, texto):
         self.avisos.append(texto)
 

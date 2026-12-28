@@ -35,7 +35,7 @@ CONTEUDO = (("Leads", "leads"), ("Buscas", "buscas"), ("Números autorizados do 
             ("Listas de empresas", "listas"), ("Permissões do WhatsApp", "whatsapp_permissoes"),
             ("Campanhas", "campanhas"), ("Funil de vendas", "oportunidades"), ("Clientes", "clientes"),
             ("Produtos", "produtos"), ("Serviços", "servicos"),
-            ("Materiais e saudações", "modelos"), ("Configurações", "configuracoes"))
+            ("Tarefas do Copiloto IA", "agente_tarefas"), ("Materiais e saudações", "modelos"), ("Configurações", "configuracoes"))
 LIMITE = 2 * 1024 ** 3
 
 

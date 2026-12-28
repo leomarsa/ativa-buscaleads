@@ -102,7 +102,7 @@ class Card(ttk.Frame):
             self._sub.pack(side="left", padx=(8, 0), anchor="s", pady=(0, 3))
 
     def definir(self, valor, sub=""):
-        self._valor.configure(text=f"{valor:,}".replace(",", "."))
+        self._valor.configure(text=valor if isinstance(valor, str) else f"{valor:,}".replace(",", "."))
         self._sub.configure(text=sub)
 
 
