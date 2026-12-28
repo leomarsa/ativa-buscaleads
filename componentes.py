@@ -129,7 +129,50 @@ class IconesWhatsApp:
         return "break"
 
 
-class ListaLeads(ttk.Frame):
+class ComWhatsApp:
+    """Para telas com self.app e self.ativando que enviam ou consultam pelo WhatsApp."""
+
+    def _com_whatsapp(self, titulo, seguir):
+        """Chama seguir() com a integração ativa. Se ela estiver só desativada, testa a conexão e ativa aqui mesmo."""
+        if whatsapp_dados.configurado() and whatsapp_dados.ativo():
+            return seguir()
+        instancia = whatsapp_dados.obter("instancia")
+        if not whatsapp_dados.configurado() or not instancia:
+            return self._oferecer_whatsapp(titulo, "O WhatsApp ainda não está configurado.")
+        if self.ativando or not E.confirmar(self, titulo, "A conexão com o WhatsApp está salva, mas desativada.\n\n"
+                                                          "Testar a conexão e ativar agora?"):
+            return
+
+        def testou(estado):
+            self.ativando = False
+            whatsapp_dados.registrar_estado(instancia, estado)
+            if estado != "open":
+                return self._oferecer_whatsapp(titulo, f"O servidor respondeu, mas o WhatsApp não está conectado nele. "
+                                                       f"Situação: {nome_estado(estado)}.")
+            whatsapp_dados.salvar(ativo="1")
+            self.app.avisar("Integração com o WhatsApp ativada")
+            seguir()
+
+        def falhou(exc):
+            self.ativando = False
+            if not isinstance(exc, ErroEvolution):
+                self.app.registrar_erro(exc)
+            self._oferecer_whatsapp(titulo, str(exc))
+
+        try:
+            cliente = whatsapp_dados.cliente()
+        except (ErroEvolution, ErroCofre) as exc:
+            return self._oferecer_whatsapp(titulo, str(exc))
+        self.ativando = True
+        self.app.avisar("Testando a conexão com o WhatsApp…")
+        Tarefa(self, lambda c, p: cliente.estado(instancia), None, testou, falhou)
+
+    def _oferecer_whatsapp(self, titulo, motivo):
+        if E.messagebox.askyesno(titulo, f"{motivo}\n\nAbrir a tela WhatsApp Connect agora?", parent=self):
+            self.app.mostrar("whatsapp")
+
+
+class ListaLeads(ComWhatsApp, ttk.Frame):
     """Cards, filtro, tabela e ações. Usada na busca, na carteira de leads e nos resultados do histórico."""
 
     COLUNAS = (("nome", "Nome", 250, "w"), ("telefone", "Telefone", 170, "w"), ("email", "E-mail", 210, "w"),
@@ -176,6 +219,8 @@ class ListaLeads(ttk.Frame):
         self.bt_verificar.pack(side="right", before=self.lb_total)       # o texto é o que encolhe, não os botões
         self.bt_lista = ttk.Button(barra, text="Importar para lista", command=self.adicionar_a_lista)
         self.bt_lista.pack(side="right", padx=4, before=self.lb_total)
+        self.bt_funil = ttk.Button(barra, text="Adicionar ao funil", command=self.adicionar_ao_funil)
+        self.bt_funil.pack(side="right", before=self.lb_total)
         self._timer = None
         self.v_texto.trace_add("write", self._digitou)
         cb.bind("<<ComboboxSelected>>", lambda e: self.atualizar())
@@ -276,7 +321,7 @@ class ListaLeads(ttk.Frame):
         if self.verificacao is None:
             self.lb_total.configure(text=f"{n} selecionados" if n > 1 else "")
         for botao, ativo in ((self.bt_site, n == 1 and sel[0]["site"]), (self.bt_maps, n == 1),
-                             (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n),
+                             (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n), (self.bt_funil, n),
                              (self.bt_zap, n == 1 and sel[0]["telefone"]), (self.bt_lista, any(r["_numero"] for r in sel or self.visiveis)),
                              (self.bt_verificar, self.verificacao or any(r["_numero"] for r in self.visiveis)),
                              (self.bt_csv, self.visiveis), (self.bt_xlsx, self.visiveis)):
@@ -312,6 +357,7 @@ class ListaLeads(ttk.Frame):
         m.add_separator()
         m.add_command(label="Enviar WhatsApp…", command=self.enviar_whatsapp,
                       state="normal" if len(self.selecionados()) == 1 and r["telefone"] else "disabled")
+        m.add_command(label="Adicionar ao funil…", command=self.adicionar_ao_funil)
         m.add_command(label="Copiar para lista de campanha…", command=self.adicionar_a_lista,
                       state="normal" if any(x["_numero"] for x in self.selecionados()) else "disabled")
         m.add_command(label="Excluir…", command=self.excluir)
@@ -357,48 +403,15 @@ class ListaLeads(ttk.Frame):
         busca = "" if self.rotulo == "leads" else self.rotulo
         JanelaEscolherLista(self, self.app, self.selecionados() or self.visiveis, busca)
 
+    def adicionar_ao_funil(self):
+        from funil_janelas import JanelaAdicionar      # funil_janelas usa este módulo
+        sel = self.selecionados()
+        if sel:
+            JanelaAdicionar(self, self.app, sel)
+
     def _abrir_mensagem(self, lead):
         from whatsapp import JanelaMensagem      # whatsapp usa este módulo
         JanelaMensagem(self, self.app, lead)
-
-    def _com_whatsapp(self, titulo, seguir):
-        """Chama seguir() com a integração ativa. Se ela estiver só desativada, testa a conexão e ativa aqui mesmo."""
-        if whatsapp_dados.configurado() and whatsapp_dados.ativo():
-            return seguir()
-        instancia = whatsapp_dados.obter("instancia")
-        if not whatsapp_dados.configurado() or not instancia:
-            return self._oferecer_whatsapp(titulo, "O WhatsApp ainda não está configurado.")
-        if self.ativando or not E.confirmar(self, titulo, "A conexão com o WhatsApp está salva, mas desativada.\n\n"
-                                                          "Testar a conexão e ativar agora?"):
-            return
-
-        def testou(estado):
-            self.ativando = False
-            whatsapp_dados.registrar_estado(instancia, estado)
-            if estado != "open":
-                return self._oferecer_whatsapp(titulo, f"O servidor respondeu, mas o WhatsApp não está conectado nele. "
-                                                       f"Situação: {nome_estado(estado)}.")
-            whatsapp_dados.salvar(ativo="1")
-            self.app.avisar("Integração com o WhatsApp ativada")
-            seguir()
-
-        def falhou(exc):
-            self.ativando = False
-            if not isinstance(exc, ErroEvolution):
-                self.app.registrar_erro(exc)
-            self._oferecer_whatsapp(titulo, str(exc))
-
-        try:
-            cliente = whatsapp_dados.cliente()
-        except (ErroEvolution, ErroCofre) as exc:
-            return self._oferecer_whatsapp(titulo, str(exc))
-        self.ativando = True
-        self.app.avisar("Testando a conexão com o WhatsApp…")
-        Tarefa(self, lambda c, p: cliente.estado(instancia), None, testou, falhou)
-
-    def _oferecer_whatsapp(self, titulo, motivo):
-        if E.messagebox.askyesno(titulo, f"{motivo}\n\nAbrir a tela WhatsApp Connect agora?", parent=self):
-            self.app.mostrar("whatsapp")
 
     def verificar_whatsapp(self):
         """Com vários selecionados, verifica só eles. Os já verificados só são repetidos a pedido."""
@@ -454,10 +467,12 @@ class ListaLeads(ttk.Frame):
         alvo = f'"{sel[0]["nome"]}"' if len(sel) == 1 else f"{len(sel)} leads"
         if not E.confirmar(self, "Excluir leads", f"Excluir {alvo} do banco de dados?\nEsta ação não pode ser desfeita."):
             return
-        leads.excluir([r["id"] for r in sel])
-        ids = {r["id"] for r in sel}
+        ids = leads.excluir([r["id"] for r in sel])
         self.definir([r for r in self.registros if r["id"] not in ids])
         self.app.dados_alterados()
+        if len(ids) < len(sel):
+            E.info(self, f"{len(sel) - len(ids)} de {len(sel)} não foram excluídos, porque têm histórico no funil de vendas.\n\n"
+                         "Se algum entrou no funil por engano, use antes Retirar do funil.", "Excluir leads")
 
     def exportar(self, extensao):
         sel = self.selecionados()

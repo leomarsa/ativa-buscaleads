@@ -38,6 +38,16 @@ O botão **Verificar WhatsApp** consulta quais telefones têm WhatsApp e marca c
 
 Se a instância também for usada por outro sistema, reiniciar, desconectar ou excluir afeta os dois.
 
+## Funil de vendas
+
+1. Em **Meus leads** ou **Buscar leads**, selecione as empresas e clique em **Adicionar ao funil**. Escolha o serviço, a data de início e quantos contatos fazer por dia útil. Quem já está no funil ou não quer receber contato fica de fora.
+2. Em **Funil > Quadro**, cada empresa aparece em uma etapa: A contatar, Contatado, Em conversa, Diagnóstico ou Proposta. O cartão mostra a próxima ação, em vermelho quando está atrasada.
+3. Depois de cada conversa, clique em **Registrar contato**: anote o resultado, escolha a etapa e marque a próxima ação. Toda negociação aberta tem uma próxima ação com data.
+4. Dois cliques no cartão abrem a **ficha**, com os dados da negociação, o histórico e as mensagens de WhatsApp. O botão direito mostra todas as ações.
+5. Encerre com **Marcar como ganho** ou **Marcar como perdido**. Em **Funil > Encerradas**, veja os resultados, mude a data de retorno ou traga a empresa de volta.
+
+Quem é perdido por **Pediu para não receber** tem o número bloqueado também nas campanhas e não volta ao funil. Uma empresa com histórico no funil não pode ser excluída; se entrou por engano, use antes **Retirar do funil**. A lista de serviços é editada em **Funil > Serviços**.
+
 ## Campanhas
 
 1. Depois de uma busca, clique em **Importar para lista**: vai o resultado inteiro ou só as empresas selecionadas, para uma lista nova ou já existente. O **Histórico** e **Meus leads** têm o mesmo botão, e o menu do botão direito na tabela tem **Copiar para lista de campanha**. Em **Campanhas > Listas**, **Nova lista** cria uma lista vazia ou já com uma busca, e **Importar busca** acrescenta outras, com filtro por cidade, categoria, nota e site.
@@ -81,6 +91,7 @@ sobre.py, creditos.py  tela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes
+funil.py               quadro e negociações encerradas; janelas em funil_janelas.py e regras em funil_dados.py
 campanhas.py           listas de empresas e permissões; dados em campanhas_dados.py e permissoes.py
 disparos.py            campanhas: mensagem, público, regras de disparo e respostas; telas em disparos_tela.py
 fila.py, imagens.py    envio uma por vez, com pausas automáticas, e imagens das campanhas

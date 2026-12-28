@@ -69,8 +69,8 @@ def registrar(numeros, situacao: str, origem: str = "", data: str = "", observac
     return len(numeros)
 
 
-def manter_bloqueios(numeros: set):
-    registrar(numeros - bloqueados(), NAO_QUER, observacao="Bloqueio mantido ao importar um backup anterior")
+def manter_bloqueios(numeros: set, observacao: str = "Bloqueio mantido ao importar um backup anterior"):
+    registrar(numeros - bloqueados(), NAO_QUER, observacao=observacao)
 
 
 def listar() -> list:

@@ -60,6 +60,7 @@ class EmpresasDaLista(ListaLeads):
         self.ao_mudar, self.lista_id = ao_mudar, None
         super().__init__(pai, app, "lista", "Nenhuma empresa nesta lista.")
         self.bt_lista.pack_forget()
+        self.bt_funil.pack_forget()             # continua no menu do botão direito
         for b in (self.bt_site, self.bt_maps, self.bt_fone, self.bt_excluir):
             b.pack_forget()
         acoes = self.bt_zap.master
@@ -115,8 +116,9 @@ class EmpresasDaLista(ListaLeads):
         self._estado_acoes()
         m = tk.Menu(self, tearoff=0)
         for botao, acao in ((self.bt_zap, self.enviar_whatsapp), (self.bt_autorizou, self.autorizou),
-                            (self.bt_nao_quer, self.nao_quer), (None, None), (self.bt_maps, self.abrir_maps),
-                            (self.bt_site, self.abrir_site), (self.bt_fone, lambda: self.copiar("telefone")), (None, None),
+                            (self.bt_nao_quer, self.nao_quer), (self.bt_funil, self.adicionar_ao_funil), (None, None),
+                            (self.bt_maps, self.abrir_maps), (self.bt_site, self.abrir_site),
+                            (self.bt_fone, lambda: self.copiar("telefone")), (None, None),
                             (self.bt_excluir, self.excluir)):
             if botao is None:
                 m.add_separator()
