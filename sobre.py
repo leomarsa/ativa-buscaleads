@@ -1,4 +1,4 @@
-"""Tela Sobre: desenvolvedor, apoio ao projeto via Pix e licenças."""
+"""Janela Sobre: desenvolvedor, apoio ao projeto via Pix e licenças."""
 import tkinter as tk
 import webbrowser
 from tkinter import ttk
@@ -30,13 +30,21 @@ class Link(tk.Label):
             self.bind(evento, lambda e: self.configure(font=fonte))
 
 
-class TelaSobre(ttk.Frame):
-    def __init__(self, pai, app):
-        super().__init__(pai)
+class JanelaSobre(tk.Toplevel):
+    """Abre sobre a tela atual. É criada uma vez; fechar só a esconde."""
+
+    def __init__(self, app):
+        super().__init__(app, bg=E.FUNDO)
+        self.withdraw()
+        self.title("Sobre o AtivaBuscaLEADs")
+        self.transient(app)
+        self.resizable(False, False)
+        self.protocol("WM_DELETE_WINDOW", self.fechar)
+        self.bind("<Escape>", lambda e: self.fechar())
         self.escala = max(1.0, min(3.0, self.winfo_fpixels("1i") / 96))
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
-        area = AreaRolavel(self)
+        area = self.area = AreaRolavel(self)            # só rola se a tela for menor que o conteúdo
         area.grid(row=0, column=0, sticky="nsew")
         fora = area.corpo
         fora.columnconfigure((0, 2), weight=1)
@@ -49,6 +57,25 @@ class TelaSobre(ttk.Frame):
         self._detalhes(folha).grid(row=3, column=0, columnspan=2, sticky="ew", pady=(self.px(14), 0))
         self._empilhado = None
         self._dispor(False)
+
+    def abrir(self):
+        if self.aberto is not None:
+            self.alternar(self.aberto)
+        self._dimensionar()
+        self.deiconify()
+        self._dimensionar()             # com a janela na tela, os textos já quebraram na largura certa
+        self.lift()
+        self.grab_set()
+        self.bt_pix.focus_set()
+
+    def fechar(self):
+        self.grab_release()
+        self.withdraw()
+        self.master.focus_set()
+
+    def _dimensionar(self):
+        self.update_idletasks()
+        E.centralizar(self, self.master, self.px(912), self.area.corpo.winfo_reqheight())
 
     def px(self, v):
         return round(v * self.escala)
@@ -154,11 +181,13 @@ class TelaSobre(ttk.Frame):
         self.aberto = None if self.aberto is itens else itens
         if self.aberto is None:
             self.texto.pack_forget()
-            return
+            return self._dimensionar()
         for i, (nome, texto) in enumerate(itens):
             rotulo(self.texto, nome, E.TEXTO, (E.FONTE, 9, "bold")).grid(row=i, column=0, sticky="nw", padx=(0, self.px(16)), pady=3)
             quebrar(rotulo(self.texto, texto, E.TEXTO_SUAVE, E.F_PEQUENA)).grid(row=i, column=1, sticky="ew", pady=3)
         self.texto.pack(fill="x", pady=(self.px(10), 0))
+        self._dimensionar()
+        E.agendar(self, 80, lambda: self.area.canvas.yview_moveto(1))      # em tela baixa, leva até o texto aberto
 
     def copiar_pix(self):
         self.clipboard_clear()

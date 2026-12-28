@@ -25,14 +25,14 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.8.1"
+VERSAO = "1.8.2"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
         ("campanhas", "Campanhas", campanhas.TelaCampanhas),
         ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
-        ("info", "Sobre", sobre.TelaSobre))
+        ("info", "Sobre", None))              # abre em uma janela, sem trocar de tela
 
 
 class App(tk.Tk):
@@ -67,7 +67,9 @@ class App(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self.sair)
         for n, (chave, rotulo, _) in enumerate(MENU):
             carregando.etapa(f"Preparando {rotulo}…", 40 + 60 * n // len(MENU))
-            self.tela(chave)
+            if chave != "info":
+                self.tela(chave)
+        self._sobre = None
         carregando.etapa("Pronto", 100)
         self.mostrar("dashboard")
         self.dados_alterados()
@@ -194,6 +196,8 @@ class App(tk.Tk):
         return self._telas[chave]
 
     def mostrar(self, chave):
+        if chave == "info":
+            return self.abrir_sobre()
         nova = self.tela(chave)
         for t in self._telas.values():
             if t is not nova:
@@ -203,6 +207,11 @@ class App(tk.Tk):
             b["pintar"](LATERAL_ATIVO if k == chave else LATERAL)
         if hasattr(nova, "ao_mostrar"):
             nova.ao_mostrar()
+
+    def abrir_sobre(self):
+        self.nav["info"]["pintar"](LATERAL)
+        self._sobre = self._sobre or sobre.JanelaSobre(self)
+        self._sobre.abrir()
 
     def configurar(self, aba):
         self.mostrar("config")

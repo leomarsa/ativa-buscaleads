@@ -32,7 +32,7 @@ def data_br(texto: str) -> str:
 
 
 def painel(pai):
-    return tk.Frame(pai, bg=E.BRANCO, highlightbackground=E.BORDA, highlightthickness=1)
+    return tk.Frame(pai, bg=E.BRANCO, highlightbackground=E.BORDA, highlightcolor=E.BORDA, highlightthickness=1)
 
 
 def quebrar(lb):
@@ -129,6 +129,41 @@ class IconesWhatsApp:
         return "break"
 
 
+class Paginas(ttk.Frame):
+    """Rodapé da tabela: o trecho mostrado, as páginas e quantas linhas cada uma tem."""
+
+    AJUSTAR = "Ajustar à tela"
+    OPCOES = (AJUSTAR, "25", "50", "100")
+
+    def __init__(self, pai, ao_ir, ao_mudar_tamanho):
+        super().__init__(pai)
+        self.v_tamanho = tk.StringVar(value=self.AJUSTAR)
+        self.lb_trecho = ttk.Label(self, style="Suave.TLabel")
+        self.lb_trecho.pack(side="left")
+        cb = ttk.Combobox(self, textvariable=self.v_tamanho, values=self.OPCOES, state="readonly", width=14)
+        cb.pack(side="right")
+        cb.bind("<<ComboboxSelected>>", lambda e: ao_mudar_tamanho())
+        ttk.Label(self, text="Linhas por página", style="Suave.TLabel").pack(side="right", padx=(16, 6))
+        self.botoes = {}
+        for passo, texto in (("ultima", "»"), ("proxima", "›"), (None, ""), ("anterior", "‹"), ("primeira", "«")):
+            if passo is None:
+                self.lb_pagina = ttk.Label(self, anchor="center", width=16)
+                self.lb_pagina.pack(side="right", padx=4)
+            else:
+                self.botoes[passo] = ttk.Button(self, text=texto, width=3, command=lambda p=passo: ao_ir(p))
+                self.botoes[passo].pack(side="right", padx=1)
+
+    def fixo(self) -> int:
+        """Linhas por página escolhidas, ou 0 para ajustar à tela."""
+        return int(self.v_tamanho.get()) if self.v_tamanho.get().isdigit() else 0
+
+    def mostrar(self, pagina, paginas, inicio, fim, total):
+        self.lb_trecho.configure(text=f"{inicio + 1} a {fim} de {total}" if total else "")
+        self.lb_pagina.configure(text=f"Página {pagina + 1} de {paginas}")
+        for passo, b in self.botoes.items():
+            b.state(["!disabled" if (pagina > 0 if passo in ("primeira", "anterior") else pagina < paginas - 1) else "disabled"])
+
+
 class ComWhatsApp:
     """Para telas com self.app e self.ativando que enviam ou consultam pelo WhatsApp."""
 
@@ -193,6 +228,8 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         self.app, self.rotulo, self.vazio = app, rotulo, vazio
         self.registros, self.visiveis = [], []
         self._ordem, self._desc = "nome", False
+        self.pagina, self._por_pagina, self._reajuste = 0, 25, None
+        self._fora = set()          # ids selecionados que estão em outras páginas
         self.verificacao, self.ativando = None, False
         self.columnconfigure(0, weight=1)
         self.rowconfigure(2, weight=1)
@@ -232,13 +269,23 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         self.tv.bind("<Double-1>", self._duplo_clique)
         self.tv.bind("<Button-3>", self._menu_contexto)
         self.tv.bind("<<TreeviewSelect>>", lambda e: self._estado_acoes())
+        self.tv.bind("<Button-1>", self._clicou, add="+")
+        for tecla in ("<Up>", "<Down>"):
+            self.tv.bind(tecla, lambda e: self._fora.clear(), add="+")
+        self.tv.bind("<Configure>", self._mudou_tamanho, add="+")
         self.tv.bind("<Control-a>", self._selecionar_tudo)
         self.tv.bind("<Control-c>", lambda e: self.copiar("telefone"))
         self.icones = IconesWhatsApp(self.tv)
         self.lb_vazio = tk.Label(self.tv, text=vazio, bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_NORMAL)
 
+        self.paginas = Paginas(self, self.ir_para, self._mudou_por_pagina)
+        self.paginas.grid(row=3, column=0, sticky="ew", pady=(5, 0))
+        salvo = database.obter_config("leads_por_pagina")
+        if salvo in Paginas.OPCOES:
+            self.paginas.v_tamanho.set(salvo)
+
         acoes = ttk.Frame(self)
-        acoes.grid(row=3, column=0, sticky="ew", pady=6)
+        acoes.grid(row=4, column=0, sticky="ew", pady=6)
         self.bt_site = ttk.Button(acoes, text="Abrir site", command=self.abrir_site)
         self.bt_maps = ttk.Button(acoes, text="Ver no Google Maps", command=self.abrir_maps)
         self.bt_fone = ttk.Button(acoes, text="Copiar telefone", command=lambda: self.copiar("telefone"))
@@ -256,12 +303,12 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
     def definir(self, registros, rotulo=None):
         self.registros = registros
         if rotulo:
-            self.rotulo = rotulo
+            self.rotulo, self.pagina = rotulo, 0
         self._marcar_whatsapp()
         for r in registros:
             r["_busca"] = simplificar(" ".join(str(r[c] or "") for c in ("nome", "telefone", "email", "site", "categoria",
                                                                        "endereco", "cidade")))
-        self.atualizar()
+        self.atualizar(self.pagina)
 
     def _marcar_whatsapp(self):
         """_whatsapp: True, False ou None (ainda não verificado)."""
@@ -275,7 +322,8 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
             self.after_cancel(self._timer)
         self._timer = self.after(200, self.atualizar)
 
-    def atualizar(self):
+    def atualizar(self, pagina=0):
+        """Refaz o filtro e a ordem com todos os leads e mostra uma página deles."""
         self._timer = None
         termos = simplificar(self.v_texto.get()).split()
         passa = self.FILTROS[self.v_filtro.get()]
@@ -285,12 +333,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         vazios = [r for r in self.visiveis if r[self._ordem] in ("", None)]
         cheios.sort(key=lambda r: r[self._ordem] if numerica else simplificar(r[self._ordem]), reverse=self._desc)
         self.visiveis = cheios + vazios             # sem valor fica sempre no fim
-        self.tv.delete(*self.tv.get_children())
-        nota = [c for c, *_ in self.COLUNAS].index("nota")
-        for n, r in enumerate(self.visiveis):
-            valores = [r[c] if r[c] is not None else "" for c, *_ in self.COLUNAS]
-            valores[nota] = f"{r['nota']:.1f}".replace(".", ",") if r["nota"] is not None else ""
-            self.tv.insert("", "end", iid=str(r["id"]), values=valores, tags=("impar" if n % 2 else "par",))
+        self._mostrar_pagina(pagina, ())
         self.icones.definir(str(r["id"]) for r in self.visiveis if r["_whatsapp"])
         for c, titulo, *_ in self.COLUNAS:
             self.tv.heading(c, text=titulo + ((" ▼" if self._desc else " ▲") if c == self._ordem else ""))
@@ -306,20 +349,96 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
             self.lb_vazio.place(relx=0.5, rely=0.5, anchor="center")
         self._estado_acoes()
 
+    # ------------------------------------------------------------ páginas
+    def _mostrar_pagina(self, pagina, marcados):
+        """marcados: ids que continuam selecionados, nesta página ou em outras."""
+        tamanho = self.paginas.fixo() or self._por_pagina
+        total = len(self.visiveis)
+        paginas = max(1, -(-total // tamanho))
+        self.pagina = max(0, min(pagina, paginas - 1))
+        inicio = self.pagina * tamanho
+        trecho = self.visiveis[inicio:inicio + tamanho]
+        self.tv.delete(*self.tv.get_children())
+        nota = [c for c, *_ in self.COLUNAS].index("nota")
+        for n, r in enumerate(trecho):
+            valores = [r[c] if r[c] is not None else "" for c, *_ in self.COLUNAS]
+            valores[nota] = f"{r['nota']:.1f}".replace(".", ",") if r["nota"] is not None else ""
+            self.tv.insert("", "end", iid=str(r["id"]), values=valores, tags=("impar" if n % 2 else "par", *self._marcas(r)))
+        self.paginas.mostrar(self.pagina, paginas, inicio, inicio + len(trecho), total)
+        self.marcar(marcados)
+        self.icones.agendar()
+
+    def _marcas(self, r) -> tuple:
+        """Marcas (tags) extras da linha, para quem estende a tabela."""
+        return ()
+
+    def marcar(self, ids):
+        """Troca a seleção. ids pode ter leads de outras páginas."""
+        ids = set(ids) & {str(r["id"]) for r in self.visiveis}
+        na_pagina = [i for i in self.tv.get_children() if i in ids]
+        self._fora = ids.difference(na_pagina)
+        self.tv.selection_set(na_pagina)
+
+    def marcados(self) -> set:
+        return self._fora | set(self.tv.selection())
+
+    def ir_para(self, passo):
+        self._mostrar_pagina({"primeira": 0, "anterior": self.pagina - 1, "proxima": self.pagina + 1,
+                              "ultima": len(self.visiveis)}[passo], self.marcados())
+        self.tv.yview_moveto(0)
+        self._estado_acoes()
+
+    def _mudou_por_pagina(self):
+        database.salvar_config("leads_por_pagina", self.paginas.v_tamanho.get())
+        self._repaginar()
+
+    def _repaginar(self, tamanho=None):
+        """Muda as linhas por página sem perder de vista o primeiro lead mostrado."""
+        linhas = self.tv.get_children()
+        ids = [str(r["id"]) for r in self.visiveis]
+        primeiro = ids.index(linhas[0]) if linhas and linhas[0] in ids else 0
+        if tamanho:
+            self._por_pagina = tamanho
+        self._mostrar_pagina(primeiro // (self.paginas.fixo() or self._por_pagina), self.marcados())
+        self._estado_acoes()
+
+    def _mudou_tamanho(self, _=None):
+        if self._reajuste is None:
+            self._reajuste = E.agendar(self, 60, self._ajustar_a_tela)
+
+    def _ajustar_a_tela(self):
+        self._reajuste = None
+        linhas = self.tv.get_children()
+        if not linhas or not self.tv.winfo_ismapped():
+            return
+        self.tv.see(linhas[0])
+        caixa = self.tv.bbox(linhas[0])
+        if caixa:
+            cabem = max(3, (self.tv.winfo_height() - caixa[1] - 1) // caixa[3])
+            if cabem != self._por_pagina and not self.paginas.fixo():
+                self._repaginar(cabem)
+
+    def _clicou(self, ev):
+        """Um clique simples vale só para a linha clicada; com Ctrl ou Shift, a seleção das outras páginas continua."""
+        if self.tv.identify_region(ev.x, ev.y) == "cell" and not ev.state & 0x5:
+            self._fora.clear()
+
     def _ordenar(self, campo):
         self._desc = not self._desc if campo == self._ordem else False
         self._ordem = campo
         self.atualizar()
 
     def selecionados(self) -> list:
-        ids = set(self.tv.selection())
+        ids = self.marcados()
         return [r for r in self.visiveis if str(r["id"]) in ids]
 
     def _estado_acoes(self):
         sel = self.selecionados()
         n = len(sel)
         if self.verificacao is None:
-            self.lb_total.configure(text=f"{n} selecionados" if n > 1 else "")
+            fora = len(self._fora)
+            self.lb_total.configure(text="" if n < 2 and not fora else f"{n} selecionado{'s' if n > 1 else ''}"
+                                         + (f", {fora} em outras páginas" if fora else ""))
         for botao, ativo in ((self.bt_site, n == 1 and sel[0]["site"]), (self.bt_maps, n == 1),
                              (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n), (self.bt_funil, n),
                              (self.bt_zap, n == 1 and sel[0]["telefone"]), (self.bt_lista, any(r["_numero"] for r in sel or self.visiveis)),
@@ -328,8 +447,14 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
             botao.state(["!disabled" if ativo else "disabled"])
 
     # ------------------------------------------------------------ ações
+    def aviso_fora(self) -> str:
+        """Para as confirmações: a seleção pode incluir leads que não estão à vista."""
+        n = len(self._fora)
+        return f"\nA seleção inclui {n} de outras páginas." if n else ""
+
     def _selecionar_tudo(self, _):
-        self.tv.selection_set(self.tv.get_children())
+        """Todos os leads do filtro, em todas as páginas."""
+        self.marcar(str(r["id"]) for r in self.visiveis)
         return "break"
 
     def _duplo_clique(self, ev):
@@ -341,7 +466,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         if not iid:
             return
         if iid not in self.tv.selection():
-            self.tv.selection_set(iid)
+            self.marcar([iid])
         r = next(x for x in self.visiveis if str(x["id"]) == iid)
         m = tk.Menu(self, tearoff=0)
         m.add_command(label="Ver no Google Maps", command=lambda: self._abrir(r["link_maps"]) or None)
@@ -451,9 +576,9 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
     def _verificacao_fim(self, erro, cancelada):
         v, self.verificacao = self.verificacao, None
         self.bt_verificar.configure(text="Verificar WhatsApp")
-        selecao = self.tv.selection()
-        self.atualizar()
-        self.tv.selection_set([i for i in selecao if self.tv.exists(i)])
+        selecao = self.marcados()
+        self.atualizar(self.pagina)
+        self.marcar(selecao)
         if erro is not None:
             if not isinstance(erro, ErroEvolution):
                 self.app.registrar_erro(erro)
@@ -465,7 +590,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         if not sel:
             return
         alvo = f'"{sel[0]["nome"]}"' if len(sel) == 1 else f"{len(sel)} leads"
-        if not E.confirmar(self, "Excluir leads", f"Excluir {alvo} do banco de dados?\nEsta ação não pode ser desfeita."):
+        if not E.confirmar(self, "Excluir leads", f"Excluir {alvo} do banco de dados?{self.aviso_fora()}\nEsta ação não pode ser desfeita."):
             return
         ids = leads.excluir([r["id"] for r in sel])
         self.definir([r for r in self.registros if r["id"] not in ids])

@@ -48,6 +48,10 @@ O botão **Verificar WhatsApp** consulta quais telefones têm WhatsApp e marca c
 
 Se a instância também for usada por outro sistema, reiniciar, desconectar ou excluir afeta os dois.
 
+## Tabela de leads em páginas
+
+A tabela mostra uma página por vez, com as setas para mudar de página no rodapé. Em **Linhas por página**, escolha **Ajustar à tela** (o padrão, sem barra de rolagem), 25, 50 ou 100. O filtro, a ordenação, **Exportar**, **Importar para lista** e **Verificar WhatsApp** valem para todos os leads, não só para a página à vista. **Ctrl+A** seleciona todas as páginas do filtro, e a seleção continua ao mudar de página.
+
 ## Funil de vendas
 
 1. Em **Meus leads** ou **Buscar leads**, selecione as empresas e clique em **Adicionar ao funil**. Escolha o serviço, a data de início e quantos contatos fazer por dia útil. Quem já está no funil ou não quer receber contato fica de fora.
@@ -97,7 +101,7 @@ main.py                janela principal, menu e rodapé
 carregamento.py        tela de carregamento
 dashboard.py           tela inicial; indicadores.py consulta clima e dólar
 telas.py               busca, leads e histórico
-sobre.py, creditos.py  tela Sobre, contatos, apoio via Pix e licenças
+sobre.py, creditos.py  janela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes

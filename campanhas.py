@@ -81,19 +81,16 @@ class EmpresasDaLista(ListaLeads):
         self.definir(C.empresas(lista["id"]) if lista else [], lista["nome"] if lista else "lista")
 
     def recarregar(self):
-        selecao = self.tv.selection()
+        selecao = self.marcados()
         self.definir(C.empresas(self.lista_id) if self.lista_id else [])
-        self.tv.selection_set([i for i in selecao if self.tv.exists(i)])
+        self.marcar(selecao)
 
     def _marcar_whatsapp(self):
         super()._marcar_whatsapp()
         C.marcar_situacao(self.registros)
 
-    def atualizar(self):
-        super().atualizar()
-        for r in self.visiveis:
-            if r["_situacao"] in CORES:
-                self.tv.item(str(r["id"]), tags=(*self.tv.item(str(r["id"]), "tags"), r["_situacao"]))
+    def _marcas(self, r) -> tuple:
+        return (r["_situacao"],) if r["_situacao"] in CORES else ()
 
     def _estado_acoes(self):
         super()._estado_acoes()
@@ -112,7 +109,7 @@ class EmpresasDaLista(ListaLeads):
         if not iid:
             return
         if iid not in self.tv.selection():
-            self.tv.selection_set(iid)
+            self.marcar([iid])
         self._estado_acoes()
         m = tk.Menu(self, tearoff=0)
         for botao, acao in ((self.bt_zap, self.enviar_whatsapp), (self.bt_autorizou, self.autorizou),
@@ -163,7 +160,7 @@ class EmpresasDaLista(ListaLeads):
 
     def excluir(self):
         sel = self.selecionados()
-        if sel and E.confirmar(self, "Retirar da lista", f"Retirar {qtd(len(sel), 'empresa', 'empresas')} desta lista?\nOs leads continuam salvos em "
+        if sel and E.confirmar(self, "Retirar da lista", f"Retirar {qtd(len(sel), 'empresa', 'empresas')} desta lista?{self.aviso_fora()}\nOs leads continuam salvos em "
                                                          "Meus leads."):
             C.retirar(self.lista_id, [r["id"] for r in sel])
             self.recarregar()
