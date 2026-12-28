@@ -185,6 +185,40 @@ MIGRACOES = {
     ALTER TABLE whatsapp_mensagens ADD COLUMN imagem TEXT NOT NULL DEFAULT '';
     ALTER TABLE whatsapp_mensagens ADD COLUMN campanha_id INTEGER REFERENCES campanhas(id) ON DELETE SET NULL;
     """,
+    6: """
+    CREATE TABLE oportunidades (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        lead_id      INTEGER NOT NULL REFERENCES leads(id) ON DELETE RESTRICT,
+        etapa        TEXT NOT NULL DEFAULT 'a_contatar'
+                     CHECK (etapa IN ('a_contatar', 'contatado', 'em_conversa', 'diagnostico', 'proposta')),
+        servico      TEXT NOT NULL DEFAULT '',
+        valor        INTEGER CHECK (valor >= 0),
+        validade     TEXT NOT NULL DEFAULT '',
+        contato      TEXT NOT NULL DEFAULT '',
+        decisor      TEXT NOT NULL DEFAULT '',
+        necessidade  TEXT NOT NULL DEFAULT '',
+        prazo        TEXT NOT NULL DEFAULT '',
+        acao         TEXT NOT NULL DEFAULT '',
+        acao_data    TEXT NOT NULL DEFAULT '',
+        acao_hora    TEXT NOT NULL DEFAULT '',
+        desfecho     TEXT NOT NULL DEFAULT '' CHECK (desfecho IN ('', 'ganho', 'perdido')),
+        motivo       TEXT NOT NULL DEFAULT '',
+        criada_em    TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        encerrada_em TEXT NOT NULL DEFAULT ''
+    );
+    CREATE UNIQUE INDEX idx_oportunidades_aberta ON oportunidades (lead_id) WHERE desfecho = '';
+    CREATE INDEX idx_oportunidades_lead ON oportunidades (lead_id);
+    CREATE TABLE oportunidade_eventos (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        oportunidade_id INTEGER NOT NULL REFERENCES oportunidades(id) ON DELETE CASCADE,
+        titulo          TEXT NOT NULL,
+        texto           TEXT NOT NULL DEFAULT '',
+        de              TEXT NOT NULL DEFAULT '',
+        para            TEXT NOT NULL DEFAULT '',
+        criado_em       TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE INDEX idx_oportunidade_eventos ON oportunidade_eventos (oportunidade_id, id);
+    """,
 }
 VERSAO = max(MIGRACOES)
 

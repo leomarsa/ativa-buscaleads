@@ -76,9 +76,12 @@ def listar(busca_id=None) -> list:
     return [dict(r) for r in conexao().execute(sql, args)]
 
 
-def excluir(ids):
+def excluir(ids) -> set:
+    """Exclui os leads que nunca entraram no funil de vendas e devolve os ids deles. Os outros ficam, com o histórico."""
     with conexao() as con:
+        ids = set(ids) - {r[0] for r in con.execute("SELECT lead_id FROM oportunidades")}
         con.executemany("DELETE FROM leads WHERE id = ?", [(i,) for i in ids])
+    return ids
 
 
 def buscas() -> list:

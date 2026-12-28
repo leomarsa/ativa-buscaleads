@@ -14,6 +14,8 @@ import dashboard
 import database
 import estilo as E
 import fila
+import funil
+import funil_dados
 import leads
 import paths
 import sobre
@@ -23,10 +25,11 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.7.2"
+VERSAO = "1.8.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
-        ("fornecedores", "Meus leads", telas.TelaLeads), ("campanhas", "Campanhas", campanhas.TelaCampanhas),
+        ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
+        ("campanhas", "Campanhas", campanhas.TelaCampanhas),
         ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
         ("info", "Sobre", sobre.TelaSobre))
@@ -227,10 +230,10 @@ class App(tk.Tk):
     def dados_alterados(self):
         t = leads.totais()
         banco = paths.banco()
-        self._partes_rodape = (str(banco), f"{t['leads']} leads · {t['buscas']} buscas", f"{banco.stat().st_size // 1024} KB",
+        self._partes_rodape = (str(banco), f"{t['leads']} leads · {funil_dados.total_abertas()} no funil", f"{banco.stat().st_size // 1024} KB",
                                f"atualizado às {datetime.now():%H:%M:%S}")
         self._ajustar_rodape(self.lb_dados.master.winfo_width())
-        for chave in ("dashboard", "fornecedores", "campanhas", "historico"):
+        for chave in ("dashboard", "fornecedores", "funil", "campanhas", "historico"):
             aberta = self._telas.get(chave)
             if aberta is not None and aberta.winfo_ismapped():
                 aberta.ao_mostrar()
