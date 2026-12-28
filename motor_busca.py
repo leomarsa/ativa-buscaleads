@@ -3,6 +3,9 @@
 Uso interno, chamado por busca.py:  python motor_busca.py saida.json <argumentos de kit/scripts/scrape.py>
                                     python motor_busca.py --parar
 
+No programa instalado, este arquivo é o AtivaBuscaMotor.exe. Como ali não existe python.exe, o kit inicia o motor
+com o próprio executável, passando o caminho de motor_servidor.py: nesse caso ele assume o papel do motor.
+
 O andamento sai na saída padrão. Uma linha na entrada padrão, ou o fechamento dela (o programa foi
 fechado), cancela a busca e grava o que já foi encontrado. Código 3 = busca cancelada.
 """
@@ -17,8 +20,16 @@ RAIZ = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.join(RAIZ, "kit")
 sys.path.insert(0, os.path.join(KIT, "scripts"))
 
+sys.path.insert(0, os.path.join(KIT, "engine"))
+
+import paths  # noqa: E402
+import browser  # noqa: E402
+
+browser.HOME = str(paths.pasta_motor())     # antes de importar engine, que copia este valor
 import engine  # noqa: E402
 import scrape  # noqa: E402
+
+SERVIDOR = os.path.join(RAIZ, "motor_servidor.py")
 
 
 def usar_motor_com_ficha():
@@ -27,7 +38,7 @@ def usar_motor_com_ficha():
     pid = (engine.read_state() or {}).get("pid")
     if pid and os.path.normcase(engine.SERVE) in os.path.normcase(engine.command_line(pid) or ""):
         engine.stop(quiet=True)
-    engine.SERVE = os.path.join(RAIZ, "motor_servidor.py")
+    engine.SERVE = SERVIDOR
 
 
 def limpar_motor():
@@ -74,6 +85,10 @@ def salvar_parciais(saida):
 
 
 def main():
+    if paths.INSTALADO and sys.argv[1:2] == [SERVIDOR]:
+        import motor_servidor
+        sys.argv = sys.argv[1:]
+        return motor_servidor.serve.main()
     usar_motor_com_ficha()
     if sys.argv[1:] == ["--parar"]:
         return engine.stop(quiet=True)

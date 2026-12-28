@@ -6,3 +6,5 @@ kit/.engine/
 kit/.env
 .pytest_cache/
 Thumbs.db
+/build/
+/dist/

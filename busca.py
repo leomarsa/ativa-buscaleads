@@ -7,7 +7,6 @@ import os
 import queue
 import re
 import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -16,8 +15,9 @@ from dataclasses import asdict, dataclass
 
 import paths
 
-PORTA = "8791"          # própria, para não disputar a 8080 com outra cópia do kit
-MOTOR = str(paths.RAIZ / "motor_busca.py")
+# Própria, para não disputar a 8080 com outra cópia do kit. O instalado usa outra: cada busca limpa as anteriores do
+# motor, e ele não pode ser o mesmo do programa que roda pela pasta.
+PORTA = "8792" if paths.INSTALADO else "8791"
 PARECIDAS = 5           # empresas mostradas quando nenhuma tem o nome procurado
 ESPERA_CANCELAR = 20    # segundos para o motor gravar os resultados parciais antes de ser encerrado
 ABRANGENCIAS = {        # rótulo -> argumentos do kit
@@ -225,14 +225,6 @@ def explicar(texto: str, padrao: str) -> str:
 
 
 # ---------------------------------------------------------------------- execução
-def _python() -> str:
-    """python.exe mesmo quando a janela roda em pythonw.exe, que não tem saída padrão."""
-    exe = sys.executable
-    if os.path.basename(exe).lower() == "pythonw.exe":
-        exe = os.path.join(os.path.dirname(exe), "python.exe")
-    return exe
-
-
 def _opcoes_processo() -> dict:
     env = dict(os.environ, SCRAPER_PORT=PORTA, SCRAPER_NO_UPDATE_CHECK="1", PYTHONUNBUFFERED="1",
                PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
@@ -264,7 +256,7 @@ def executar(p: Parametros, cancelar: threading.Event, progresso) -> Resultado:
         progresso(("Iniciando o motor de busca", 0))
         opcoes = _opcoes_processo()
         opcoes["env"]["ATIVABUSCALEADS_AREA"] = json.dumps(area_urbana(p))
-        proc = subprocess.Popen([_python(), MOTOR, saida, *args], cwd=tmp, stdin=subprocess.PIPE,
+        proc = subprocess.Popen([*paths.comando_motor(), saida, *args], cwd=tmp, stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **opcoes)
         fila = queue.Queue()
         threading.Thread(target=_ler_linhas, args=(proc.stdout, fila), daemon=True).start()
@@ -331,7 +323,7 @@ def _resultado(texto, codigo, saida, cancelada, registro) -> Resultado:
 
 def parar_motor():
     """Encerra o motor em segundo plano (usado ao fechar o programa)."""
-    if not (paths.KIT / ".engine" / "state.json").exists():
+    if not (paths.pasta_motor() / "state.json").exists():
         return
-    subprocess.Popen([_python(), MOTOR, "--parar"], cwd=paths.RAIZ, stdin=subprocess.DEVNULL,
+    subprocess.Popen([*paths.comando_motor(), "--parar"], cwd=paths.RAIZ, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **_opcoes_processo())

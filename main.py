@@ -253,7 +253,7 @@ class App(tk.Tk):
     def report_callback_exception(self, tipo, valor, tb):
         registrar(valor)
         if not self._encerrando:
-            E.erro(self, f"Ocorreu um erro inesperado.\n\n{valor}\n\nOs detalhes foram salvos em data\\logs\\erros.log.", "Erro")
+            E.erro(self, f"Ocorreu um erro inesperado.\n\n{valor}\n\nOs detalhes foram salvos em:\n{paths.pasta_dados() / 'logs' / 'erros.log'}", "Erro")
 
     def sair(self):
         if self.tela("whatsapp").ocupado and not E.confirmar(self, "Sair", "Há uma operação do WhatsApp em andamento.\n\nSair mesmo assim?"):
@@ -294,6 +294,7 @@ def main():
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("AtivaSolucoes.AtivaBuscaLEADs")
         except (AttributeError, OSError):
             pass
+    paths.registrar_mutex()
     os.chdir(paths.RAIZ)
     try:
         app = App()

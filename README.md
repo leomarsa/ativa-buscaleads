@@ -12,6 +12,16 @@ A busca roda no próprio computador, sem chave de API, e os leads ficam em um ba
 
 Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um navegador próprio, de cerca de 100 MB.
 
+## Instalar em outros computadores
+
+Para gerar o instalador, em um Windows 64 bits com Python e [Inno Setup](https://jrsoftware.org/isdl.php) 6 ou 7, execute `gerar_instalador.bat`. O arquivo sai em `dist\installer\AtivaBuscaLEADs-Setup-x64.exe`. Copie só esse arquivo para o outro computador e execute. Lá não é preciso ter Python, mas a instalação pede senha de administrador.
+
+- O instalador não leva leads, funil, dados do emitente nem chaves. Cada computador começa vazio e tem os próprios dados, em `%LOCALAPPDATA%\AtivaBuscaLEADs\data`.
+- Para levar os dados, use **Configurações > Backup e migração**: exporte em um computador e importe no outro.
+- Para atualizar, feche o programa e execute o instalador novo por cima. Os dados ficam. Desinstalar também não apaga os dados.
+- O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações > Executar assim mesmo**.
+- A versão do instalador é a de `VERSAO`, em `main.py`.
+
 ## Como usar
 
 1. Em **Buscar leads**, escolha buscar por tipo de negócio ou por nome da empresa e informe o estado e a cidade. O bairro é opcional.
@@ -106,11 +116,12 @@ leads.py, database.py  SQLite: leads, histórico, migrações e backup
 exportacao.py          CSV e Excel
 estilo.py, ui_icons.py, responsive_layout.py   visual do AtivaLICITEI
 dados_base/            municípios brasileiros
+app.spec, build_exe.bat, gerar_instalador.bat, installer.iss   executável (PyInstaller) e instalador (Inno Setup)
 kit/                   Google Maps Scraper Kit 2.3.2, sem alterações
 data/                  banco, backups, exportações e registros (fora do Git)
 ```
 
-O motor escuta apenas em `127.0.0.1`, na porta 8791, e é encerrado ao fechar o programa. Se uma busca falhar, veja `data/logs/ultima_busca.log`.
+O motor escuta apenas em `127.0.0.1`, na porta 8791 (8792 no programa instalado), e é encerrado ao fechar o programa. Se uma busca falhar, veja `data/logs/ultima_busca.log`.
 
 ## Testes
 
