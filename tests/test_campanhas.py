@@ -109,3 +109,12 @@ def test_bloqueio_sobrevive_a_backup_antigo(salvos, tmp_path):
     backup.importar(pacote)
     assert P.bloqueados() == {CELULAR, FIXO}
     assert cofre.todas() == {}
+
+
+def test_criar_lista_vazia_e_importar_buscas(salvos):
+    lista = C.criar("Farmácias")
+    assert C.empresas(lista) == []
+    primeira = leads.buscas()[0]["id"]
+    n = len(C.separar(leads.listar(primeira))["entram"])
+    assert C.adicionar(lista, [r["id"] for r in leads.listar(primeira)])["novas"] == n > 0
+    assert C.adicionar(lista, [r["id"] for r in leads.listar(primeira)])["novas"] == 0

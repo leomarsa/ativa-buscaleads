@@ -40,7 +40,7 @@ Se a instância também for usada por outro sistema, reiniciar, desconectar ou e
 
 ## Campanhas
 
-1. Em **Campanhas > Listas**, clique em **Nova lista** e escolha uma busca, a cidade, a categoria, a nota ou quem tem site. Em **Meus leads**, selecione empresas e use **Adicionar à lista**.
+1. Depois de uma busca, clique em **Importar para lista**: vai o resultado inteiro ou só as empresas selecionadas, para uma lista nova ou já existente. O **Histórico** e **Meus leads** têm o mesmo botão. Em **Campanhas > Listas**, **Nova lista** cria uma lista vazia ou já com uma busca, e **Importar busca** acrescenta outras, com filtro por cidade, categoria, nota e site.
 2. Use **Primeiro contato** para pedir permissão, uma empresa por vez. Quando a empresa aceitar, clique em **Registrar autorização**.
 3. Quem recusar deve ser marcado como **Não quer receber**.
 
