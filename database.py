@@ -126,6 +126,65 @@ MIGRACOES = {
     );
     CREATE INDEX idx_lista_leads_lead ON lista_leads (lead_id);
     """,
+    5: """
+    CREATE TABLE modelos (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome      TEXT NOT NULL UNIQUE,
+        texto     TEXT NOT NULL,
+        imagem    TEXT NOT NULL DEFAULT '',
+        criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE TABLE campanhas (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome          TEXT NOT NULL,
+        lista_id      INTEGER REFERENCES listas(id) ON DELETE SET NULL,
+        texto         TEXT NOT NULL DEFAULT '',
+        imagem        TEXT NOT NULL DEFAULT '',
+        inicio        TEXT NOT NULL,
+        dias          TEXT NOT NULL,
+        hora_inicio   TEXT NOT NULL,
+        hora_fim      TEXT NOT NULL,
+        limite_dia    INTEGER NOT NULL,
+        intervalo_min INTEGER NOT NULL,
+        situacao      TEXT NOT NULL DEFAULT 'rascunho'
+                      CHECK (situacao IN ('rascunho', 'andamento', 'pausada', 'concluida', 'cancelada')),
+        motivo        TEXT NOT NULL DEFAULT '',
+        testada       TEXT NOT NULL DEFAULT '',
+        teste_id      INTEGER REFERENCES whatsapp_mensagens(id) ON DELETE SET NULL,
+        saidas_vistas INTEGER NOT NULL DEFAULT 0,
+        criada_em     TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        iniciada_em   TEXT NOT NULL DEFAULT '',
+        concluida_em  TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE campanha_destinatarios (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        campanha_id INTEGER NOT NULL REFERENCES campanhas(id) ON DELETE CASCADE,
+        lead_id     INTEGER REFERENCES leads(id) ON DELETE SET NULL,
+        empresa     TEXT NOT NULL,
+        numero      TEXT NOT NULL,
+        chave       TEXT NOT NULL,
+        texto       TEXT NOT NULL,
+        situacao    TEXT NOT NULL DEFAULT 'fila'
+                    CHECK (situacao IN ('fila', 'enviando', 'enviada', 'falha', 'incerta', 'fora')),
+        motivo      TEXT NOT NULL DEFAULT '',
+        resposta    TEXT NOT NULL DEFAULT '' CHECK (resposta IN ('', 'respondeu', 'saiu')),
+        mensagem_id INTEGER REFERENCES whatsapp_mensagens(id) ON DELETE SET NULL,
+        UNIQUE (campanha_id, chave)
+    );
+    CREATE INDEX idx_campanha_destinatarios_chave ON campanha_destinatarios (chave);
+    CREATE INDEX idx_campanha_destinatarios_mensagem ON campanha_destinatarios (mensagem_id);
+    CREATE TABLE whatsapp_recebidas (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        mensagem_id TEXT NOT NULL UNIQUE,
+        numero      TEXT NOT NULL,
+        campanha_id INTEGER REFERENCES campanhas(id) ON DELETE SET NULL,
+        texto       TEXT NOT NULL,
+        saiu        INTEGER NOT NULL DEFAULT 0,
+        recebida_em TEXT NOT NULL
+    );
+    ALTER TABLE whatsapp_mensagens ADD COLUMN imagem TEXT NOT NULL DEFAULT '';
+    ALTER TABLE whatsapp_mensagens ADD COLUMN campanha_id INTEGER REFERENCES campanhas(id) ON DELETE SET NULL;
+    """,
 }
 VERSAO = max(MIGRACOES)
 

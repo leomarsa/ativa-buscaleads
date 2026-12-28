@@ -42,11 +42,13 @@ def contatados() -> set:
         "SELECT DISTINCT numero FROM whatsapp_mensagens WHERE status = 'enviada'")}
 
 
-def conferir(numero: str):
-    """Impede o envio a quem pediu para não receber."""
+def conferir(numero: str, campanha: bool = False):
+    """Impede o envio a quem pediu para não receber e, em campanha, também a quem não autorizou."""
     r = atuais().get(chave(numero))
     if r and r["situacao"] == NAO_QUER:
         raise ErroEvolution("Este número pediu para não receber mensagens.")
+    if campanha and not (r and r["situacao"] == AUTORIZOU):
+        raise ErroEvolution("Este número não tem autorização registrada para receber campanhas.")
 
 
 def registrar(numeros, situacao: str, origem: str = "", data: str = "", observacao: str = "") -> int:

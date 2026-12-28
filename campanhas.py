@@ -1,4 +1,4 @@
-"""Tela Campanhas: listas de empresas e permissões para receber mensagens. O envio em fila ainda não faz parte desta tela."""
+"""Tela Campanhas: listas de empresas, campanhas, respostas e permissões. Campanhas e respostas ficam em disparos_tela.py."""
 import tkinter as tk
 from datetime import datetime
 from tkinter import simpledialog, ttk
@@ -174,14 +174,29 @@ class TelaCampanhas(ttk.Frame):
         self.app, self.listas, self._atual = app, [], None
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
-        cabecalho(self, TITULO, "Monte listas de empresas e registre quem autorizou receber mensagens.").grid(
+        cabecalho(self, TITULO, "Monte a lista, importe as buscas, crie a campanha e escolha quando ela é enviada.").grid(
             row=0, column=0, sticky="ew", pady=(0, 6))
         self.nb = ttk.Notebook(self)
         self.nb.grid(row=1, column=0, sticky="nsew")
-        for titulo, montar in (("Listas", self._montar_listas), ("Permissões", self._montar_permissoes)):
+        for titulo, montar in (("Listas", self._montar_listas), ("Campanhas", self._montar_campanhas),
+                               ("Respostas", self._montar_respostas), ("Permissões", self._montar_permissoes)):
             f = ttk.Frame(self.nb, padding=(10, 8, 10, 4))
             self.nb.add(f, text=titulo)
             montar(f)
+
+    def _montar_campanhas(self, f):
+        from disparos_tela import AbaCampanhas          # usa as janelas deste módulo
+        self.campanhas = AbaCampanhas(f, self.app)
+        self.campanhas.pack(fill="both", expand=True)
+
+    def _montar_respostas(self, f):
+        from disparos_tela import AbaRespostas
+        self.respostas = AbaRespostas(f, self.app, self._permissao_na_resposta)
+        self.respostas.pack(fill="both", expand=True)
+
+    def _permissao_na_resposta(self):
+        self.lista.recarregar()
+        self._listar_permissoes()
 
     # ------------------------------------------------------------ aba Listas
     def _montar_listas(self, f):
@@ -205,6 +220,8 @@ class TelaCampanhas(ttk.Frame):
     def ao_mostrar(self):
         self._abrir(self._atual)
         self._listar_permissoes()
+        self.campanhas.atualizar()
+        self.respostas.atualizar()
 
     def abrir_lista(self, lista_id):
         self._atual = lista_id

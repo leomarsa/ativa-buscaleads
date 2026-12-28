@@ -415,7 +415,7 @@ class AbaBackup(ttk.Frame):
         if so_verificar:
             return E.info(self, f"O backup está íntegro. Nada foi alterado.\n\n{resumo}", "Backup verificado")
         if self.app.ocupado():
-            return E.erro(self, "Há uma busca ou uma operação do WhatsApp em andamento. Espere terminar e importe de novo.",
+            return E.erro(self, "Há uma busca, uma campanha ou uma operação do WhatsApp em andamento. Espere terminar e importe de novo.",
                           "Backup e migração")
         if not E.confirmar(self, "Importar backup", f"{resumo}\n\nTODOS os dados atuais serão substituídos pelos deste arquivo. "
                                                     "Importar agora?"):

@@ -4,7 +4,9 @@ import io
 import json
 import sys
 import threading
+import time
 import uuid
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -114,6 +116,7 @@ class EvolutionFalsa:
 
     def __init__(self):
         self.com_whatsapp = set()
+        self.guardadas, self.guardar = [], True         # banco de mensagens do servidor
         self.instancias, self.pedidos, self.resposta_envio = {}, [], (201, {"key": {"id": "MSG1"}, "status": "PENDING"})
         dono = self
 
@@ -158,10 +161,33 @@ class EvolutionFalsa:
             return 200, {"instance": {"instanceName": nome, "state": self.instancias[nome]}}
         if partes[1] == "whatsappNumbers":
             return 200, [{"jid": n + "@s.whatsapp.net", "exists": n in self.com_whatsapp, "number": n} for n in corpo["numbers"]]
-        if partes[1] == "sendText":
-            return self.resposta_envio
+        if partes[1] in ("sendText", "sendMedia"):
+            codigo, d = self.resposta_envio
+            if codigo == 201 and self.guardar:
+                mid = f"MSG{len(self.guardadas) + 1}"
+                self.guardadas.append({"key": {"id": mid, "fromMe": True, "remoteJid": corpo["number"] + "@s.whatsapp.net"},
+                                       "message": {"conversation": "enviada"}, "messageTimestamp": int(time.time())})
+                d = {"key": {"id": mid}, "status": "PENDING"}
+            return codigo, d
+        if partes[1] == "findMessages":
+            return 200, self._procurar(corpo)
         if partes[1] == "delete":
             del self.instancias[nome]
         elif partes[1] == "logout":
             self.instancias[nome] = "close"
         return 200, {}
+
+    def _procurar(self, corpo):
+        onde, por_pagina = corpo["where"], 2                # páginas pequenas, para o teste passar por mais de uma
+        r = [m for m in self.guardadas if (onde.get("key") or {}).get("id") in (None, m["key"]["id"])]
+        periodo = onde.get("messageTimestamp")
+        if periodo:
+            de, ate = (datetime.fromisoformat(periodo[k]).timestamp() for k in ("gte", "lte"))
+            r = [m for m in r if de <= m["messageTimestamp"] <= ate]
+        i = (corpo["page"] - 1) * por_pagina
+        return {"messages": {"total": len(r), "pages": -(-len(r) // por_pagina), "currentPage": corpo["page"],
+                             "records": r[i:i + por_pagina]}}
+
+    def responde(self, numero, texto, quando=None, **chave):
+        self.guardadas.append({"key": {"id": f"R{len(self.guardadas)}", "fromMe": False, "remoteJid": numero + "@s.whatsapp.net", **chave},
+                               "message": {"conversation": texto}, "messageTimestamp": int(quando or time.time())})
