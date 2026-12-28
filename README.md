@@ -38,6 +38,14 @@ O botão **Verificar WhatsApp** consulta quais telefones têm WhatsApp e marca c
 
 Se a instância também for usada por outro sistema, reiniciar, desconectar ou excluir afeta os dois.
 
+## Campanhas
+
+1. Em **Campanhas > Listas**, clique em **Nova lista** e escolha uma busca, a cidade, a categoria, a nota ou quem tem site. Em **Meus leads**, selecione empresas e use **Adicionar à lista**.
+2. Use **Primeiro contato** para pedir permissão, uma empresa por vez. Quando a empresa aceitar, clique em **Registrar autorização**.
+3. Quem recusar deve ser marcado como **Não quer receber**.
+
+O bloqueio é do número: ele continua mesmo se o lead for excluído e encontrado de novo, ou se um backup antigo for importado. A aba **Permissões** mostra todos os registros. O envio de campanhas em fila ainda não existe.
+
 ## Backup e migração
 
 **Configurações > Backup e migração** gera um arquivo único com os dados e as configurações. Com senha, o arquivo é cifrado e leva também as chaves de API; sem senha, as chaves ficam de fora. A importação substitui os dados atuais e guarda antes uma cópia do banco.
@@ -60,6 +68,7 @@ sobre.py, creditos.py  tela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes
+campanhas.py           listas de empresas e permissões; dados em campanhas_dados.py e permissoes.py
 whatsapp.py            telas do WhatsApp; whatsapp_api.py e whatsapp_dados.py fazem a conexão e o histórico
 backup.py, cofre.py    pacote de migração e chaves protegidas pelo Windows
 painel_ui.py           ícones, cartões e rodapé

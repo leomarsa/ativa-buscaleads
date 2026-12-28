@@ -136,6 +136,10 @@ class ListaLeads(ttk.Frame):
                ("site", "Site", 200, "w"), ("categoria", "Categoria", 150, "w"), ("endereco", "Endereço", 330, "w"),
                ("cidade", "Cidade", 120, "w"), ("nota", "Nota", 75, "center"), ("avaliacoes", "Avaliações", 110, "center"),
                ("instagram", "Instagram", 190, "w"), ("facebook", "Facebook", 190, "w"))
+    UNIDADE = "dos leads"
+    OCULTAVEIS = ("facebook", "instagram", "endereco")
+    CARDS = (("total", "Leads", "fornecedores", None), ("telefone", "Com telefone", "telefone", lambda r: r["telefone"]),
+             ("email", "Com e-mail", "email", lambda r: r["email"]), ("site", "Com site", "site", lambda r: r["site"]))
     FILTROS = {"Todos": lambda r: True, "Com telefone": lambda r: r["telefone"], "Com WhatsApp": lambda r: r["_whatsapp"],
                "Com e-mail": lambda r: r["email"],
                "Com site": lambda r: r["site"], "Sem site": lambda r: not r["site"],
@@ -153,8 +157,7 @@ class ListaLeads(ttk.Frame):
         cards = ttk.Frame(self)
         cards.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         self.cards = {}
-        for i, (k, titulo, icone) in enumerate((("total", "Leads", "fornecedores"), ("telefone", "Com telefone", "telefone"),
-                                                ("email", "Com e-mail", "email"), ("site", "Com site", "site"))):
+        for i, (k, titulo, icone, _) in enumerate(self.CARDS):
             cards.columnconfigure(i, weight=1, uniform="card")
             self.cards[k] = Card(cards, titulo, icone)
             self.cards[k].grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 3, 0 if i == 3 else 3))
@@ -164,18 +167,20 @@ class ListaLeads(ttk.Frame):
         ttk.Label(barra, text="Filtrar:").pack(side="left", padx=(0, 6))
         self.v_texto = tk.StringVar()
         ttk.Entry(barra, textvariable=self.v_texto, width=30).pack(side="left")
-        self.v_filtro = tk.StringVar(value="Todos")
+        self.v_filtro = tk.StringVar(value=next(iter(self.FILTROS)))
         cb = ttk.Combobox(barra, textvariable=self.v_filtro, values=list(self.FILTROS), state="readonly", width=16)
         cb.pack(side="left", padx=6)
         self.lb_total = ttk.Label(barra, text="", style="Suave.TLabel")
         self.lb_total.pack(side="left", padx=6)
         self.bt_verificar = ttk.Button(barra, text="Verificar WhatsApp", command=self.verificar_whatsapp)
-        self.bt_verificar.pack(side="right")
+        self.bt_verificar.pack(side="right", before=self.lb_total)       # o texto é o que encolhe, não os botões
+        self.bt_lista = ttk.Button(barra, text="Adicionar à lista", command=self.adicionar_a_lista)
+        self.bt_lista.pack(side="right", padx=4, before=self.lb_total)
         self._timer = None
         self.v_texto.trace_add("write", self._digitou)
         cb.bind("<<ComboboxSelected>>", lambda e: self.atualizar())
 
-        quadro, self.tv = E.tabela_com_rolagem(self, self.COLUNAS, 8, ("facebook", "instagram", "endereco"), selectmode="extended")
+        quadro, self.tv = E.tabela_com_rolagem(self, self.COLUNAS, 8, self.OCULTAVEIS, selectmode="extended")
         quadro.grid(row=2, column=0, sticky="nsew")
         for campo, *_ in self.COLUNAS:
             self.tv.heading(campo, command=lambda c=campo: self._ordenar(c))
@@ -236,18 +241,19 @@ class ListaLeads(ttk.Frame):
         cheios.sort(key=lambda r: r[self._ordem] if numerica else simplificar(r[self._ordem]), reverse=self._desc)
         self.visiveis = cheios + vazios             # sem valor fica sempre no fim
         self.tv.delete(*self.tv.get_children())
+        nota = [c for c, *_ in self.COLUNAS].index("nota")
         for n, r in enumerate(self.visiveis):
             valores = [r[c] if r[c] is not None else "" for c, *_ in self.COLUNAS]
-            valores[7] = f"{r['nota']:.1f}".replace(".", ",") if r["nota"] is not None else ""
+            valores[nota] = f"{r['nota']:.1f}".replace(".", ",") if r["nota"] is not None else ""
             self.tv.insert("", "end", iid=str(r["id"]), values=valores, tags=("impar" if n % 2 else "par",))
         self.icones.definir(str(r["id"]) for r in self.visiveis if r["_whatsapp"])
         for c, titulo, *_ in self.COLUNAS:
             self.tv.heading(c, text=titulo + ((" ▼" if self._desc else " ▲") if c == self._ordem else ""))
         total = len(self.visiveis)
         self.cards["total"].definir(total, f"de {len(self.registros)}" if total != len(self.registros) else "")
-        for campo in ("telefone", "email", "site"):
-            n = sum(1 for r in self.visiveis if r[campo])
-            self.cards[campo].definir(n, f"{round(100 * n / total)}% dos leads" if total else "")
+        for campo, _, _, conta in self.CARDS[1:]:
+            n = sum(1 for r in self.visiveis if conta(r))
+            self.cards[campo].definir(n, f"{round(100 * n / total)}% {self.UNIDADE}" if total else "")
         if total:
             self.lb_vazio.place_forget()
         else:
@@ -268,10 +274,10 @@ class ListaLeads(ttk.Frame):
         sel = self.selecionados()
         n = len(sel)
         if self.verificacao is None:
-            self.lb_total.configure(text=f"{n} selecionados. A exportação leva somente eles." if n > 1 else "")
+            self.lb_total.configure(text=f"{n} selecionados" if n > 1 else "")
         for botao, ativo in ((self.bt_site, n == 1 and sel[0]["site"]), (self.bt_maps, n == 1),
                              (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n),
-                             (self.bt_zap, n == 1 and sel[0]["telefone"]),
+                             (self.bt_zap, n == 1 and sel[0]["telefone"]), (self.bt_lista, any(r["_numero"] for r in sel)),
                              (self.bt_verificar, self.verificacao or any(r["_numero"] for r in self.visiveis)),
                              (self.bt_csv, self.visiveis), (self.bt_xlsx, self.visiveis)):
             botao.state(["!disabled" if ativo else "disabled"])
@@ -342,6 +348,10 @@ class ListaLeads(ttk.Frame):
         sel = self.selecionados()
         if len(sel) == 1:
             self._com_whatsapp("Enviar WhatsApp", lambda: self._abrir_mensagem(sel[0]))
+
+    def adicionar_a_lista(self):
+        from campanhas import JanelaEscolherLista      # campanhas usa este módulo
+        JanelaEscolherLista(self, self.app, [r["id"] for r in self.selecionados()])
 
     def _abrir_mensagem(self, lead):
         from whatsapp import JanelaMensagem      # whatsapp usa este módulo

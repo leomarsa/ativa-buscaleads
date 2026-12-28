@@ -10,6 +10,7 @@ import cofre
 import emitente
 import estilo as E
 import painel_ui as U
+import permissoes
 import whatsapp_api as W
 import whatsapp_dados as D
 from componentes import data_br
@@ -512,9 +513,11 @@ class TelaWhatsApp(ttk.Frame):
 class JanelaMensagem(tk.Toplevel):
     """Mensagem para um único lead, com confirmação antes do envio."""
 
-    def __init__(self, pai, app, lead):
+    def __init__(self, pai, app, lead, convite=False):
+        """convite: primeiro contato, que pede permissão. Tem texto próprio, guardado à parte."""
         super().__init__(pai, bg=E.FUNDO)
         self.app, self.lead, self.enviando = app, lead, False
+        self.chave_modelo = "modelo_convite" if convite else "modelo"
         self.title("Enviar WhatsApp")
         self.transient(pai.winfo_toplevel())
         self.resizable(False, False)
@@ -534,7 +537,8 @@ class JanelaMensagem(tk.Toplevel):
         self.tx.pack()
         empresa = emitente.obter()
         nome = empresa["nome_fantasia"] or empresa["razao_social"]
-        self.tx.insert("1.0", D.obter("modelo") or "Olá, {nome}! Tudo bem?" + (f" Aqui é da {nome}." if nome else ""))
+        padrao = permissoes.convite(nome) if convite else "Olá, {nome}! Tudo bem?" + (f" Aqui é da {nome}." if nome else "")
+        self.tx.insert("1.0", D.obter(self.chave_modelo) or padrao)
         self.lb = ttk.Label(f, text="{nome} vira o nome do lead. O texto fica guardado para o próximo envio.", style="Suave.TLabel",
                             wraplength=480)
         self.lb.pack(anchor="w", pady=(6, 10))
@@ -556,6 +560,7 @@ class JanelaMensagem(tk.Toplevel):
         texto = modelo.replace("{nome}", self.lead["nome"])
         try:
             numero = W.normalizar_numero(self.v_num.get())
+            permissoes.conferir(numero)
         except W.ErroEvolution as exc:
             return E.erro(self, str(exc), "Enviar WhatsApp")
         if not modelo:
@@ -567,7 +572,7 @@ class JanelaMensagem(tk.Toplevel):
             m = D.registrar_envio(numero, texto, self.lead["id"])
         except W.ErroEvolution as exc:
             return E.erro(self, str(exc), "Enviar WhatsApp")
-        D.salvar(modelo=modelo)
+        D.salvar(**{self.chave_modelo: modelo})
         self.enviando = True
         self.bt.state(["disabled"])
         self.lb.configure(text="Enviando…")

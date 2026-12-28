@@ -5,6 +5,7 @@ da confirmação na tela. Use somente na thread principal.
 """
 import cofre
 import database
+import permissoes
 import whatsapp_api as W
 from whatsapp_api import ErroEvolution
 
@@ -135,6 +136,8 @@ def _conferir(numero: str, lead_id):
             raise ErroEvolution("O número não está na lista de autorizados.")
     elif not con.execute("SELECT 1 FROM leads WHERE id = ?", (lead_id,)).fetchone():
         raise ErroEvolution("Este lead foi excluído.")
+    else:
+        permissoes.conferir(numero)
 
 
 def registrar_envio(numero: str, texto: str, lead_id: int = None) -> dict:
