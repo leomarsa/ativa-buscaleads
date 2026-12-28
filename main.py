@@ -17,6 +17,7 @@ import fila
 import funil
 import funil_dados
 import leads
+import marketing
 import paths
 import sobre
 import telas
@@ -25,11 +26,11 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.8.2"
+VERSAO = "1.10.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
-        ("campanhas", "Campanhas", campanhas.TelaCampanhas),
+        ("campanhas", "Campanhas", campanhas.TelaCampanhas), ("marketing", "Marketing", marketing.TelaMarketing),
         ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
         ("info", "Sobre", None))              # abre em uma janela, sem trocar de tela
