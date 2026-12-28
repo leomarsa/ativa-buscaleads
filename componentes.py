@@ -334,11 +334,12 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         acoes = ttk.Frame(self)
         acoes.grid(row=4, column=0, sticky="ew", pady=6)
         self.bt_site = ttk.Button(acoes, text="Abrir site", command=self.abrir_site)
-        self.bt_maps = ttk.Button(acoes, text="Ver no Google Maps", command=self.abrir_maps)
+        self.bt_maps = ttk.Button(acoes, text="Ver no Maps", command=self.abrir_maps)
         self.bt_fone = ttk.Button(acoes, text="Copiar telefone", command=lambda: self.copiar("telefone"))
         self.bt_zap = ttk.Button(acoes, text="Enviar WhatsApp", command=self.enviar_whatsapp)
+        self.bt_cliente = ttk.Button(acoes, text="Cadastrar cliente", command=self.cadastrar_cliente)
         self.bt_excluir = ttk.Button(acoes, text="Excluir", style="Perigo.TButton", command=self.excluir)
-        for b in (self.bt_site, self.bt_maps, self.bt_fone, self.bt_zap, self.bt_excluir):
+        for b in (self.bt_site, self.bt_maps, self.bt_fone, self.bt_zap, self.bt_cliente, self.bt_excluir):
             b.pack(side="left", padx=(0, 4))
         self.bt_csv = ttk.Button(acoes, text="Exportar CSV", style="Accent.TButton", command=lambda: self.exportar("csv"))
         self.bt_xlsx = ttk.Button(acoes, text="Exportar Excel", command=lambda: self.exportar("xlsx"))
@@ -488,7 +489,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
             self.lb_total.configure(text="" if n < 2 and not fora else f"{n} selecionado{'s' if n > 1 else ''}"
                                          + (f", {fora} em outras páginas" if fora else ""))
         for botao, ativo in ((self.bt_site, n == 1 and sel[0]["site"]), (self.bt_maps, n == 1),
-                             (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n), (self.bt_funil, n),
+                             (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n), (self.bt_funil, n), (self.bt_cliente, n),
                              (self.bt_zap, n == 1 and sel[0]["telefone"]), (self.bt_lista, any(r["_numero"] for r in sel or self.visiveis)),
                              (self.bt_verificar, self.verificacao or any(r["_numero"] for r in self.visiveis)),
                              (self.bt_csv, self.visiveis), (self.bt_xlsx, self.visiveis)):
@@ -531,6 +532,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         m.add_command(label="Enviar WhatsApp…", command=self.enviar_whatsapp,
                       state="normal" if len(self.selecionados()) == 1 and r["telefone"] else "disabled")
         m.add_command(label="Adicionar ao funil…", command=self.adicionar_ao_funil)
+        m.add_command(label="Cadastrar como cliente…", command=self.cadastrar_cliente)
         m.add_command(label="Copiar para lista de campanha…", command=self.adicionar_a_lista,
                       state="normal" if any(x["_numero"] for x in self.selecionados()) else "disabled")
         m.add_command(label="Excluir…", command=self.excluir)
@@ -581,6 +583,16 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         sel = self.selecionados()
         if sel:
             JanelaAdicionar(self, self.app, sel)
+
+    def cadastrar_cliente(self):
+        """Uma empresa abre a ficha preenchida; várias entram de uma vez, para completar depois."""
+        import clientes                                 # clientes usa este módulo
+        sel = self.selecionados()
+        if len(sel) == 1:
+            clientes.cadastrar_lead(self, self.app, sel[0])
+        elif sel and E.confirmar(self, "Cadastrar clientes", f"Cadastrar {len(sel)} empresas como clientes?{self.aviso_fora()}\n"
+                                 "As que já são clientes não se repetem."):
+            clientes.importar(self, self.app, sel)
 
     def _abrir_mensagem(self, lead):
         from whatsapp import JanelaMensagem      # whatsapp usa este módulo

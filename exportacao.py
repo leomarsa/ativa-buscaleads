@@ -1,4 +1,4 @@
-"""Exportação dos leads para CSV e Excel."""
+"""Exportação de leads e clientes para CSV e Excel."""
 import csv
 import re
 import unicodedata
@@ -25,25 +25,25 @@ def nome_sugerido(rotulo: str, extensao: str) -> str:
     return f"{texto}_{datetime.now():%Y%m%d_%H%M%S}.{extensao}"
 
 
-def exportar(registros: list, destino: str) -> int:
+def exportar(registros: list, destino: str, colunas=COLUNAS, titulo: str = "Leads") -> int:
     if str(destino).lower().endswith(".xlsx"):
-        _excel(registros, destino)
+        _excel(registros, destino, colunas, titulo)
     else:
-        _csv(registros, destino)
+        _csv(registros, destino, colunas)
     return len(registros)
 
 
-def _csv(registros, destino):
+def _csv(registros, destino, colunas):
     # BOM e ponto e vírgula: o Excel em português abre com acentos e colunas corretos
     with open(destino, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow([titulo for _, titulo, _ in COLUNAS])
+        w.writerow([titulo for _, titulo, _ in colunas])
         for r in registros:
-            linha = [seguro(r.get(campo)) for campo, _, _ in COLUNAS]
+            linha = [seguro(r.get(campo)) for campo, _, _ in colunas]
             w.writerow([str(v).replace(".", ",") if isinstance(v, float) else v for v in linha])
 
 
-def _excel(registros, destino):
+def _excel(registros, destino, colunas, titulo):
     from openpyxl import Workbook
     from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -51,11 +51,11 @@ def _excel(registros, destino):
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "Leads"
-    ws.append([titulo for _, titulo, _ in COLUNAS])
+    ws.title = titulo
+    ws.append([t for _, t, _ in colunas])
     par = PatternFill("solid", fgColor="F2F6F9")
     for n, r in enumerate(registros, start=2):
-        for c, (campo, _, _) in enumerate(COLUNAS, start=1):
+        for c, (campo, _, _) in enumerate(colunas, start=1):
             valor = r.get(campo)
             if isinstance(valor, str):
                 valor = ILLEGAL_CHARACTERS_RE.sub("", valor) or None
@@ -66,7 +66,7 @@ def _excel(registros, destino):
                 cel.number_format = "0.0"
             if n % 2:
                 cel.fill = par
-    for c, (_, _, largura) in enumerate(COLUNAS, start=1):
+    for c, (_, _, largura) in enumerate(colunas, start=1):
         cel = ws.cell(1, c)
         cel.font = Font(bold=True, color="FFFFFF")
         cel.fill = PatternFill("solid", fgColor="142D3B")
