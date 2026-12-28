@@ -22,6 +22,14 @@ def test_sem_repeticao_e_sem_perder_dados(banco):
     assert len(leads.listar()) == 3 and leads.totais() == {"leads": 3, "buscas": 1}
 
 
+def test_resumo_do_dashboard(banco):
+    assert leads.resumo()["leads"] == 0
+    leads.salvar_busca(P, EMPRESAS, "Concluída", "", 5)
+    r = leads.resumo()
+    assert (r["leads"], r["telefone"], r["email"], r["sem_site"], r["semana"]) == (3, 2, 0, 3, 3)
+    assert r["categorias"][0] == ("Farmácia", 2) and r["cidades"] == [("Cuiabá - MT", 3)]
+
+
 def test_migracao_nao_repete_e_backup(banco):
     leads.salvar_busca(P, EMPRESAS, "Concluída", "", 5)
     database.inicializar()

@@ -95,3 +95,17 @@ def totais() -> dict:
     con = conexao()
     return {"leads": con.execute("SELECT COUNT(*) FROM leads").fetchone()[0],
             "buscas": con.execute("SELECT COUNT(*) FROM buscas").fetchone()[0]}
+
+
+def resumo() -> dict:
+    """Números do Dashboard."""
+    con = conexao()
+    r = dict(con.execute(
+        "SELECT COUNT(*) AS leads, COALESCE(SUM(telefone <> ''), 0) AS telefone, COALESCE(SUM(email <> ''), 0) AS email, "
+        "COALESCE(SUM(site = ''), 0) AS sem_site, "
+        "COALESCE(SUM(criado_em >= datetime('now', 'localtime', '-7 days')), 0) AS semana FROM leads").fetchone())
+    r["categorias"] = [tuple(l) for l in con.execute(
+        "SELECT categoria, COUNT(*) AS n FROM leads WHERE categoria <> '' GROUP BY categoria ORDER BY n DESC, categoria LIMIT 5")]
+    r["cidades"] = [tuple(l) for l in con.execute(
+        "SELECT cidade || ' - ' || uf, COUNT(*) AS n FROM leads GROUP BY uf, cidade ORDER BY n DESC, cidade LIMIT 5")]
+    return r

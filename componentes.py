@@ -22,8 +22,13 @@ def simplificar(texto) -> str:
 def cabecalho(pai, titulo, subtitulo):
     f = ttk.Frame(pai)
     ttk.Label(f, text=titulo, font=(E.FONTE, 17, "bold")).pack(anchor="w")
-    ttk.Label(f, text=subtitulo, style="Suave.TLabel").pack(anchor="w")
+    f.subtitulo = ttk.Label(f, text=subtitulo, style="Suave.TLabel")
+    f.subtitulo.pack(anchor="w")
     return f
+
+
+def data_br(texto: str) -> str:
+    return f"{texto[8:10]}/{texto[5:7]}/{texto[:4]} {texto[11:16]}"
 
 
 def painel(pai):
@@ -31,11 +36,11 @@ def painel(pai):
 
 
 class Card(tk.Frame):
-    def __init__(self, pai, titulo, icone):
+    def __init__(self, pai, titulo, icone, cor=E.VERDE_PETROLEO, fundo="#E3F1F1"):
         super().__init__(pai, bg=E.BRANCO, highlightbackground=E.BORDA, highlightthickness=1)
-        quadro = tk.Frame(self, bg="#E3F1F1", padx=6, pady=6)
+        quadro = tk.Frame(self, bg=fundo, padx=6, pady=6)
         quadro.grid(row=0, column=0, rowspan=3, padx=(8, 8), pady=6)
-        UI.icone(quadro, icone, E.VERDE_PETROLEO, "#E3F1F1", 20).pack()
+        UI.icone(quadro, icone, cor, fundo, 20).pack()
         tk.Label(self, text=titulo, font=E.F_PEQUENA, fg=E.TEXTO, bg=E.BRANCO).grid(row=0, column=1, sticky="sw", pady=(3, 0))
         self._valor = tk.Label(self, text="0", font=(E.FONTE, 14, "bold"), fg=E.TEXTO, bg=E.BRANCO)
         self._valor.grid(row=1, column=1, sticky="w")

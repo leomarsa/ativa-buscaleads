@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import threading
+import unicodedata
 
 KIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit")
 sys.path.insert(0, os.path.join(KIT, "scripts"))
@@ -26,6 +27,22 @@ def limpar_motor():
             scrape.req("DELETE", f"/api/v1/jobs/{job['ID']}")
     except Exception as exc:  # noqa: BLE001 - faxina: nunca impede a busca
         print(f"  (limpeza do motor: {exc})")
+
+
+def simplificar(texto):
+    t = unicodedata.normalize("NFD", str(texto or ""))
+    return "".join(c for c in t if not unicodedata.combining(c)).casefold()
+
+
+def ajustar_area(area):
+    """Em "Cidade inteira", usa a área urbana calculada por busca.py e separa as cidades vizinhas pelo endereço.
+    Troca duas funções do kit em memória; os arquivos dele não mudam."""
+    if "limites" in area:
+        centro = tuple(str(v) for v in area["centro"])
+        scrape.geocode = lambda lugar, with_bbox=False: centro + ((area["limites"],) if with_bbox else ())
+    dentro, cidade = scrape.in_bbox, simplificar(area["cidade"])
+    scrape.in_bbox = lambda linha, limites, margin=0.10: (
+        cidade in simplificar(linha["address"]) if linha.get("address") else dentro(linha, limites, margin))
 
 
 def vigiar_cancelamento():
@@ -50,6 +67,7 @@ def main():
     if sys.argv[1:] == ["--parar"]:
         return engine.stop(quiet=True)
     saida, argumentos = sys.argv[1], sys.argv[2:]
+    ajustar_area(json.loads(os.environ["ATIVABUSCALEADS_AREA"]))
     threading.Thread(target=vigiar_cancelamento, daemon=True).start()
     try:
         engine.start()

@@ -22,9 +22,9 @@ Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um nav
 | --- | --- |
 | Rápida | Até cerca de 40 empresas |
 | Normal | Até cerca de 100 empresas |
-| Cidade inteira | Divide a cidade em 9 áreas e pesquisa uma por vez |
+| Cidade inteira | Divide a área urbana em 9 partes e pesquisa uma por vez |
 
-**Meus leads** reúne todas as empresas encontradas, sem repetição. **Histórico** reabre ou repete uma busca.
+**Dashboard** mostra os números gerais. **Meus leads** reúne todas as empresas encontradas, sem repetição. **Histórico** reabre ou repete uma busca.
 
 ## Limites
 
@@ -37,6 +37,7 @@ Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um nav
 
 ```text
 main.py                janela principal, menu e rodapé
+dashboard.py           tela inicial com os indicadores
 telas.py               busca, leads, histórico, configurações e sobre
 componentes.py         cards e tabela de leads
 busca.py               monta a busca, traduz o andamento e lê o resultado
@@ -63,5 +64,5 @@ Os testes usam um motor falso e não acessam o Google.
 ## Créditos
 
 - [Google Maps Scraper Kit](https://github.com/Mahanaicoach/google-maps-scraper-kit) 2.3.2, de Mahan, sob licença MIT (`kit/LICENSE`). As versões posteriores usam outra licença (AGPL-3.0 ou comercial): não atualize a pasta `kit` sem avaliar isso.
-- Municípios: IBGE. Coordenadas: [GeoNames](https://www.geonames.org/), CC BY 4.0.
-- Contorno das cidades: © colaboradores do OpenStreetMap.
+- Municípios e população: IBGE. Coordenadas: [GeoNames](https://www.geonames.org/), CC BY 4.0.
+- Localização dos poucos municípios sem coordenadas na base: © colaboradores do OpenStreetMap.

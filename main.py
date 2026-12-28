@@ -7,6 +7,7 @@ from datetime import datetime
 from tkinter import messagebox, ttk
 
 import busca
+import dashboard
 import database
 import estilo as E
 import leads
@@ -17,8 +18,9 @@ from responsive_layout import ResponsiveLayoutManager, tooltip
 
 VERSAO = "1.0.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
-MENU = (("buscar", "Buscar leads", telas.TelaBusca), ("fornecedores", "Meus leads", telas.TelaLeads),
-        ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", telas.TelaConfig),
+MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
+        ("fornecedores", "Meus leads", telas.TelaLeads), ("historico", "Histórico", telas.TelaHistorico),
+        ("config", "Configurações", telas.TelaConfig),
         ("info", "Sobre", telas.TelaSobre))
 
 
@@ -46,7 +48,7 @@ class App(tk.Tk):
                                               lambda modo: database.salvar_config("densidade", modo))
         self._atualizar_lateral()
         self.protocol("WM_DELETE_WINDOW", self.sair)
-        self.mostrar("buscar")
+        self.mostrar("dashboard")
         self.dados_alterados()
         self.minsize(1000, 600)
         self.geometry("1280x720")
@@ -76,8 +78,13 @@ class App(tk.Tk):
         self._toggle.bind("<Button-1>", lambda e: self._alternar_lateral())
         tooltip(self._toggle, "Recolher ou expandir menu")
         self._marca = tk.Frame(lat, bg=LATERAL)
-        self._marca.pack(fill="x", padx=16, pady=(5, 14))
-        for texto, cor, fonte in (("ativa", E.BRANCO, (E.FONTE, 13, "bold")), ("BuscaLEADs", "#2EC4B6", (E.FONTE, 13))):
+        self._marca.pack(fill="x", padx=(12, 4), pady=(5, 14))
+        try:
+            self._img_marca = tk.PhotoImage(master=self, file=str(paths.ASSETS / "marca_clara.png"))
+            tk.Label(self._marca, image=self._img_marca, bg=LATERAL, bd=0).pack(side="left", padx=(0, 8))
+        except tk.TclError:
+            pass
+        for texto, cor, fonte in (("ativa", E.BRANCO, (E.FONTE, 12, "bold")), ("BuscaLEADs", "#2EC4B6", (E.FONTE, 12))):
             tk.Label(self._marca, text=texto, fg=cor, bg=LATERAL, font=fonte, bd=0, padx=0).pack(side="left")
         self.nav = {chave: self._botao_nav(lat, chave, rotulo, lambda c=chave: self.mostrar(c)) for chave, rotulo, _ in MENU}
         tk.Frame(lat, bg="#2C4A6B", height=1).pack(fill="x", padx=16, pady=(10, 8))
@@ -117,7 +124,7 @@ class App(tk.Tk):
         if recolhida:
             self._marca.pack_forget()
         elif not self._marca.winfo_manager():
-            self._marca.pack(fill="x", padx=16, pady=(5, 14), after=self._toggle)
+            self._marca.pack(fill="x", padx=(12, 4), pady=(5, 14), after=self._toggle)
         for b in (*self.nav.values(), self.bt_sair):
             if recolhida:
                 b["label"].pack_forget()
@@ -169,7 +176,7 @@ class App(tk.Tk):
     def dados_alterados(self):
         t = leads.totais()
         self.lb_dados.configure(text=f"Leads: {t['leads']} · Buscas: {t['buscas']} · v{VERSAO}")
-        for chave in ("fornecedores", "historico"):
+        for chave in ("dashboard", "fornecedores", "historico"):
             aberta = self._telas.get(chave)
             if aberta is not None and aberta.winfo_ismapped():
                 aberta.ao_mostrar()
@@ -192,7 +199,7 @@ class App(tk.Tk):
             E.erro(self, f"Ocorreu um erro inesperado.\n\n{valor}\n\nOs detalhes foram salvos em data\\logs\\erros.log.", "Erro")
 
     def sair(self):
-        tarefa = self._telas["buscar"].tarefa
+        tarefa = self.tela("buscar").tarefa
         if tarefa is not None:
             if not E.confirmar(self, "Sair", "Há uma busca em andamento. Se sair agora, os resultados dela serão perdidos.\n\n"
                                "Sair mesmo assim?"):

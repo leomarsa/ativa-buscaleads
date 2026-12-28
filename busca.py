@@ -2,6 +2,7 @@
 import codecs
 import functools
 import json
+import math
 import os
 import queue
 import re
@@ -66,7 +67,8 @@ class Resultado:
 # ---------------------------------------------------------------------- cidades
 @functools.lru_cache(maxsize=1)
 def municipios() -> dict:
-    """{UF: {"nome": ..., "cidades": [[nome, latitude, longitude], ...]}}. Nomes do IBGE, coordenadas GeoNames."""
+    """{UF: {"nome": ..., "cidades": [[nome, população, latitude, longitude], ...]}}. Nomes e Censo 2022 do IBGE,
+    coordenadas da GeoNames (ausentes em alguns municípios)."""
     with open(paths.MUNICIPIOS, encoding="utf-8") as f:
         return json.load(f)
 
@@ -86,17 +88,36 @@ def validar(p: Parametros):
         raise ErroBusca("Escolha a abrangência da busca.")
 
 
+def _cidade(p: Parametros) -> list:
+    return next(c for c in municipios()[p.uf]["cidades"] if c[0] == p.cidade)
+
+
+def area_urbana(p: Parametros) -> dict:
+    """Área que "Cidade inteira" divide em partes. O limite oficial do município inclui a zona rural (Cuiabá tem
+    90 km de largura), então a área é estimada pela população, com 2.500 habitantes por km² em volta do centro."""
+    _, populacao, *centro = _cidade(p)
+    area = {"cidade": p.cidade}
+    if centro:
+        lat, lon = centro
+        raio_km = min(25.0, max(2.5, math.sqrt(populacao / (math.pi * 2500)) * 1.1))
+        dlat = raio_km / 111.2
+        dlon = dlat / math.cos(math.radians(lat))
+        area["centro"] = [lat, lon]
+        area["limites"] = [lat - dlat, lat + dlat, lon - dlon, lon + dlon]      # sul, norte, oeste, leste
+    return area
+
+
 def montar_argumentos(p: Parametros) -> list:
     """Argumentos de kit/scripts/scrape.py. O termo vai depois de "--", pois é texto digitado."""
     validar(p)
     estado = municipios()[p.uf]
     onde = ", ".join(t for t in (p.bairro.strip(), p.cidade) if t)
-    coordenadas = next(c for c in estado["cidades"] if c[0] == p.cidade)[1:]
+    coordenadas = _cidade(p)[2:]
     args = ["--lang", "pt", "--country", "br", *ABRANGENCIAS[p.abrangencia]]
     posicao = []
     if coordenadas and "--grid" not in args:
         posicao = [str(v) for v in coordenadas]
-    else:               # a cidade inteira precisa do contorno, que vem do OpenStreetMap
+    else:               # sem coordenadas próprias, o kit consulta o OpenStreetMap
         args.append(f"--city={p.cidade}, {estado['nome']}, Brasil")
     if not p.emails:
         args.append("--no-email")
@@ -204,8 +225,10 @@ def executar(p: Parametros, cancelar: threading.Event, progresso) -> Resultado:
     with tempfile.TemporaryDirectory(prefix="ativabuscaleads_", ignore_cleanup_errors=True) as tmp:
         saida = os.path.join(tmp, "resultado.json")
         progresso(("Iniciando o motor de busca", 0))
+        opcoes = _opcoes_processo()
+        opcoes["env"]["ATIVABUSCALEADS_AREA"] = json.dumps(area_urbana(p))
         proc = subprocess.Popen([_python(), MOTOR, saida, *args], cwd=tmp, stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **_opcoes_processo())
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **opcoes)
         fila = queue.Queue()
         threading.Thread(target=_ler_linhas, args=(proc.stdout, fila), daemon=True).start()
         texto, limite = [], None

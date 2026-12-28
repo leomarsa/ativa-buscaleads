@@ -10,13 +10,9 @@ import estilo as E
 import leads
 import paths
 import ui_icons as UI
-from componentes import ListaLeads, cabecalho, painel, simplificar
+from componentes import ListaLeads, cabecalho, data_br, painel, simplificar
 from responsive_layout import MODOS
 from tarefa import Tarefa
-
-
-def data_br(texto: str) -> str:
-    return f"{texto[8:10]}/{texto[5:7]}/{texto[:4]} {texto[11:16]}"
 
 
 def duracao(segundos: int) -> str:
@@ -382,8 +378,8 @@ class TelaSobre(ttk.Frame):
         "Telefones e e-mails podem ser dados pessoais. Siga a LGPD: tenha uma finalidade legítima, identifique-se no contato "
         "e pare quando a pessoa pedir.",
         "Motor de busca: Google Maps Scraper Kit 2.3.2, de Mahan (github.com/Mahanaicoach), licença MIT, em kit\\LICENSE.",
-        "Municípios: IBGE. Coordenadas: GeoNames, licença CC BY 4.0. Localização da cidade inteira: © colaboradores do "
-        "OpenStreetMap.")
+        "Municípios e população: IBGE. Coordenadas: GeoNames, licença CC BY 4.0. Municípios sem coordenadas: "
+        "© colaboradores do OpenStreetMap.")
 
     def __init__(self, pai, app):
         super().__init__(pai)

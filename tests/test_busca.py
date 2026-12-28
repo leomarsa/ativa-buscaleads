@@ -52,6 +52,13 @@ def test_cidade_inteira_usa_grade_e_texto_com_hifen_nao_vira_opcao():
     assert a[a.index("--") + 1:] == ["--proxy=x em Cuiabá - MT"]
 
 
+def test_cidade_inteira_pesquisa_nove_areas_urbanas(motor, banco):
+    r = busca.executar(busca.Parametros(**P, abrangencia="Cidade inteira (demorada)", emails=False, redes=False),
+                       threading.Event(), lambda i: None)
+    assert r.situacao == "Concluída" and len(r.linhas) == 3 and len(motor.pedidos) == 9
+    assert all(abs(float(j["lat"]) + 15.5961) < 0.1 and abs(float(j["lon"]) + 56.0967) < 0.1 for j in motor.pedidos)
+
+
 def test_municipios():
     assert len(busca.municipios()) == 27
     assert sum(len(e["cidades"]) for e in busca.municipios().values()) == 5571
