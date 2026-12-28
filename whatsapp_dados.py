@@ -161,6 +161,7 @@ def registrar_reenvio(mid: int) -> dict:
     with database.conexao() as con:
         con.execute("UPDATE whatsapp_mensagens SET status = 'enviando', erro = '', tentativas = tentativas + 1, "
                     "instancia = ? WHERE id = ?", (obter("instancia"), mid))
+        con.execute(f"UPDATE boas_vindas SET situacao = 'enviando', enviada_em = {AGORA} WHERE mensagem_id = ?", (mid,))
     return mensagem(mid)
 
 
@@ -175,6 +176,8 @@ def concluir_envio(mid: int, mensagem_id: str = "", erro: Exception = None):
                     f"enviada_em = CASE WHEN ? THEN '' ELSE {AGORA} END WHERE id = ?",
                     ("falha" if aviso else "enviada", mensagem_id, aviso, bool(aviso), mid))
         con.execute("UPDATE campanha_destinatarios SET situacao = ?, motivo = '' WHERE mensagem_id = ?",
+                    ("incerta" if incerto else "falha" if aviso else "enviada", mid))
+        con.execute("UPDATE boas_vindas SET situacao = ?, motivo = '' WHERE mensagem_id = ?",
                     ("incerta" if incerto else "falha" if aviso else "enviada", mid))
 
 

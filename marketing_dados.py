@@ -123,10 +123,10 @@ def periodo(hora: int) -> str:
     return "Bom dia" if 5 <= hora < 12 else "Boa tarde" if 12 <= hora < 18 else "Boa noite"
 
 
-def montar_saudacao(texto: str, lead: dict, agora: datetime = None) -> str:
-    """Texto pronto para uma empresa. ValueError se faltar um dado que o texto usa."""
+def montar_saudacao(texto: str, lead: dict, agora: datetime = None, manter_hora=False) -> str:
+    """Texto pronto para uma empresa. ValueError se faltar um dado que o texto usa. manter_hora: {saudacao} fica para a hora do envio."""
     valores = {"nome": lead.get("nome"), "cidade": lead.get("cidade"), "categoria": lead.get("categoria"),
-               "empresa": disparos.nome_empresa(), "saudacao": periodo((agora or datetime.now()).hour)}
+               "empresa": disparos.nome_empresa(), "saudacao": "{saudacao}" if manter_hora else periodo((agora or datetime.now()).hour)}
     _conferir_campos(texto)
     usados = disparos.campos_usados(texto)
     if "empresa" in usados and not valores["empresa"]:

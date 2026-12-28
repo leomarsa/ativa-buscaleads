@@ -6,29 +6,27 @@ from tkinter import ttk
 
 import agendador
 import agente_dados as A
+import boas_vindas
 import busca
 import campanhas_dados
 import database
+import disparos
 import estilo as E
 import funil_dados
 import leads
+import marketing_dados
 import mascote
 import ui_icons as UI
+from boas_vindas_tela import AbaAprovar
 from campanhas import Janela, qtd
-from componentes import Card, cabecalho, data_br, quebrar, secao
+from componentes import Card, cabecalho, data_br, dia_hora, quebrar, secao
+from disparos_tela import AbaRespostas
 from telas import CaixaSugestoes, duracao
 
 TITULO = "Copiloto IA"
-CORES = {A.EXECUTANDO: E.TERRACOTA, "Pausada": E.TEXTO_SUAVE, "Sem lista": E.NEGATIVO, "Nova tentativa": E.AMBAR,
+SAUDACAO_PADRAO = "Apresentação da empresa"
+CORES = {A.EXECUTANDO: E.TERRACOTA, "Pausada": E.TEXTO_SUAVE, "Sem lista": E.NEGATIVO, "Sem saudação": E.NEGATIVO, "Nova tentativa": E.AMBAR,
          A.FALHOU: E.NEGATIVO, A.INTERROMPIDA: E.AMBAR, A.INCOMPLETA: E.AMBAR}
-
-
-def dia_hora(texto: str) -> str:
-    """2026-12-29 08:00 para 29/12, 08:00. Outro ano aparece."""
-    if not texto:
-        return ""
-    ano = "" if texto[:4] == str(date.today().year) else f"/{texto[:4]}"
-    return f"{texto[8:10]}/{texto[5:7]}{ano}, {texto[11:16]}"
 
 
 def nome_do_dia(texto: str) -> str:
@@ -45,6 +43,7 @@ class JanelaTarefa(Janela):
         super().__init__(pai, "Tarefa do Copiloto" if tarefa and not copia else "Nova tarefa", "Salvar tarefa")
         self.tarefa, self.salvo_id, self.executar = None if copia else tarefa, None, False
         t = tarefa or {"nome": "", "repetir": A.SEMANAL, "dias": "0", "hora": "08:00", "data": "", "montar_lista": 1, "lista": "",
+                       "boas_vindas": bool(disparos.nome_empresa()), "saudacao_id": None,
                        "parametros": {"uf": "MT", "cidade": "Cuiabá"}}
         p = t["parametros"]
         self.ufs = {f"{e['nome']} ({uf})": uf for uf, e in busca.municipios().items()}
@@ -57,6 +56,11 @@ class JanelaTarefa(Janela):
         self.v_dias = [tk.BooleanVar(self, str(n) in t["dias"]) for n in range(7)]
         self.v_op = {c: tk.BooleanVar(self, p.get(c, padrao)) for c, padrao in (("emails", True), ("redes", True), ("so_telefone", False), ("so_sem_site", False))}
         self.v_montar = tk.BooleanVar(self, bool(t["montar_lista"]))
+        self.saudacoes = {m["nome"]: m["id"] for m in marketing_dados.listar(marketing_dados.SAUDACAO)}
+        nomes = list(self.saudacoes)
+        padrao = next((n for n in nomes if n == SAUDACAO_PADRAO), nomes[0] if nomes else "") if not tarefa else ""
+        self.v["saudacao"] = tk.StringVar(self, next((n for n, i in self.saudacoes.items() if i == t["saudacao_id"]), padrao))
+        self.v_boas = tk.BooleanVar(self, bool(t["boas_vindas"]) and bool(nomes))
         self._sugestao = ""
         self.corpo.columnconfigure(0, weight=1)
         self.corpo.columnconfigure(1, weight=0)
@@ -64,7 +68,7 @@ class JanelaTarefa(Janela):
             montar().grid(row=n, column=0, sticky="ew", pady=(0, 6))
         cancelar = self.bt.master.winfo_children()[1]
         ttk.Button(self.bt.master, text="Salvar e executar agora", command=self._salvar_e_executar).pack(side="right", padx=6, before=cancelar)
-        for v in (*self.v.values(), *self.v_dias, *self.v_op.values(), self.v_montar):
+        for v in (*self.v.values(), *self.v_dias, *self.v_op.values(), self.v_montar, self.v_boas):
             v.trace_add("write", lambda *_: self._mudou())
         self._mudou()
         self.abrir(self.cb_tipo)
@@ -110,12 +114,18 @@ class JanelaTarefa(Janela):
         return c
 
     def _montar_lista(self):
-        c, f = secao(self.corpo, "2. Montar a lista de campanha", "lista")
+        c, f = secao(self.corpo, "2. Montar a lista e preparar o contato", "lista")
         f.columnconfigure(1, weight=1)
         ttk.Checkbutton(f, text="Pôr as empresas na lista", variable=self.v_montar).grid(row=0, column=0, sticky="w", padx=(0, 12))
         self.cb_lista = ttk.Combobox(f, textvariable=self.v["lista"], values=[l["nome"] for l in campanhas_dados.listas()])
         self.cb_lista.grid(row=0, column=1, sticky="ew")
-        ttk.Label(f, style="Suave.TLabel", text="A lista pode ser nova. Ficam de fora: sem telefone, quem não quer receber e quem você já retirou.").grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        ttk.Checkbutton(f, text="Preparar as boas-vindas", variable=self.v_boas).grid(row=1, column=0, sticky="w", padx=(0, 12), pady=(6, 0))
+        self.cb_saudacao = ttk.Combobox(f, textvariable=self.v["saudacao"], values=list(self.saudacoes), state="readonly")
+        self.cb_saudacao.grid(row=1, column=1, sticky="ew", pady=(6, 0))
+        if self.winfo_screenheight() >= 700:
+            ttk.Label(f, style="Suave.TLabel", justify="left", text="A lista pode ser nova. Ficam de fora: sem telefone, quem não quer receber e quem você já retirou.\n"
+                      f"As boas-vindas são só para empresas novas e saem depois que você aprovar, até {boas_vindas.LIMITE_DIA} por dia.").grid(
+                row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
         return c
 
     def _montar_resumo(self):
@@ -137,7 +147,8 @@ class JanelaTarefa(Janela):
         p = busca.Parametros(tipo=v["tipo"], uf=self.ufs.get(v["uf"], ""), cidade=self.cb_cidade.exata(), bairro=v["bairro"],
                              abrangencia=v["abrangencia"], **{c: x.get() for c, x in self.v_op.items()})
         repetir = self._repetir()
-        return {"nome": v["nome"], "parametros": p, "montar_lista": self.v_montar.get(), "lista": v["lista"], "repetir": repetir,
+        return {"nome": v["nome"], "parametros": p, "montar_lista": self.v_montar.get(), "lista": v["lista"],
+                "boas_vindas": self.v_boas.get(), "saudacao_id": self.saudacoes.get(v["saudacao"]), "repetir": repetir,
                 "dias": "".join(str(n) for n, x in enumerate(self.v_dias) if x.get()), "hora": v["hora"],
                 "data": funil_dados.ler_data(v["data"]) if repetir == A.UMA else ""}
 
@@ -149,6 +160,7 @@ class JanelaTarefa(Janela):
             else:
                 w.grid_remove()
         self.cb_lista.state(["!disabled" if self.v_montar.get() else "disabled"])
+        self.cb_saudacao.state(["!disabled" if self.v_boas.get() else "disabled"])
         # sugere o nome da lista até a pessoa escolher outro
         sugestao = f"{tipo[:1].upper()}{tipo[1:]} em {cidade}"[:80] if tipo and cidade else ""
         if self.v["lista"].get() == self._sugestao and sugestao != self._sugestao:
@@ -161,7 +173,7 @@ class JanelaTarefa(Janela):
             local = f"{p.bairro}, {p.cidade}" if p.bairro else p.cidade
             texto = f"{A.quando(r)}: buscar {p.tipo[:1].lower()}{p.tipo[1:]} em {local}/{p.uf}"
             texto += f' e pôr as empresas novas na lista "{lista}".' if r["montar_lista"] else "."
-            texto += " Nenhuma mensagem é enviada."
+            texto += " As boas-vindas ficam prontas e nada sai sem a sua aprovação." if r["boas_vindas"] else " Nenhuma mensagem é enviada."
         except ValueError as exc:
             texto = str(exc)
         self.lb_resumo.configure(text=texto)
@@ -182,9 +194,9 @@ class JanelaTarefa(Janela):
 # ------------------------------------------------------------ tela
 class TelaAgente(ttk.Frame):
     TAREFAS = (("nome", "Tarefa", 270, "w"), ("busca", "O que busca", 260, "w"), ("quando", "Quando", 200, "w"),
-               ("ultima", "Última execução", 185, "w"), ("proxima", "Próxima", 125, "center"), ("situacao", "Situação", 120, "center"))
+               ("ultima", "Última execução", 185, "w"), ("proxima", "Próxima", 145, "center"), ("situacao", "Situação", 120, "center"))
     HISTORICO = (("inicio", "Início", 135, "center"), ("nome", "Tarefa", 230, "w"), ("situacao", "Situação", 105, "center"),
-                 ("encontrados", "Encontradas", 100, "center"), ("novos", "Novas", 70, "center"), ("na_lista", "Na lista", 80, "center"),
+                 ("encontrados", "Encontradas", 100, "center"), ("novos", "Novas", 70, "center"), ("na_lista", "Na lista", 80, "center"), ("boas_vindas", "Para aprovar", 105, "center"),
                  ("duracao", "Duração", 100, "center"), ("mensagem", "Observação", 330, "w"))
 
     def __init__(self, pai, app):
@@ -194,15 +206,17 @@ class TelaAgente(ttk.Frame):
         self.rowconfigure(1, weight=1)
         topo = ttk.Frame(self)
         topo.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        cabecalho(topo, TITULO, "Buscas que o programa faz sozinho no dia e na hora marcados.").pack(side="left")
-        UI.botao(ttk.Button(topo, text="Nova tarefa", style="Accent.TButton", command=self.nova), "novo", E.BRANCO).pack(side="right")
+        cabecalho(topo, TITULO, "Busca e prepara sozinho no dia e na hora marcados. Nada sai para empresa nova sem a sua aprovação.").pack(side="left")
+        self.bt_nova = UI.botao(ttk.Button(topo, text="Nova tarefa", style="Accent.TButton", command=self.nova), "novo", E.BRANCO)
         self.nb = ttk.Notebook(self)
         self.nb.grid(row=1, column=0, sticky="nsew")
-        for titulo, montar in (("Tarefas", self._montar_tarefas), ("Histórico", self._montar_historico)):
+        for titulo, montar in (("Tarefas", self._montar_tarefas), ("Para aprovar", self._montar_aprovar), ("Respostas", self._montar_respostas),
+                               ("Histórico", self._montar_historico)):
             f = ttk.Frame(self.nb, padding=(0, 9, 0, 0))
             f.columnconfigure(0, weight=1)
             self.nb.add(f, text=titulo)
             montar(f)
+        self.nb.bind("<<NotebookTabChanged>>", lambda e: self._mudou_aba())
         app.agente.ouvintes.append(self._mudou_agente)
         self._relogio()
 
@@ -249,6 +263,30 @@ class TelaAgente(ttk.Frame):
             b.pack(side="left", padx=(0, 4))
         self._montar_opcoes(f)
 
+    def _montar_aprovar(self, f):
+        f.rowconfigure(0, weight=1)
+        self.aprovar = AbaAprovar(f, self.app, self._titulos)
+        self.aprovar.grid(row=0, column=0, sticky="nsew")
+
+    def _montar_respostas(self, f):
+        f.rowconfigure(0, weight=1)
+        self.respostas = AbaRespostas(f, self.app, self._titulos, boas_vindas=True)
+        self.respostas.grid(row=0, column=0, sticky="nsew")
+
+    def _mudou_aba(self):
+        """Um botão principal por vez: Nova tarefa não disputa com Aprovar nem com Ler respostas."""
+        aba = self.nb.index("current")
+        if aba in (0, 3):
+            self.bt_nova.pack(side="right")
+        else:
+            self.bt_nova.pack_forget()
+        if aba == 1:
+            self.aprovar.atualizar()
+
+    def _titulos(self):
+        for n, nome, total in ((1, "Para aprovar", boas_vindas.contagem()["Para aprovar"]), (2, "Respostas", boas_vindas.respostas_abertas())):
+            self.nb.tab(n, text=f"{nome} ({total})" if total else nome)
+
     def _montar_opcoes(self, f):
         c = E.cartao(f)
         c.grid(row=4, column=0, sticky="ew")
@@ -266,7 +304,7 @@ class TelaAgente(ttk.Frame):
 
     def _montar_historico(self, f):
         f.rowconfigure(0, weight=1)
-        q, self.tvh = E.tabela_com_rolagem(f, self.HISTORICO, 8, ("duracao",), selectmode="browse")
+        q, self.tvh = E.tabela_com_rolagem(f, self.HISTORICO, 8, ("duracao", "na_lista"), selectmode="browse")
         q.grid(row=0, column=0, sticky="nsew")
         for nome, cor in CORES.items():
             self.tvh.tag_configure(nome, foreground=cor)
@@ -300,9 +338,12 @@ class TelaAgente(ttk.Frame):
         execucoes = A.execucoes()
         self.execucoes = {str(e["id"]): e for e in execucoes}
         self._preencher(self.tvh, [(e["id"], e["situacao"], (
-            data_br(e["iniciada_em"]), e["nome"] + (" (manual)" if e["manual"] else ""), e["situacao"], e["encontrados"], e["novos"], e["na_lista"],
+            data_br(e["iniciada_em"]), e["nome"] + (" (manual)" if e["manual"] else ""), e["situacao"], e["encontrados"], e["novos"], e["na_lista"], e["boas_vindas"],
             self._durou(e), " ".join(e["mensagem"].split()))) for e in execucoes], self.lb_vazio_h)
         self._cards(lista, execucoes)
+        self.aprovar.atualizar()
+        self.respostas.atualizar()
+        self._titulos()
         self._mostrar_opcoes()
         self._estado()
         self._andamento()
@@ -349,7 +390,7 @@ class TelaAgente(ttk.Frame):
         elif not self.app.agente.dono:
             texto, cor = "O programa está aberto em outra janela, e é nela que o Copiloto trabalha.", E.AMBAR
         elif not ligado:
-            texto = "Desligado: nenhuma tarefa começa sozinha. Ao ligar, valem os próximos horários."
+            texto = "Desligado: nenhuma tarefa começa sozinha e nenhuma boas-vinda sai. Ao ligar, valem os próximos horários."
         elif abrir:
             texto = "O Windows abre o programa minimizado. É preciso estar com a sessão do Windows iniciada; o computador desligado não liga sozinho."
         else:
@@ -478,6 +519,8 @@ class TelaAgente(ttk.Frame):
         database.salvar_config("agente_ligado", int(self.v_ligado.get()))
         if self.v_ligado.get():
             A.reagendar()
+        else:
+            boas_vindas.parar("O Copiloto foi desligado.")
         self.app.avisar("Copiloto ligado" if self.v_ligado.get() else "Copiloto desligado")
         self.app.agente.mudou()
 

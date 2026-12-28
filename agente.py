@@ -110,6 +110,8 @@ class Agente:
         fala = f"Terminei \"{t['nome']}\": {n} {'empresa' if n == 1 else 'empresas'}, {novas} {'nova' if novas == 1 else 'novas'}."
         if d["na_lista"]:
             fala += f" {d['na_lista']} na lista."
+        if d["boas_vindas"]:
+            fala += f" {d['boas_vindas']} para você aprovar."
         incompleta = d["situacao"] == A.INCOMPLETA
         self._fim("terminou incompleta" if incompleta else "concluída", f"{fala} {d['mensagem']}".strip() if incompleta else fala, not incompleta)
 

@@ -6,6 +6,7 @@ import tkinter as tk
 from datetime import date, datetime
 
 import agente_dados
+import boas_vindas
 import database
 import disparos
 import estilo as E
@@ -21,11 +22,12 @@ DURACAO = 12                            # segundos de cada balão
 CIANO = (0, 255, 255, 255)
 OLHOS = ((163, 161), (273, 175))        # centro dos olhos em copiloto_visor.png
 CABECA = (55, 0, 430, 302)              # recorte da cabeça na mesma imagem
+CORPO = ((0, 226), (22, 231), (33, 246), (50, 264), (85, 282), (125, 290), (230, 298), (250, 302), (0, 302))     # mão e pescoço que sobram no recorte
 PISCAR = ("meio", "fechado", "fechado", "meio")
 
 DICAS = {
     "dashboard": "Aqui você vê o resumo de tudo. Para começar, faça uma busca.",
-    "agente": "Programe uma busca e eu monto a lista de campanha no dia e na hora marcados.",
+    "agente": "Programe uma busca e eu monto a lista e preparo as boas-vindas. Só envio o que você aprovar.",
     "buscar": "Escolha o tipo de negócio e a cidade. Dá para repetir essa busca sozinho no Copiloto IA.",
     "fornecedores": "Use o botão direito em uma empresa para levar ao funil, à lista ou ao cadastro.",
     "funil": "Depois de cada conversa, registre o contato e marque a próxima ação.",
@@ -46,6 +48,9 @@ def novidades() -> list:
     contatos = sum(1 for o in funil_dados.abertas() if o["acao_data"] and o["acao_data"] <= hoje)
     if contatos:
         r.append((f"Você tem {contatos} {'contato' if contatos == 1 else 'contatos'} do funil para fazer hoje.", "funil"))
+    aprovar = boas_vindas.contagem()["Para aprovar"]
+    if aprovar:
+        r.append((f"{'Há 1 mensagem' if aprovar == 1 else f'Há {aprovar} mensagens'} de boas-vindas para você aprovar.", "agente"))
     campanha = disparos.em_andamento()
     if campanha:
         r.append((f"A campanha \"{campanha['nome']}\" está em andamento.", "campanhas"))
@@ -87,10 +92,11 @@ class Desenho:
         return self._quadros[chave]
 
     def _gerar(self, olhos, olhar, quarto, giro):
-        from PIL import Image, ImageTk
+        from PIL import Image, ImageDraw, ImageTk
         img = self.imagens["copiloto"] if olhos == "sorriso" else self._com_olhos(olhos, olhar)
         if self.cabeca:
             img = img.crop(CABECA)
+            ImageDraw.Draw(img).polygon(CORPO, fill=(0, 0, 0, 0))
         img = img.convert("RGBa")                               # sem isto a borda escurece ao reduzir
         if giro:                                                # com margem nos lados, para a inclinação não cortar as orelhas
             largo = Image.new("RGBa", (img.width + 80, img.height))

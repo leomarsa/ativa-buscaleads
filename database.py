@@ -387,6 +387,33 @@ MIGRACOES = {
         PRIMARY KEY (tarefa_id, lista_id, lead_id)
     );
     """,
+    # chave única: cada número recebe boas-vindas no máximo uma vez
+    11: """
+    CREATE TABLE boas_vindas (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        tarefa_id   INTEGER REFERENCES agente_tarefas(id) ON DELETE SET NULL,
+        tarefa      TEXT NOT NULL DEFAULT '',
+        lead_id     INTEGER REFERENCES leads(id) ON DELETE SET NULL,
+        empresa     TEXT NOT NULL,
+        numero      TEXT NOT NULL,
+        chave       TEXT NOT NULL UNIQUE,
+        texto       TEXT NOT NULL,
+        situacao    TEXT NOT NULL DEFAULT 'pendente'
+                    CHECK (situacao IN ('pendente', 'aprovada', 'enviando', 'enviada', 'falha', 'incerta', 'recusada', 'fora')),
+        motivo      TEXT NOT NULL DEFAULT '',
+        resposta    TEXT NOT NULL DEFAULT '' CHECK (resposta IN ('', 'respondeu', 'sim', 'saiu')),
+        mensagem_id INTEGER REFERENCES whatsapp_mensagens(id) ON DELETE SET NULL,
+        criada_em   TEXT NOT NULL,
+        aprovada_em TEXT NOT NULL DEFAULT '',
+        enviada_em  TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX idx_boas_vindas_situacao ON boas_vindas (situacao);
+    CREATE INDEX idx_boas_vindas_mensagem ON boas_vindas (mensagem_id);
+    ALTER TABLE whatsapp_recebidas ADD COLUMN boas_vinda_id INTEGER REFERENCES boas_vindas(id) ON DELETE SET NULL;
+    ALTER TABLE agente_tarefas ADD COLUMN boas_vindas INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE agente_tarefas ADD COLUMN saudacao_id INTEGER REFERENCES modelos(id) ON DELETE SET NULL;
+    ALTER TABLE agente_execucoes ADD COLUMN boas_vindas INTEGER NOT NULL DEFAULT 0;
+    """,
 }
 VERSAO = max(MIGRACOES)
 
