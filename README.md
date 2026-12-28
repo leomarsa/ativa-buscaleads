@@ -67,9 +67,11 @@ Quem é perdido por **Pediu para não receber** tem o número bloqueado também 
 1. Em **Clientes > Novo cliente**, escolha pessoa física ou jurídica. O CPF ou o CNPJ é conferido pelos dígitos verificadores, inclusive o CNPJ com letras, e não se repete. Ele pode ficar em branco e ser preenchido depois.
 2. O endereço é preenchido ao digitar o CEP (ViaCEP). **Buscar CNPJ** traz os dados públicos da empresa (BrasilAPI). Sem internet, tudo pode ser preenchido à mão.
 3. Em **Clientes > Importar da busca**, escolha uma busca e as empresas que entram no cadastro. O Google não informa o CNPJ: o filtro **Sem CPF/CNPJ** mostra quem falta completar.
-4. **Cadastrar cliente** também aparece em **Buscar leads**, em **Meus leads** e nas vendas ganhas do funil.
+4. Em **Buscar leads** e **Meus leads**, o botão direito tem **Importar para cadastro de cliente**. A ficha abre com os dados do Google e procura o que falta: e-mail, celular e CNPJ no site da empresa; o CNPJ do dono do domínio no Registro.br; razão social, sócio-administrador e endereço nos dados públicos do CNPJ (BrasilAPI); e a inscrição estadual (CNPJ.ws). No fim, ela mostra de onde veio cada dado, para conferir e salvar. **Cadastrar cliente**, nas vendas ganhas do funil, faz o mesmo.
+5. Um CNPJ só é preenchido quando o telefone, o endereço ou o nome com a cidade confirmam que é daquela empresa. Sem isso, ele aparece no aviso e fica fora da ficha. A inscrição municipal não tem consulta pública nacional.
+6. Com várias empresas selecionadas, todas entram de uma vez com os dados do Google. Depois, **Completar dados**, na ficha de cada uma, procura o resto.
 
-Os dados ficam só no banco local e entram no backup. Só o CEP e o CNPJ digitados são enviados às consultas.
+Os dados ficam só no banco local e entram no backup. As consultas enviam só o CEP, o CNPJ e o domínio do site.
 
 ## Produtos e serviços
 

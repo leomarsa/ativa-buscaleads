@@ -337,7 +337,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         self.bt_maps = ttk.Button(acoes, text="Ver no Maps", command=self.abrir_maps)
         self.bt_fone = ttk.Button(acoes, text="Copiar telefone", command=lambda: self.copiar("telefone"))
         self.bt_zap = ttk.Button(acoes, text="Enviar WhatsApp", command=self.enviar_whatsapp)
-        self.bt_cliente = ttk.Button(acoes, text="Cadastrar cliente", command=self.cadastrar_cliente)
+        self.bt_cliente = ttk.Button(acoes, text="Importar cliente", command=self.cadastrar_cliente)
         self.bt_excluir = ttk.Button(acoes, text="Excluir", style="Perigo.TButton", command=self.excluir)
         for b in (self.bt_site, self.bt_maps, self.bt_fone, self.bt_zap, self.bt_cliente, self.bt_excluir):
             b.pack(side="left", padx=(0, 4))
@@ -532,7 +532,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         m.add_command(label="Enviar WhatsApp…", command=self.enviar_whatsapp,
                       state="normal" if len(self.selecionados()) == 1 and r["telefone"] else "disabled")
         m.add_command(label="Adicionar ao funil…", command=self.adicionar_ao_funil)
-        m.add_command(label="Cadastrar como cliente…", command=self.cadastrar_cliente)
+        m.add_command(label="Importar para cadastro de cliente", command=self.cadastrar_cliente)
         m.add_command(label="Copiar para lista de campanha…", command=self.adicionar_a_lista,
                       state="normal" if any(x["_numero"] for x in self.selecionados()) else "disabled")
         m.add_command(label="Excluir…", command=self.excluir)
@@ -590,7 +590,8 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         sel = self.selecionados()
         if len(sel) == 1:
             clientes.cadastrar_lead(self, self.app, sel[0])
-        elif sel and E.confirmar(self, "Cadastrar clientes", f"Cadastrar {len(sel)} empresas como clientes?{self.aviso_fora()}\n"
+        elif sel and E.confirmar(self, "Importar para cadastro de cliente", f"Importar {len(sel)} empresas para o cadastro de clientes?{self.aviso_fora()}\n"
+                                 "Entram com os dados do Google; o CNPJ e o resto são buscados ao abrir cada ficha. "
                                  "As que já são clientes não se repetem."):
             clientes.importar(self, self.app, sel)
 

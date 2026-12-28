@@ -96,6 +96,20 @@ def test_enderecos_do_google():
         return [d.get(c, "") for c in ("logradouro", "numero", "complemento", "bairro", "municipio", "uf", "cep")]
     assert partes("Av. Exemplo, 100 - Centro, Várzea Grande - MT, 78110-000") == ["Av. Exemplo", "100", "", "Centro", "Várzea Grande", "MT", "78110-000"]
     assert partes("R. A, s/n - Sala 2 - Centro, Cuiabá - MT") == ["R. A", "s/n", "Sala 2", "Centro", "Cuiabá", "MT", ""]
+    # formatos reais do Google, com nomes trocados: começam pelo nome da empresa
+    for texto, esperado in (
+            ("R. B, 1855 - Centro Sul", ["R. B", "1855", "", "Centro Sul"]),
+            ("Edifício Um - R. do Exemplo, 2754 - Tower sala106 - Centro Sul", ["R. do Exemplo", "2754", "Tower sala106, Edifício Um", "Centro Sul"]),
+            ("Av. do Exemplo, n° 888 - 2º andar - Sala 26 - Bosque", ["Av. do Exemplo", "888", "2º andar, Sala 26", "Bosque"]),
+            ("Av. Das Rosas N° 843 Anexo Sala 34, 3º andar - Centro", ["Av. Das Rosas", "843", "Anexo Sala 34, 3º andar", "Centro"]),
+            ("Rua das Rosas 615 - anexo a - Jardim", ["Rua das Rosas", "615", "anexo a", "Jardim"]),
+            ("Rua 13 de Junho, 742A - Centro", ["Rua 13 de Junho", "742A", "", "Centro"]),
+            ("Edifício Um - Poção", ["", "", "Edifício Um", "Poção"]),
+            ("Avenida Oito de Abril Patio 84, Loja 07", ["Avenida Oito de Abril Patio 84, Loja 07", "", "", ""])):
+        nome = "Loja Um, Dois | Três - MT"
+        d = C.separar_endereco(f"{nome} - {texto}, Cuiabá - MT, 78020-400", "Cuiabá", "MT", nome)
+        assert [d[c] for c in ("logradouro", "numero", "complemento", "bairro")] == esperado
+        assert (d["municipio"], d["cep"]) == ("Cuiabá", "78020-400")
     assert partes("Rodovia BR-364, km 5") == ["Rodovia BR-364, km 5", "", "", "", "Cuiabá", "MT", ""]
 
 
@@ -186,10 +200,33 @@ def test_janela_importar(app):
     j.destroy()
 
 
+def test_janela_importar_nao_corta_os_botoes(app):
+    """Em qualquer largura de fonte: no Windows, a explicação ganhava uma linha depois de a janela ter tamanho fixo."""
+    import clientes
+    um_lead()
+    for extra in range(0, 60, 4):
+        original = clientes.ttk.Label
+        def rotulo(pai, **kw):
+            if str(kw.get("text", "")).startswith("Entram com"):
+                kw["text"] += " " + "i" * extra
+            return original(pai, **kw)
+        clientes.ttk.Label = rotulo
+        try:
+            j = clientes.JanelaImportar(app.tela("clientes"), app)
+        finally:
+            clientes.ttk.Label = original
+        for _ in range(3):
+            app.update()
+            time.sleep(0.01)
+        assert j.winfo_height() >= j.winfo_reqheight(), extra
+        j.destroy()
+
+
 def test_janela_busca_cnpj(app, monkeypatch):
     import clientes
     monkeypatch.setattr(emitente, "consultar_cnpj", lambda cnpj: {"razao_social": "EMPRESA LTDA", "cep": "78000000", "telefone": "6533221100",
                                                                   "cnae_fiscal": "1"})
+    monkeypatch.setattr(emitente, "consultar_cep", lambda cep: {})
     j = clientes.JanelaCliente(app.tela("clientes"), app, sugestao=C.sugerir(um_lead()))
     j.v["documento"].set(CNPJ)
     j.buscar_cnpj()
@@ -229,3 +266,31 @@ def test_venda_oferece_o_cadastro(app, monkeypatch):
     monkeypatch.setattr(quadro, "_janela", lambda *a: F.ganhar(oid, "Site", 1000, F.date.today().isoformat(), "Rever", F.daqui_a(30)))
     quadro.ganhar()
     assert abertos == [lead["id"]]
+
+
+def test_importar_abre_completo_e_so_salva(app, monkeypatch):
+    """Botão direito > Importar para cadastro de cliente: a ficha se preenche sozinha e basta salvar."""
+    import clientes
+    import dados_empresa
+    from dados_empresa import RECEITA, SITE
+    lead = um_lead()
+    monkeypatch.setattr(emitente, "consultar_cep", lambda cep: {"cep": "78000-000", "logradouro": "Rua A", "uf": "MT"})
+    monkeypatch.setattr(dados_empresa, "completar", lambda dados, avisar: {
+        "valores": {"documento": CNPJ, "nome": "LOJA EXEMPLO LTDA", "contato": "Pessoa Exemplo", "atividade": "Outra"},
+        "fontes": {"documento": SITE, "nome": RECEITA, "contato": RECEITA, "atividade": RECEITA}, "avisos": ["Aviso de teste."]})
+    original = clientes.JanelaCliente
+
+    def janela(*a):
+        j = original(*a)
+        j.v["atividade"].set("Digitada")                    # não pode ser trocada pelo que chega depois
+        esperar(app, lambda: "Preenchido" in j.av_completar.cget("text") and "Endereço" in j.av_cep.cget("text"))
+        assert j.winfo_height() >= j.winfo_reqheight()
+        j.confirmar()
+        return j
+    monkeypatch.setattr(clientes, "JanelaCliente", janela)
+    monkeypatch.setattr(app.tela("clientes"), "wait_window", lambda j: None)
+    cid = clientes.cadastrar_lead(app.tela("clientes"), app, lead)
+    c = C.obter(cid)
+    assert (c["documento_formatado"], c["nome"], c["contato"], c["atividade"], c["numero"]) == (
+        CNPJ, "LOJA EXEMPLO LTDA", "Pessoa Exemplo", "Digitada", "10")
+    assert c["lead_id"] == lead["id"]

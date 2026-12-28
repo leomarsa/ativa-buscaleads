@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 
 import clientes_dados as C
+import dados_empresa
 import database
 import emitente
 import estilo as E
@@ -25,7 +26,7 @@ def digitos(texto) -> str:
 class JanelaCliente(Janela):
     """Cria ou edita um cliente. salvo_id traz o id depois de gravar; abrir_id, o de outro cadastro que a pessoa pediu para ver."""
 
-    def __init__(self, pai, app, cliente=None, sugestao=None, lead_id=None):
+    def __init__(self, pai, app, cliente=None, sugestao=None, lead_id=None, completar=False):
         super().__init__(pai, "Editar cliente" if cliente else "Novo cliente", "Salvar")
         self.app, self.cliente, self.lead_id, self.salvo_id, self.abrir_id = app, cliente, lead_id, None, None
         self.bind("<Return>", self._enter)
@@ -51,9 +52,12 @@ class JanelaCliente(Janela):
         self.v["documento"].trace_add("write", lambda *_: self._conferir_documento())
         self.v["cep"].trace_add("write", lambda *_: self._mudou_cep())
         self._mudou_tipo()
+        self._montar_completar()
         self.abrir(self.w["documento"])
         if sugestao and len(self._cep) == 8:
             self.buscar_cep()
+        if completar:
+            self.completar()
 
     # ------------------------------------------------------------ montagem
     def _quadro(self, linha, coluna, titulo):
@@ -104,6 +108,19 @@ class JanelaCliente(Janela):
         self.w["origem"] = ttk.Combobox(f, textvariable=self.v["origem"], values=C.ORIGENS, width=15)
         self.w["origem"].grid(row=5, column=3, sticky="ew", pady=3)
         self.w["documento"].bind("<FocusOut>", lambda e: self._pontuar("documento", self._documento_pontuado))
+
+    def _montar_completar(self):
+        """Busca do que falta na ficha de empresa. O espaço do resultado já fica reservado, porque a janela tem tamanho fixo."""
+        self.bt_completar = ttk.Button(self.corpo, text="Completar dados", command=self.completar)
+        self.bt_completar.grid(row=0, column=1, sticky="e", pady=(0, 6))
+        q = ttk.Frame(self.corpo, height=58)
+        q.grid(row=3, column=0, columnspan=2, sticky="ew")
+        q.pack_propagate(False)
+        self.av_completar = ttk.Label(q, style="Suave.TLabel", justify="left",
+                                      text="Completar dados procura o que falta no site da empresa e nos dados públicos do CNPJ.")
+        self.av_completar.pack(anchor="nw", fill="x")
+        q.bind("<Configure>", lambda e: self.av_completar.configure(wraplength=max(100, e.width - 4)))
+        self._por_tipo[C.JURIDICA] += [self.bt_completar, q]
 
     def _montar_contato(self):
         f = self._quadro(2, 0, "Contato")
@@ -191,7 +208,8 @@ class JanelaCliente(Janela):
     def buscar_cep(self):
         cep = self._cep = digitos(self.v["cep"].get())
         self._consultar(lambda: emitente.consultar_cep(cep), self.bt_cep, self.av_cep, lambda: digitos(self.v["cep"].get()) == cep,
-                        lambda d: "Endereço preenchido. Informe o número." if d.get("logradouro") else
+                        lambda d: ("Endereço preenchido." if self.v["numero"].get().strip() else "Endereço preenchido. Informe o número.")
+                        if d.get("logradouro") else
                         "Este CEP não traz a rua. Preencha o logradouro e o bairro.")
 
     def buscar_cnpj(self):
@@ -234,6 +252,41 @@ class JanelaCliente(Janela):
 
         Tarefa(self, lambda c, p: funcao(), None, ok, falha)
 
+    # nomes dos campos no aviso de onde vieram; o endereço conta como um só
+    NOMES = {"documento": "CNPJ", "nome": "razão social", "nome_fantasia": "nome fantasia", "contato": "contato", "email": "e-mail",
+             "celular": "celular", "telefone": "telefone fixo", "atividade": "atividade", "inscricao_estadual": "inscrição estadual",
+             **dict.fromkeys(C.ENDERECO, "endereço")}
+
+    def completar(self):
+        """Procura na internet o que falta. Só preenche o que está em branco e não troca o que for digitado enquanto procura."""
+        antes = {c: v.get() for c, v in self.v.items()}
+        self.bt_completar.state(["disabled"])
+
+        def andamento(texto):
+            self.av_completar.configure(text=texto, foreground=E.TEXTO_SUAVE)
+
+        def ok(r):
+            self.bt_completar.state(["!disabled"])
+            por_fonte = {}
+            for c, novo in r["valores"].items():
+                if self.v["tipo"].get() != C.JURIDICA or self.v[c].get() != antes[c]:
+                    continue
+                if c == "cep":
+                    self._cep = digitos(novo)           # o endereço já veio junto
+                self.v[c].set(novo)
+                por_fonte.setdefault(r["fontes"][c], {})[self.NOMES[c]] = True
+            textos = [f"{', '.join(nomes)} ({fonte})" for fonte, nomes in por_fonte.items()]
+            inicio = f"Preenchido: {'; '.join(textos)}. Confira antes de salvar." if textos else "Nenhum dado novo encontrado."
+            self.av_completar.configure(text=" ".join([inicio, *r["avisos"]]), foreground=E.TEXTO)
+
+        def falha(exc):
+            self.bt_completar.state(["!disabled"])
+            self.app.registrar_erro(exc)
+            self.av_completar.configure(text="Não foi possível procurar os dados. Preencha manualmente.", foreground=E.NEGATIVO)
+
+        andamento("Procurando o que falta…")
+        Tarefa(self, lambda c, p: dados_empresa.completar(antes, p), andamento, ok, falha)
+
     # ------------------------------------------------------------ gravar
     def confirmar(self):
         dados = {**{c: v.get() for c, v in self.v.items()}, "observacao": self.tx.get("1.0", "end")}
@@ -249,14 +302,14 @@ class JanelaCliente(Janela):
         self.destroy()
 
 
-def cadastrar(pai, app, cliente=None, sugestao=None, lead_id=None):
+def cadastrar(pai, app, cliente=None, sugestao=None, lead_id=None, completar=False):
     """Abre a janela e devolve o id do cliente gravado, ou None."""
     while True:
-        j = JanelaCliente(pai, app, cliente, sugestao, lead_id)
+        j = JanelaCliente(pai, app, cliente, sugestao, lead_id, completar)
         pai.wait_window(j)
         if j.abrir_id is None:
             break
-        cliente, sugestao, lead_id = C.obter(j.abrir_id), None, None
+        cliente, sugestao, lead_id, completar = C.obter(j.abrir_id), None, None, False
     if j.salvo_id:
         app.avisar("Cliente salvo")
         app.dados_alterados()
@@ -266,7 +319,10 @@ def cadastrar(pai, app, cliente=None, sugestao=None, lead_id=None):
 def cadastrar_lead(pai, app, lead):
     """Cadastra uma empresa captada. Se ela já é cliente, abre o cadastro dela. lead precisa ter o id do lead em "id"."""
     existente = C.do_lead(lead["id"])
-    return cadastrar(pai, app, C.obter(existente)) if existente else cadastrar(pai, app, None, C.sugerir(lead), lead["id"])
+    if existente:
+        cliente = C.obter(existente)
+        return cadastrar(pai, app, cliente, completar=cliente["tipo"] == C.JURIDICA and not cliente["documento"])
+    return cadastrar(pai, app, None, C.sugerir(lead), lead["id"], completar=True)
 
 
 def importar(pai, app, registros) -> int:
@@ -310,8 +366,9 @@ class JanelaImportar(Janela):
         ttk.Button(linha, text="Selecionar todas", command=self._todas).pack(side="left")
         self.lb = ttk.Label(linha, style="Suave.TLabel")
         self.lb.pack(side="left", padx=10)
-        ttk.Label(self.corpo, text="Entram com nome, telefone, e-mail, site e endereço. O CNPJ não vem do Google: complete depois em cada "
-                                   "cadastro.", style="Suave.TLabel", wraplength=720).grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        # com 600 ou mais, estilo.adaptar_rotulos refaria a quebra com a janela já aberta, e a linha a mais cortaria os botões
+        ttk.Label(self.corpo, text="Entram com nome, telefone, e-mail, site e endereço. O CNPJ não vem do Google: abra a ficha e use "
+                                   "Completar dados.", style="Suave.TLabel", wraplength=580).grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self._carregar()
         self.abrir(en)
 
@@ -382,7 +439,7 @@ class TelaClientes(ttk.Frame):
         barra = ttk.Frame(self)
         barra.grid(row=2, column=0, sticky="ew", pady=(0, 5))
         self.v_texto, self.v_tipo, self.v_situacao = tk.StringVar(self), tk.StringVar(self, "Todos os tipos"), tk.StringVar(self, "Ativos")
-        CampoFiltro(barra, self.v_texto, "Filtrar por nome, documento, telefone ou cidade", 42).pack(side="left")
+        CampoFiltro(barra, self.v_texto, "Filtrar por nome, documento ou cidade", 42).pack(side="left")
         for var, valores, largura in ((self.v_tipo, self.TIPOS, 16), (self.v_situacao, self.SITUACOES, 16)):
             ttk.Combobox(barra, textvariable=var, values=list(valores), state="readonly", width=largura).pack(side="left", padx=(6, 0))
         for v in (self.v_texto, self.v_tipo, self.v_situacao):
