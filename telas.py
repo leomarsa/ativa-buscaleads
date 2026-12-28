@@ -1,17 +1,15 @@
-"""Telas do programa: busca, leads, histórico, configurações e sobre."""
+"""Telas do programa: busca, leads, histórico e sobre."""
 import json
 import time
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import ttk
 
 import busca
 import database
 import estilo as E
 import leads
-import paths
 import ui_icons as UI
 from componentes import ListaLeads, cabecalho, data_br, painel, simplificar
-from responsive_layout import MODOS
 from tarefa import Tarefa
 
 
@@ -333,43 +331,6 @@ class TelaHistorico(ttk.Frame):
             self.app.dados_alterados()
 
 
-class TelaConfig(ttk.Frame):
-    def __init__(self, pai, app):
-        super().__init__(pai)
-        self.app = app
-        self.columnconfigure(0, weight=1)
-        cabecalho(self, "Configurações", "Exportação, cópia de segurança e aparência.").grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        self.v_pasta = tk.StringVar(value=database.obter_config("pasta_exportacao") or str(paths.subpasta("exports")))
-        f = self._secao(1, "Pasta de exportação", "Pasta sugerida ao exportar CSV e Excel.")
-        ttk.Entry(f, textvariable=self.v_pasta, state="readonly", width=60).pack(side="left", fill="x", expand=True)
-        ttk.Button(f, text="Escolher…", command=self._pasta).pack(side="left", padx=4)
-        ttk.Button(f, text="Abrir", command=lambda: E.abrir_no_sistema(self.v_pasta.get())).pack(side="left")
-        f = self._secao(2, "Cópia de segurança", "Salva uma cópia do banco de dados na pasta data\\backups.")
-        ttk.Button(f, text="Fazer backup agora", style="Accent.TButton", command=app.backup).pack(side="left")
-        ttk.Button(f, text="Abrir pasta de backups", command=lambda: E.abrir_no_sistema(str(paths.subpasta("backups")))).pack(
-            side="left", padx=4)
-        f = self._secao(3, "Densidade visual", "Tamanho de textos, botões e linhas das tabelas.")
-        v = tk.StringVar(value=app.layout.modo)
-        cb = ttk.Combobox(f, textvariable=v, values=MODOS, state="readonly", width=16)
-        cb.pack(side="left")
-        cb.bind("<<ComboboxSelected>>", lambda e: app.layout.escolher(v.get()))
-
-    def _secao(self, linha, titulo, texto):
-        c = painel(self)
-        c.grid(row=linha, column=0, sticky="ew", pady=(0, 6))
-        tk.Label(c, text=titulo, font=E.F_TITULO, bg=E.BRANCO, fg=E.TEXTO).pack(anchor="w", padx=12, pady=(8, 0))
-        tk.Label(c, text=texto, font=E.F_PEQUENA, bg=E.BRANCO, fg=E.TEXTO_SUAVE).pack(anchor="w", padx=12)
-        f = tk.Frame(c, bg=E.BRANCO)
-        f.pack(fill="x", padx=12, pady=(6, 10))
-        return f
-
-    def _pasta(self):
-        pasta = filedialog.askdirectory(parent=self, initialdir=self.v_pasta.get(), title="Pasta de exportação")
-        if pasta:
-            self.v_pasta.set(pasta)
-            database.salvar_config("pasta_exportacao", pasta)
-
-
 class TelaSobre(ttk.Frame):
     TEXTO = (
         "O AtivaBuscaLEADs encontra empresas no Google Maps pelo tipo de negócio e pela cidade. A busca roda neste "
@@ -377,6 +338,8 @@ class TelaSobre(ttk.Frame):
         "Uso responsável: muitas buscas grandes em sequência podem fazer o Google limitar sua conexão por algumas horas. "
         "Telefones e e-mails podem ser dados pessoais. Siga a LGPD: tenha uma finalidade legítima, identifique-se no contato "
         "e pare quando a pessoa pedir.",
+        "Clima: Open-Meteo. Dólar: AwesomeAPI e Banco Central. CNPJ: BrasilAPI. CEP: ViaCEP. O WhatsApp usa a Evolution API "
+        "configurada por você.",
         "Motor de busca: Google Maps Scraper Kit 2.3.2, de Mahan (github.com/Mahanaicoach), licença MIT, em kit\\LICENSE.",
         "Municípios e população: IBGE. Coordenadas: GeoNames, licença CC BY 4.0. Municípios sem coordenadas: "
         "© colaboradores do OpenStreetMap.")

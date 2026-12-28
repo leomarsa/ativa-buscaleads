@@ -7,6 +7,7 @@ from datetime import datetime
 from tkinter import messagebox, ttk
 
 import busca
+import configuracoes
 import dashboard
 import database
 import estilo as E
@@ -14,13 +15,15 @@ import leads
 import paths
 import telas
 import ui_icons as UI
+import whatsapp
+from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.0.0"
+VERSAO = "1.1.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
-        ("fornecedores", "Meus leads", telas.TelaLeads), ("historico", "Histórico", telas.TelaHistorico),
-        ("config", "Configurações", telas.TelaConfig),
+        ("fornecedores", "Meus leads", telas.TelaLeads), ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
+        ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
         ("info", "Sobre", telas.TelaSobre))
 
 
@@ -31,11 +34,16 @@ class App(tk.Tk):
         super().__init__(className="AtivaBuscaLEADs")
         self.withdraw()
         self.title("AtivaBuscaLEADs")
-        self._encerrando = self._lateral_recolhida = False
+        self._encerrando = False
         self._telas, self._aviso, self.layout = {}, None, None
         self._icone()
+        carregando = TelaCarregamento(self, VERSAO)
+        carregando.etapa("Aplicando o visual…", 5)
         E.aplicar_estilo(self)
+        carregando.etapa("Abrindo o banco de dados…", 15)
         database.inicializar()
+        self._lateral_recolhida = database.obter_config("menu_recolhido") == "1"
+        carregando.etapa("Montando a interface…", 30)
         self.columnconfigure(1, weight=1)
         self.rowconfigure(0, weight=1)
         self._montar_lateral()
@@ -48,8 +56,13 @@ class App(tk.Tk):
                                               lambda modo: database.salvar_config("densidade", modo))
         self._atualizar_lateral()
         self.protocol("WM_DELETE_WINDOW", self.sair)
+        for n, (chave, rotulo, _) in enumerate(MENU):
+            carregando.etapa(f"Preparando {rotulo}…", 40 + 60 * n // len(MENU))
+            self.tela(chave)
+        carregando.etapa("Pronto", 100)
         self.mostrar("dashboard")
         self.dados_alterados()
+        carregando.destroy()
         self.minsize(1000, 600)
         self.geometry("1280x720")
         self.deiconify()
@@ -113,6 +126,7 @@ class App(tk.Tk):
 
     def _alternar_lateral(self):
         self._lateral_recolhida = not self._lateral_recolhida
+        database.salvar_config("menu_recolhido", int(self._lateral_recolhida))
         self._atualizar_lateral()
 
     def _atualizar_lateral(self):
@@ -139,9 +153,20 @@ class App(tk.Tk):
         tk.Label(r, text="●", fg=E.POSITIVO, bg=E.BRANCO, font=E.F_PEQUENA).pack(side="left", padx=(14, 4), pady=4)
         self.lb_rodape = tk.Label(r, text="", fg=E.POSITIVO, bg=E.BRANCO, font=E.F_PEQUENA)
         self.lb_rodape.pack(side="left")
-        self.lb_dados = tk.Label(r, text="", fg=E.TEXTO_SUAVE, bg=E.BRANCO, font=E.F_PEQUENA)
+        self.lb_dados = tk.Label(r, fg=E.TEXTO_SUAVE, bg=E.BRANCO, font=E.F_PEQUENA)
         self.lb_dados.pack(side="right", padx=14)
+        credito = tk.Frame(r, bg=E.BRANCO)
+        credito.pack(expand=True)
+        for texto, cor, fonte in (("Desenvolvido por", E.TEXTO_SUAVE, E.F_PEQUENA),
+                                  ("Leomar Soares de Almeida", "#102B49", (E.FONTE, 9, "bold"))):
+            tk.Label(credito, text=texto, fg=cor, bg=E.BRANCO, font=fonte).pack(side="left", padx=2, pady=4)
+        self._partes_rodape = ()
+        r.bind("<Configure>", lambda e: self._ajustar_rodape(e.width))
         self._rodape_padrao()
+
+    def _ajustar_rodape(self, largura):
+        """Em janela estreita, o caminho do banco sai do rodapé."""
+        self.lb_dados.configure(text="  ·  ".join(self._partes_rodape[0 if largura > 1250 else 1:]))
 
     def _rodape_padrao(self):
         self._aviso = None
@@ -167,6 +192,21 @@ class App(tk.Tk):
         if hasattr(nova, "ao_mostrar"):
             nova.ao_mostrar()
 
+    def configurar(self, aba):
+        self.mostrar("config")
+        self.tela("config").abrir(aba)
+
+    def ocupado(self) -> bool:
+        return self.tela("buscar").tarefa is not None or self.tela("whatsapp").ocupado
+
+    def recarregar(self):
+        """Refaz todas as telas depois que o banco foi trocado."""
+        for t in self._telas.values():
+            t.destroy()
+        self._telas.clear()
+        self.mostrar("dashboard")
+        self.dados_alterados()
+
     def avisar(self, texto):
         self.lb_rodape.configure(text=texto)
         if self._aviso:
@@ -175,7 +215,10 @@ class App(tk.Tk):
 
     def dados_alterados(self):
         t = leads.totais()
-        self.lb_dados.configure(text=f"Leads: {t['leads']} · Buscas: {t['buscas']} · v{VERSAO}")
+        banco = paths.banco()
+        self._partes_rodape = (str(banco), f"{t['leads']} leads · {t['buscas']} buscas", f"{banco.stat().st_size // 1024} KB",
+                               f"atualizado às {datetime.now():%H:%M:%S}")
+        self._ajustar_rodape(self.lb_dados.master.winfo_width())
         for chave in ("dashboard", "fornecedores", "historico"):
             aberta = self._telas.get(chave)
             if aberta is not None and aberta.winfo_ismapped():
@@ -199,6 +242,8 @@ class App(tk.Tk):
             E.erro(self, f"Ocorreu um erro inesperado.\n\n{valor}\n\nOs detalhes foram salvos em data\\logs\\erros.log.", "Erro")
 
     def sair(self):
+        if self.tela("whatsapp").ocupado and not E.confirmar(self, "Sair", "Há uma operação do WhatsApp em andamento.\n\nSair mesmo assim?"):
+            return
         tarefa = self.tela("buscar").tarefa
         if tarefa is not None:
             if not E.confirmar(self, "Sair", "Há uma busca em andamento. Se sair agora, os resultados dela serão perdidos.\n\n"

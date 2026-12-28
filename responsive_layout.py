@@ -83,10 +83,10 @@ def aplicar_estilos(widget, modo=None, dpi=None):
     p, v, row, fonte = {"Compacto": (6,2,22,9), "Normal": (12,6,28,10), "Confortável": (15,8,34,11)}[modo]
     st = ttk.Style(root)
     st.configure(".", font=("Segoe UI", fonte))
-    for nome in ("TButton", "Header.TButton", "Verde.TButton", "Claro.TButton", "Apoio.TButton", "Contorno.Verde.TButton", "Cinza.TButton"):
+    for nome in ("TButton", "Header.TButton"):
         st.configure(nome, padding=(p,v))
     for nome in ("TEntry", "TCombobox"): st.configure(nome, padding=v)
-    for nome in ("TNotebook.Tab", "Painel.TNotebook.Tab", "Radar.TNotebook.Tab"):
+    for nome in ("TNotebook.Tab",):
         st.configure(nome, padding=(p,v))
     for nome in ("Treeview", "Painel.Treeview"):
         st.configure(nome, rowheight=max(18,round(row*dpi)), font=("Segoe UI",fonte))

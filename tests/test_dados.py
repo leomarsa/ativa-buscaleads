@@ -27,7 +27,10 @@ def test_resumo_do_dashboard(banco):
     leads.salvar_busca(P, EMPRESAS, "Concluída", "", 5)
     r = leads.resumo()
     assert (r["leads"], r["telefone"], r["email"], r["sem_site"], r["semana"]) == (3, 2, 0, 3, 3)
-    assert r["categorias"][0] == ("Farmácia", 2) and r["cidades"] == [("Cuiabá - MT", 3)]
+    todos = leads.ranking()
+    assert todos["categorias"][0] == ("Farmácia", 2) and todos["cidades"] == [("Cuiabá - MT", 3)]
+    ultima = leads.salvar_busca(P, EMPRESAS[1:2], "Concluída", "", 5)["id"]
+    assert leads.ranking(ultima)["categorias"] == [("Drogaria", 1)]
 
 
 def test_migracao_nao_repete_e_backup(banco):

@@ -73,12 +73,9 @@ def aplicar_estilo(root: tk.Tk) -> ttk.Style:
     st.map("Accent.TButton", background=[("active", VERDE_PETROLEO_ESCURO), ("disabled", "#9BBFC1")],
            lightcolor=[("active", VERDE_PETROLEO_ESCURO)], darkcolor=[("active", VERDE_PETROLEO_ESCURO)],
            foreground=[("disabled", BRANCO)])
-    st.configure("Verde.TButton", background="#16A34A", foreground=BRANCO, bordercolor="#16A34A",
-                 lightcolor="#16A34A", darkcolor="#16A34A", font=F_NEGRITO)
-    st.map("Verde.TButton", background=[("active", "#15803D")], lightcolor=[("active", "#15803D")],
-           darkcolor=[("active", "#15803D")])
     st.configure("Perigo.TButton", foreground=NEGATIVO)
     st.configure("Contorno.TButton", foreground=VERDE_PETROLEO, bordercolor=VERDE_PETROLEO, font=F_NEGRITO)
+    st.configure("Mini.TButton", padding=(6, 2), font=F_PEQUENA)
     st.configure("Header.TButton", background=VERDE_PETROLEO, foreground=BRANCO,
                  bordercolor=VERDE_PETROLEO, padding=(10, 4))
     st.map("Header.TButton", background=[("active", VERDE_PETROLEO_ESCURO)])

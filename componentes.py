@@ -11,6 +11,7 @@ import exportacao
 import leads
 import paths
 import ui_icons as UI
+import whatsapp_dados
 
 
 def simplificar(texto) -> str:
@@ -110,8 +111,9 @@ class ListaLeads(ttk.Frame):
         self.bt_site = ttk.Button(acoes, text="Abrir site", command=self.abrir_site)
         self.bt_maps = ttk.Button(acoes, text="Ver no Google Maps", command=self.abrir_maps)
         self.bt_fone = ttk.Button(acoes, text="Copiar telefone", command=lambda: self.copiar("telefone"))
+        self.bt_zap = ttk.Button(acoes, text="Enviar WhatsApp", command=self.enviar_whatsapp)
         self.bt_excluir = ttk.Button(acoes, text="Excluir", style="Perigo.TButton", command=self.excluir)
-        for b in (self.bt_site, self.bt_maps, self.bt_fone, self.bt_excluir):
+        for b in (self.bt_site, self.bt_maps, self.bt_fone, self.bt_zap, self.bt_excluir):
             b.pack(side="left", padx=(0, 4))
         self.bt_csv = ttk.Button(acoes, text="Exportar CSV", style="Accent.TButton", command=lambda: self.exportar("csv"))
         self.bt_xlsx = ttk.Button(acoes, text="Exportar Excel", command=lambda: self.exportar("xlsx"))
@@ -178,6 +180,7 @@ class ListaLeads(ttk.Frame):
         self.lb_total.configure(text=f"{n} selecionados. A exportação leva somente eles." if n > 1 else "")
         for botao, ativo in ((self.bt_site, n == 1 and sel[0]["site"]), (self.bt_maps, n == 1),
                              (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n),
+                             (self.bt_zap, n == 1 and sel[0]["telefone"]),
                              (self.bt_csv, self.visiveis), (self.bt_xlsx, self.visiveis)):
             botao.state(["!disabled" if ativo else "disabled"])
 
@@ -209,6 +212,8 @@ class ListaLeads(ttk.Frame):
             m.add_command(label=f"Copiar {nome}", command=lambda c=campo: self.copiar(c),
                           state="normal" if r[campo] else "disabled")
         m.add_separator()
+        m.add_command(label="Enviar WhatsApp…", command=self.enviar_whatsapp,
+                      state="normal" if len(self.selecionados()) == 1 and r["telefone"] else "disabled")
         m.add_command(label="Excluir…", command=self.excluir)
         m.tk_popup(ev.x_root, ev.y_root)
 
@@ -240,6 +245,18 @@ class ListaLeads(ttk.Frame):
             self.clipboard_append("\n".join(valores))
             self.app.avisar("Copiado para a área de transferência")
         return "break"
+
+    def enviar_whatsapp(self):
+        sel = self.selecionados()
+        if len(sel) != 1:
+            return
+        if not whatsapp_dados.configurado() or not whatsapp_dados.ativo():
+            if E.messagebox.askyesno("Enviar WhatsApp", "O WhatsApp ainda não está configurado e ativo.\n\nAbrir a tela WhatsApp "
+                                     "Connect agora?", parent=self):
+                self.app.mostrar("whatsapp")
+            return
+        from whatsapp import JanelaMensagem      # whatsapp usa este módulo
+        JanelaMensagem(self, self.app, sel[0])
 
     def excluir(self):
         sel = self.selecionados()

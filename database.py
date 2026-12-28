@@ -60,6 +60,42 @@ MIGRACOES = {
     CREATE INDEX idx_leads_cidade ON leads (uf, cidade);
     CREATE INDEX idx_busca_leads_lead ON busca_leads (lead_id);
     """,
+    2: """
+    CREATE TABLE credenciais (
+        nome          TEXT PRIMARY KEY,
+        valor         BLOB NOT NULL,
+        atualizada_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE TABLE whatsapp_instancias (
+        nome          TEXT PRIMARY KEY,
+        integracao    TEXT NOT NULL DEFAULT '',
+        numero        TEXT NOT NULL DEFAULT '',
+        perfil        TEXT NOT NULL DEFAULT '',
+        estado        TEXT NOT NULL DEFAULT '',
+        verificada_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE TABLE whatsapp_autorizados (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        numero    TEXT NOT NULL UNIQUE,
+        nome      TEXT NOT NULL DEFAULT '',
+        ativo     INTEGER NOT NULL DEFAULT 1,
+        criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE TABLE whatsapp_mensagens (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        lead_id     INTEGER REFERENCES leads(id) ON DELETE SET NULL,
+        instancia   TEXT NOT NULL,
+        numero      TEXT NOT NULL,
+        conteudo    TEXT NOT NULL,
+        status      TEXT NOT NULL CHECK (status IN ('enviando', 'enviada', 'falha')),
+        tentativas  INTEGER NOT NULL DEFAULT 1,
+        mensagem_id TEXT NOT NULL DEFAULT '',
+        erro        TEXT NOT NULL DEFAULT '',
+        criada_em   TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        enviada_em  TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX idx_whatsapp_mensagens_lead ON whatsapp_mensagens (lead_id);
+    """,
 }
 VERSAO = max(MIGRACOES)
 
@@ -86,7 +122,7 @@ def inicializar():
         if versao > VERSAO:
             raise sqlite3.DatabaseError("O banco foi criado por uma versão mais nova do AtivaBuscaLEADs.")
         if existia and versao < VERSAO:
-            _copiar(con, paths.subpasta("backups") / f"antes_v{VERSAO}_{_agora()}.db")
+            copiar(con, paths.subpasta("backups") / f"antes_v{VERSAO}_{_agora()}.db")
         for numero in range(versao + 1, VERSAO + 1):
             # o script inteiro e o número da versão entram juntos, ou nada entra
             con.executescript(f"BEGIN IMMEDIATE;{MIGRACOES[numero]};PRAGMA user_version = {numero};COMMIT;")
@@ -115,16 +151,24 @@ def salvar_config(chave: str, valor):
                     "ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor", (chave, str(valor)))
 
 
+def salvar_configs(valores: dict):
+    """Grava várias configurações de uma vez: ou todas, ou nenhuma."""
+    with conexao() as con:
+        con.executemany("INSERT INTO configuracoes (chave, valor) VALUES (?, ?) "
+                        "ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor",
+                        [(k, str(v)) for k, v in valores.items()])
+
+
 def _agora() -> str:
     return datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
-def _copiar(origem: sqlite3.Connection, destino):
+def copiar(origem: sqlite3.Connection, destino):
     with closing(sqlite3.connect(destino)) as copia:
         origem.backup(copia)
 
 
-def fazer_backup() -> str:
-    destino = paths.subpasta("backups") / f"ativabuscaleads_{_agora()}.db"
-    _copiar(conexao(), destino)
+def fazer_backup(prefixo: str = "ativabuscaleads") -> str:
+    destino = paths.subpasta("backups") / f"{prefixo}_{_agora()}.db"
+    copiar(conexao(), destino)
     return str(destino)

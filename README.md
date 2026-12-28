@@ -2,7 +2,7 @@
 
 Programa para Windows que busca empresas no Google Maps pelo tipo de negócio e pela cidade e monta uma lista de leads com nome, telefone, e-mail, site, categoria, endereço, nota e redes sociais. Uso interno da Ativa Soluções Tech.
 
-Tudo roda no próprio computador, sem chave de API. Os leads ficam em um banco SQLite local.
+A busca roda no próprio computador, sem chave de API, e os leads ficam em um banco SQLite local. O WhatsApp é opcional e usa um servidor Evolution API da empresa.
 
 ## Instalar e abrir
 
@@ -24,7 +24,21 @@ Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um nav
 | Normal | Até cerca de 100 empresas |
 | Cidade inteira | Divide a área urbana em 9 partes e pesquisa uma por vez |
 
-**Dashboard** mostra os números gerais. **Meus leads** reúne todas as empresas encontradas, sem repetição. **Histórico** reabre ou repete uma busca.
+**Dashboard** mostra os números gerais. **Meus leads** reúne todas as empresas encontradas, sem repetição. **Histórico** reabre ou repete uma busca. O clima e o dólar do Dashboard vêm da internet; em **Configurações > Dashboard** dá para escolher cidade, fuso, fonte e intervalos.
+
+## WhatsApp Connect
+
+1. Informe a URL, a API Key e o nome da instância da Evolution API v2 e clique em **Testar conexão**.
+2. Clique em **Conectar instância** e leia o QR Code no celular.
+3. Clique em **Ativar integração**.
+
+Depois, selecione um lead e use **Enviar WhatsApp**. O envio é de um lead por vez e sempre pede confirmação. Se a resposta do servidor se perder, a mensagem fica como falha com o aviso de que pode ter sido entregue, e nada é reenviado sozinho. O programa só envia: as respostas aparecem no próprio WhatsApp.
+
+Se a instância também for usada por outro sistema, reiniciar, desconectar ou excluir afeta os dois.
+
+## Backup e migração
+
+**Configurações > Backup e migração** gera um arquivo único com os dados e as configurações. Com senha, o arquivo é cifrado e leva também as chaves de API; sem senha, as chaves ficam de fora. A importação substitui os dados atuais e guarda antes uma cópia do banco.
 
 ## Limites
 
@@ -37,8 +51,14 @@ Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um nav
 
 ```text
 main.py                janela principal, menu e rodapé
-dashboard.py           tela inicial com os indicadores
-telas.py               busca, leads, histórico, configurações e sobre
+carregamento.py        tela de carregamento
+dashboard.py           tela inicial; indicadores.py consulta clima e dólar
+telas.py               busca, leads, histórico e sobre
+configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
+emitente.py            dados da empresa e consultas de CNPJ e CEP
+whatsapp.py            telas do WhatsApp; whatsapp_api.py e whatsapp_dados.py fazem a conexão e o histórico
+backup.py, cofre.py    pacote de migração e chaves protegidas pelo Windows
+painel_ui.py           ícones, cartões e rodapé
 componentes.py         cards e tabela de leads
 busca.py               monta a busca, traduz o andamento e lê o resultado
 motor_busca.py         processo separado que executa o kit
@@ -59,7 +79,7 @@ O motor escuta apenas em `127.0.0.1`, na porta 8791, e é encerrado ao fechar o 
 .venv\Scripts\python.exe -m pytest tests
 ```
 
-Os testes usam um motor falso e não acessam o Google.
+Os testes usam um motor e um servidor de WhatsApp falsos. Não acessam o Google nem enviam mensagens.
 
 ## Créditos
 

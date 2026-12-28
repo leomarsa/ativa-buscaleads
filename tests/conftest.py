@@ -90,3 +90,75 @@ def banco(tmp_path, monkeypatch):
     monkeypatch.setenv("ATIVABUSCALEADS_DADOS", str(tmp_path / "data"))
     yield database.inicializar()
     database.fechar()
+
+
+@pytest.fixture
+def cofre_falso(monkeypatch):
+    """Troca a proteção do Windows por uma inversão, para os testes rodarem em qualquer sistema."""
+    import cofre
+    monkeypatch.setattr(cofre, "_dpapi", lambda dados, proteger, entropia: dados[::-1])
+
+
+@pytest.fixture
+def evolution():
+    """Evolution API falsa em 127.0.0.1: nenhuma mensagem real é enviada."""
+    estado = EvolutionFalsa()
+    yield estado
+    estado.servidor.shutdown()
+    estado.servidor.server_close()
+
+
+class EvolutionFalsa:
+    CHAVE = "chave-de-teste"
+    PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+
+    def __init__(self):
+        self.instancias, self.pedidos, self.resposta_envio = {}, [], (201, {"key": {"id": "MSG1"}, "status": "PENDING"})
+        dono = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _tratar(self):
+                corpo = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                corpo = json.loads(corpo) if corpo else None
+                dono.pedidos.append((self.command, self.path, corpo))
+                codigo, d = dono.responder(self.command, self.path, corpo) if self.headers.get("apikey") == dono.CHAVE \
+                    else (401, {"status": 401, "error": "Unauthorized"})
+                d = json.dumps(d).encode()
+                self.send_response(codigo)
+                self.send_header("Content-Length", str(len(d)))
+                self.end_headers()
+                self.wfile.write(d)
+
+            do_GET = do_POST = do_PUT = do_DELETE = _tratar
+
+        self.servidor = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.servidor.server_address[1]}"
+        threading.Thread(target=self.servidor.serve_forever, daemon=True).start()
+
+    def responder(self, metodo, caminho, corpo):
+        partes = caminho.strip("/").split("/")
+        nome = partes[-1]
+        if caminho == "/":
+            return 200, {"status": 200, "message": "Welcome", "version": "2.3.7"}
+        if partes[1] == "fetchInstances":
+            return 200, [{"name": n, "connectionStatus": e, "ownerJid": "5565999990001@s.whatsapp.net", "profileName": "Teste",
+                          "integration": "WHATSAPP-BAILEYS"} for n, e in self.instancias.items()]
+        if partes[1] == "create":
+            self.instancias[corpo["instanceName"]] = "close"
+            return 201, {"instance": {"instanceName": corpo["instanceName"]}}
+        if nome not in self.instancias:
+            return 404, {"response": {"message": [f'The "{nome}" instance does not exist']}}
+        if partes[1] == "connect":
+            return 200, {"pairingCode": "ABCD1234", "base64": "data:image/png;base64," + self.PNG}
+        if partes[1] == "connectionState":
+            return 200, {"instance": {"instanceName": nome, "state": self.instancias[nome]}}
+        if partes[1] == "sendText":
+            return self.resposta_envio
+        if partes[1] == "delete":
+            del self.instancias[nome]
+        elif partes[1] == "logout":
+            self.instancias[nome] = "close"
+        return 200, {}
