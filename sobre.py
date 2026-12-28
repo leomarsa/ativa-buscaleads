@@ -7,12 +7,10 @@ import segno
 
 import creditos as C
 import estilo as E
-import paths
 import ui_icons as UI
+from carregamento import nome_programa
 from componentes import painel, quebrar
 from painel_ui import AreaRolavel
-
-AZUL, DESTAQUE = "#102B49", "#19C2AE"
 
 
 def rotulo(pai, texto, cor=E.TEXTO, fonte=E.F_NORMAL, **kw):
@@ -20,7 +18,7 @@ def rotulo(pai, texto, cor=E.TEXTO, fonte=E.F_NORMAL, **kw):
 
 
 class Link(tk.Label):
-    def __init__(self, pai, texto, comando, cor=E.VERDE_PETROLEO, fonte=E.F_NORMAL):
+    def __init__(self, pai, texto, comando, cor=E.TERRACOTA, fonte=E.F_NORMAL):
         super().__init__(pai, text=texto, bg=pai["bg"], fg=cor, font=fonte, cursor="hand2", takefocus=1)
         for evento in ("<Button-1>", "<Return>", "<space>"):
             self.bind(evento, lambda e: comando())
@@ -99,19 +97,16 @@ class JanelaSobre(tk.Toplevel):
 
     # ------------------------------------------------------------ partes
     def _marca(self, pai, versao):
-        f = tk.Frame(pai, bg=AZUL, padx=self.px(28), pady=self.px(20))
-        linha = tk.Frame(f, bg=AZUL)
+        f = tk.Frame(pai, bg=E.FUNDO, padx=self.px(4))
+        linha = tk.Frame(f, bg=E.FUNDO)
         linha.pack(fill="x")
-        escala = min((100, 150, 200), key=lambda e: abs(e / 100 - self.escala))
-        self._logo = tk.PhotoImage(master=self, file=str(paths.ASSETS / f"logo_carregamento_{escala}.png"))
-        c = tk.Canvas(linha, bg=AZUL, highlightthickness=0, bd=0, width=self._logo.width() + self.px(220), height=self._logo.height())
-        c.create_image(0, 0, image=self._logo, anchor="nw")
-        c.create_text(self._logo.width() + self.px(2), self._logo.height() * .74, text="BuscaLEADs", fill=E.BRANCO, anchor="sw",
-                      font=("Segoe UI Light", -self.px(30)))
+        self._logo = UI.marca(self, self.px(46))
+        c = tk.Canvas(linha, bg=E.FUNDO, highlightthickness=0, bd=0, width=self.px(320), height=self.px(48))
+        c.create_image(0, self.px(1), image=self._logo, anchor="nw")
+        nome_programa(c, self.px(59), self.px(24), self.px(30))
         c.pack(side="left")
-        rotulo(linha, f"Versão {versao}", "#B4C1D4", E.F_PEQUENA).pack(side="right", anchor="n")
-        tk.Frame(f, bg=DESTAQUE, width=self.px(48), height=self.px(2)).pack(anchor="w", pady=(self.px(8), self.px(10)))
-        quebrar(rotulo(f, C.DESCRICAO, "#DCE5F0")).pack(fill="x")
+        rotulo(linha, f"Versão {versao}", E.TEXTO_SUAVE).pack(side="right")
+        quebrar(rotulo(f, C.DESCRICAO)).pack(fill="x", pady=(self.px(12), self.px(4)))
         return f
 
     def _cartao(self, pai, titulo):
@@ -123,16 +118,16 @@ class JanelaSobre(tk.Toplevel):
 
     def _desenvolvedor(self, pai):
         c, f = self._cartao(pai, "Desenvolvido por")
-        rotulo(f, C.DESENVOLVEDOR, AZUL, (E.FONTE, 14, "bold")).pack(anchor="w", pady=(2, 0))
+        rotulo(f, C.DESENVOLVEDOR, E.TEXTO, E.fonte_titulo(16)).pack(anchor="w", pady=(2, 0))
         rotulo(f, C.EMPRESA, E.TEXTO_SUAVE).pack(anchor="w", pady=(0, self.px(14)))
         for icone, nome, texto, url in (("telefone", "WhatsApp", C.WHATSAPP, C.WHATSAPP_URL), ("email", "E-mail", C.EMAIL, C.EMAIL_URL),
                                         ("site", "GitHub", C.GITHUB, C.GITHUB_URL)):
             tk.Frame(f, bg=E.BORDA, height=1).pack(fill="x")
             linha = tk.Frame(f, bg=E.BRANCO)
             linha.pack(fill="x", pady=self.px(10))
-            UI.icone(linha, icone, E.VERDE_PETROLEO, E.BRANCO, self.px(16)).pack(side="left", padx=(0, self.px(10)))
+            UI.icone(linha, icone, E.TERRACOTA, E.BRANCO, 16).pack(side="left", padx=(0, self.px(10)))
             rotulo(linha, nome, E.TEXTO_SUAVE).pack(side="left")
-            Link(linha, texto, lambda u=url: webbrowser.open(u), AZUL).pack(side="right")
+            Link(linha, texto, lambda u=url: webbrowser.open(u)).pack(side="right")
         return c
 
     def _apoio(self, pai):
@@ -145,9 +140,10 @@ class JanelaSobre(tk.Toplevel):
         dados = tk.Frame(linha, bg=E.BRANCO)
         dados.pack(side="left", fill="x", expand=True)
         rotulo(dados, "Chave Pix (e-mail)", E.TEXTO_SUAVE, E.F_PEQUENA).pack(anchor="w")
-        rotulo(dados, C.PIX, AZUL, E.F_NEGRITO).pack(anchor="w")
+        rotulo(dados, C.PIX, E.TEXTO, E.F_NEGRITO).pack(anchor="w")
         rotulo(dados, C.DESENVOLVEDOR, E.TEXTO_SUAVE, E.F_PEQUENA).pack(anchor="w", pady=(2, self.px(10)))
         self.bt_pix = ttk.Button(dados, text="Copiar chave Pix", style="Accent.TButton", width=18, command=self.copiar_pix)
+        UI.botao(self.bt_pix, "copiar", E.BRANCO)
         self.bt_pix.pack(anchor="w")
         rotulo(f, C.APOIO_RODAPE, E.TEXTO_SUAVE, E.F_PEQUENA).pack(anchor="w", pady=(self.px(12), 0))
         return c
@@ -183,7 +179,7 @@ class JanelaSobre(tk.Toplevel):
             self.texto.pack_forget()
             return self._dimensionar()
         for i, (nome, texto) in enumerate(itens):
-            rotulo(self.texto, nome, E.TEXTO, (E.FONTE, 9, "bold")).grid(row=i, column=0, sticky="nw", padx=(0, self.px(16)), pady=3)
+            rotulo(self.texto, nome, E.TEXTO, E.F_NEGRITO_PEQUENA).grid(row=i, column=0, sticky="nw", padx=(0, self.px(16)), pady=3)
             quebrar(rotulo(self.texto, texto, E.TEXTO_SUAVE, E.F_PEQUENA)).grid(row=i, column=1, sticky="ew", pady=3)
         self.texto.pack(fill="x", pady=(self.px(10), 0))
         self._dimensionar()
@@ -192,5 +188,5 @@ class JanelaSobre(tk.Toplevel):
     def copiar_pix(self):
         self.clipboard_clear()
         self.clipboard_append(C.PIX)
-        self.bt_pix.configure(text="Chave copiada")
-        self.after(2500, lambda: self.bt_pix.winfo_exists() and self.bt_pix.configure(text="Copiar chave Pix"))
+        self.bt_pix.configure(text=" Chave copiada")
+        self.after(2500, lambda: self.bt_pix.winfo_exists() and self.bt_pix.configure(text=" Copiar chave Pix"))

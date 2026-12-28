@@ -1,8 +1,8 @@
-"""Tela Configurações: abas Geral, Emitente, Dashboard e Backup e migração. Layout do AtivaLICITEI."""
+"""Tela Configurações: abas Geral, Emitente, Dashboard e Backup e migração."""
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
-from tkinter import filedialog, simpledialog, ttk
+from tkinter import filedialog, ttk
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import backup
@@ -13,7 +13,7 @@ import database
 import emitente
 import estilo as E
 import paths
-from componentes import cabecalho, data_br, painel, quebrar
+from componentes import cabecalho, data_br, quebrar, secao
 from painel_ui import AreaRolavel
 from responsive_layout import MODOS
 from tarefa import Tarefa
@@ -52,7 +52,7 @@ class TelaConfig(ttk.Frame):
 
 class AbaGeral(ttk.Frame):
     def __init__(self, pai, app):
-        super().__init__(pai, padding=10)
+        super().__init__(pai, padding=(0, 10, 0, 0))
         self.v_pasta = tk.StringVar(value=database.obter_config("pasta_exportacao") or str(paths.subpasta("exports")))
         f = self._secao("Pasta de exportação", "Pasta sugerida ao exportar CSV e Excel.")
         ttk.Entry(f, textvariable=self.v_pasta, state="readonly", width=60).pack(side="left", fill="x", expand=True)
@@ -69,12 +69,11 @@ class AbaGeral(ttk.Frame):
         cb.bind("<<ComboboxSelected>>", lambda e: app.layout.escolher(v.get()))
 
     def _secao(self, titulo, texto):
-        c = painel(self)
-        c.pack(fill="x", pady=(0, 6))
-        tk.Label(c, text=titulo, font=E.F_TITULO, bg=E.BRANCO, fg=E.TEXTO).pack(anchor="w", padx=12, pady=(8, 0))
-        tk.Label(c, text=texto, font=E.F_PEQUENA, bg=E.BRANCO, fg=E.TEXTO_SUAVE).pack(anchor="w", padx=12)
-        f = tk.Frame(c, bg=E.BRANCO)
-        f.pack(fill="x", padx=12, pady=(6, 10))
+        c, corpo = secao(self, titulo)
+        c.pack(fill="x", pady=(0, 10))
+        tk.Label(corpo, text=texto, font=E.F_PEQUENA, bg=E.BRANCO, fg=E.TEXTO_SUAVE).pack(anchor="w")
+        f = tk.Frame(corpo, bg=E.BRANCO)
+        f.pack(fill="x", pady=(6, 0))
         return f
 
     def _pasta(self):
@@ -86,11 +85,11 @@ class AbaGeral(ttk.Frame):
 
 class AbaEmitente(ttk.Frame):
     def __init__(self, pai, app):
-        super().__init__(pai, padding=10)
+        super().__init__(pai, padding=(0, 10, 0, 0))
         self.app = app
         self.v = {c: tk.StringVar(self, value=v) for c, v in emitente.obter().items()}
-        f = ttk.LabelFrame(self, text="Identificação e contato", padding=10)
-        f.pack(fill="x")
+        c, f = secao(self, "Identificação e contato")
+        c.pack(fill="x")
         f.columnconfigure((1, 3), weight=1)
         self.bt_cnpj, self.lb_cnpj = self._consulta(f, "CNPJ", "cnpj", "Buscar CNPJ", emitente.consultar_cnpj)
         campo(f, 1, 0, "Razão social", self.v["razao_social"], span=3)
@@ -101,8 +100,8 @@ class AbaEmitente(ttk.Frame):
                 ("site", "Site", "cnae_fiscal", "CNAE principal")), 3):
             campo(f, linha, 0, rot_a, self.v[a])
             campo(f, linha, 2, rot_b, self.v[b])
-        f = ttk.LabelFrame(self, text="Endereço da sede", padding=10)
-        f.pack(fill="x", pady=(10, 0))
+        c, f = secao(self, "Endereço da sede")
+        c.pack(fill="x", pady=(10, 0))
         f.columnconfigure((1, 3), weight=1)
         self.bt_cep, self.lb_cep = self._consulta(f, "CEP", "cep", "Buscar CEP", emitente.consultar_cep)
         for linha, (a, rot_a, b, rot_b) in enumerate((
@@ -165,16 +164,16 @@ class AbaDashboard(ttk.Frame):
                ("int_dolar", "Dólar (minutos)", 5, 1440), ("linhas", "Buscas recentes (linhas)", 3, 50))
 
     def __init__(self, pai, app):
-        super().__init__(pai, padding=10)
+        super().__init__(pai, padding=(0, 10, 0, 0))
         self.app = app
         self.v = {k: tk.StringVar(self) for k in dashboard.PADROES}
-        f = ttk.LabelFrame(self, text="Exibição", padding=10)
-        f.pack(fill="x")
+        c, f = secao(self, "Exibição")
+        c.pack(fill="x")
         for k, texto in (("clima", "Clima"), ("hora", "Relógio"), ("dolar", "Dólar")):
             ttk.Checkbutton(f, text=texto, variable=self.v[k], onvalue="1", offvalue="0").pack(side="left", padx=(0, 24))
 
-        f = ttk.LabelFrame(self, text="Saudação, local e fuso horário", padding=10)
-        f.pack(fill="x", pady=(10, 0))
+        c, f = secao(self, "Saudação, local e fuso horário")
+        c.pack(fill="x", pady=(7, 0))
         campo(f, 0, 0, "Nome na saudação", self.v["nome"], 30)
         ttk.Label(f, text="Vazio usa o usuário do Windows.", style="Suave.TLabel").grid(row=0, column=2, sticky="w")
         ttk.Label(f, text="UF").grid(row=1, column=0, sticky="w")
@@ -190,8 +189,8 @@ class AbaDashboard(ttk.Frame):
         ttk.Combobox(f, textvariable=self.v["fuso"], values=(FUSO_PC, *FUSOS), state="readonly", width=28).grid(
             row=3, column=1, sticky="w", pady=3)
 
-        f = ttk.LabelFrame(self, text="Fontes de dados (clima: Open-Meteo, gratuito e sem chave)", padding=10)
-        f.pack(fill="x", pady=(10, 0))
+        c, f = secao(self, "Fontes de dados (clima: Open-Meteo, gratuito e sem chave)")
+        c.pack(fill="x", pady=(7, 0))
         ttk.Label(f, text="Dólar").grid(row=0, column=0, sticky="w")
         ttk.Combobox(f, textvariable=self.v["fonte_dolar"], values=list(self.FONTES.values()), state="readonly", width=58).grid(
             row=0, column=1, sticky="w", pady=3)
@@ -202,13 +201,13 @@ class AbaDashboard(ttk.Frame):
         self.lb_chave = ttk.Label(f, style="Suave.TLabel")
         self.lb_chave.grid(row=2, column=1, columnspan=2, sticky="w")
 
-        f = ttk.LabelFrame(self, text="Intervalos de atualização", padding=10)
-        f.pack(fill="x", pady=(10, 0))
+        c, f = secao(self, "Intervalos de atualização")
+        c.pack(fill="x", pady=(7, 0))
         for i, (k, texto, minimo, maximo) in enumerate(self.LIMITES):
             campo(f, i // 2, i % 2 * 2, f"{texto}, de {minimo} a {maximo}", self.v[k], 8)
 
         b = ttk.Frame(self)
-        b.pack(fill="x", pady=10)
+        b.pack(fill="x", pady=(8, 4))
         ttk.Button(b, text="Restaurar padrões", command=lambda: self._preencher(dashboard.PADROES)).pack(side="left")
         ttk.Button(b, text="Salvar", style="Accent.TButton", command=self.salvar).pack(side="right")
         ttk.Button(b, text="Cancelar", command=self._cancelar).pack(side="right", padx=6)
@@ -264,11 +263,11 @@ class AbaDashboard(ttk.Frame):
 
 
 class AbaBackup(ttk.Frame):
-    COLUNAS = (("arquivo", "Arquivo", 340, "w"), ("tipo", "Tipo", 190, "w"), ("data", "Data", 130, "center"),
+    COLUNAS = (("arquivo", "Arquivo", 340, "w"), ("tipo", "Tipo", 190, "w"), ("data", "Data", 145, "center"),
                ("tamanho", "Tamanho", 100, "e"), ("pasta", "Pasta", 380, "w"))
 
     def __init__(self, pai, app):
-        super().__init__(pai, padding=10)
+        super().__init__(pai, padding=(0, 10, 0, 0))
         self.app, self.ocupada, self.achados = app, False, []
 
         def texto(f, t):
@@ -276,8 +275,8 @@ class AbaBackup(ttk.Frame):
 
         texto(self, "Para usar o AtivaBuscaLEADs em outro computador: exporte aqui, instale o programa lá e importe o arquivo. "
                     "Também serve como cópia de segurança.")
-        f = ttk.LabelFrame(self, text="1. Exportar (neste computador)", padding=10)
-        f.pack(fill="x")
+        c, f = secao(self, "1. Exportar (neste computador)")
+        c.pack(fill="x")
         texto(f, "Gera um único arquivo com leads, buscas, emitente, WhatsApp e configurações.")
         linha = ttk.Frame(f)
         linha.pack(fill="x")
@@ -303,11 +302,11 @@ class AbaBackup(ttk.Frame):
         self.bt_exportar = ttk.Button(linha, text="Exportar backup agora", style="Accent.TButton", command=self.exportar)
         self.bt_exportar.pack(side="left")
 
-        f = ttk.LabelFrame(self, text="2. Importar (no computador novo)", padding=10)
-        f.pack(fill="both", expand=True, pady=(10, 0))
+        c, f = secao(self, "2. Importar (no computador novo)")
+        c.pack(fill="both", expand=True, pady=(10, 0))
         texto(f, "Escolha um backup e clique em Importar. Os dados atuais são substituídos pelos do arquivo. Antes, uma cópia do "
                  "banco atual fica guardada na pasta de backups. A lista mostra a pasta de backups, a pasta do programa, Área de Trabalho, Downloads, Documentos e pendrives.")
-        q, self.tv = E.tabela_com_rolagem(f, self.COLUNAS, 3, selectmode="browse")
+        q, self.tv = E.tabela_com_rolagem(f, self.COLUNAS, 3, moldura=False, selectmode="browse")
         q.pack(fill="both", expand=True)
         linha = ttk.Frame(f)
         linha.pack(anchor="w", pady=(8, 0))
@@ -401,7 +400,7 @@ class AbaBackup(ttk.Frame):
     def abrir(self, caminho, so_verificar=False):
         senha = ""
         if backup.protegido(caminho):
-            senha = simpledialog.askstring("Backup protegido", "Senha usada na exportação:", show="•", parent=self)
+            senha = E.pedir_texto("Backup protegido", "Senha usada na exportação", parent=self, oculto=True)
             if not senha:
                 return
         self._rodar(lambda: backup.abrir(caminho, senha), lambda p: self._aberto(p, so_verificar), "Conferindo o backup…")

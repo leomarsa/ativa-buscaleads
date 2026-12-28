@@ -2,22 +2,23 @@
 import re
 import tkinter as tk
 from datetime import datetime
-from tkinter import filedialog, simpledialog, ttk
+from tkinter import filedialog, ttk
 
 import campanhas_dados
 import disparos as C
 import estilo as E
 import imagens
 import permissoes as P
+import ui_icons as UI
 import whatsapp_dados as D
 from campanhas import JanelaAutorizacao, qtd
 from componentes import data_br
 from whatsapp_api import ErroEvolution, formatar_numero
 
-CORES = {C.ANDAMENTO: E.POSITIVO, C.PAUSADA: E.LARANJA, C.CANCELADA: E.TEXTO_SUAVE}
-CORES_DESTINO = {"enviada": E.POSITIVO, "falha": E.NEGATIVO, "incerta": E.LARANJA, "fora": E.TEXTO_SUAVE}
+CORES = {C.ANDAMENTO: E.POSITIVO, C.PAUSADA: E.AMBAR, C.CANCELADA: E.TEXTO_SUAVE}
+CORES_DESTINO = {"enviada": E.POSITIVO, "falha": E.NEGATIVO, "incerta": E.AMBAR, "fora": E.TEXTO_SUAVE}
 RESPOSTAS = {"": "", "respondeu": "Respondeu", "saiu": "Pediu para sair"}
-FUNDO_CONVERSA, BALAO = "#E9E2D8", "#FFFFFF"
+FUNDO_CONVERSA = "#E9E2D8"
 MARCAS = re.compile(r"(?<!\w)([*_~])(?=\S)(.+?)(?<=\S)\1(?!\w)")
 
 
@@ -31,7 +32,7 @@ class AbaCampanhas(ttk.Frame):
         self.app, self._id = app, None
         barra = ttk.Frame(self)
         barra.pack(fill="x", pady=(0, 6))
-        ttk.Button(barra, text="Nova campanha", style="Accent.TButton", command=self.nova).pack(side="left", padx=(0, 4))
+        UI.botao(ttk.Button(barra, text="Nova campanha", style="Accent.TButton", command=self.nova), "novo", E.BRANCO).pack(side="left", padx=(0, 4))
         self.bt_abrir = ttk.Button(barra, text="Abrir", command=self.abrir)
         self.bt_enviar = ttk.Button(barra, text="Pausar", command=self.pausar_ou_retomar)
         self.bt_duplicar = ttk.Button(barra, text="Duplicar", command=self.duplicar)
@@ -47,11 +48,16 @@ class AbaCampanhas(ttk.Frame):
             self.tv.tag_configure(k, foreground=cor)
         self.tv.bind("<<TreeviewSelect>>", self._escolheu)
         self.tv.bind("<Double-1>", lambda e: self.abrir() if self.tv.identify_region(e.x, e.y) == "cell" else None)
-        self.lb = ttk.Label(self, style="Suave.TLabel", wraplength=900)
-        self.lb.pack(anchor="w", pady=6)
+        f = ttk.Frame(self)
+        f.pack(fill="x", pady=(8, 7))
+        self.lb_nome = ttk.Label(f, style="Titulo.TLabel")
+        self.lb_nome.pack(side="left", padx=(0, 14))
+        self.lb = ttk.Label(f, style="Suave.TLabel")
+        self.lb.pack(side="left")
+        self.barra = ttk.Progressbar(self, style="Progresso.Horizontal.TProgressbar", maximum=1)
         q, self.tv_dest = E.tabela_com_rolagem(self, (
             ("empresa", "Empresa", 240, "w"), ("numero", "Número", 160, "center"), ("situacao", "Envio", 110, "center"),
-            ("em", "Data", 130, "center"), ("resposta", "Resposta", 120, "center"), ("detalhe", "Detalhe", 340, "w")),
+            ("em", "Data", 145, "center"), ("resposta", "Resposta", 120, "center"), ("detalhe", "Detalhe", 340, "w")),
             alturas=4, selectmode="browse")
         q.pack(fill="both", expand=True)
         for k, cor in CORES_DESTINO.items():
@@ -114,7 +120,14 @@ class AbaCampanhas(ttk.Frame):
                 texto += f" Última consulta de respostas falhou: {fila.erro_leitura}"
             elif fila.ultima_leitura:
                 texto += f" Respostas lidas às {fila.ultima_leitura:%H:%M}."
+            texto = f"{c['enviadas']} de {qtd(c['total'], 'enviada', 'enviadas')} · {texto}"
         self.lb.configure(text=texto)
+        self.lb_nome.configure(text=c["nome"] if c else "Nenhuma campanha")
+        if c and c["total"]:
+            self.barra.configure(maximum=c["total"], value=c["enviadas"])
+            self.barra.pack(fill="x", pady=(0, 8), after=self.lb.master)
+        else:
+            self.barra.pack_forget()
 
     # ------------------------------------------------------------ ações
     def _janela(self, c, passo=0):
@@ -182,7 +195,7 @@ class AbaRespostas(ttk.Frame):
         self.lb = ttk.Label(barra, style="Suave.TLabel")
         self.lb.pack(side="left", padx=8)
         q, self.tv = E.tabela_com_rolagem(self, (
-            ("em", "Data", 130, "center"), ("empresa", "Empresa", 220, "w"), ("numero", "Número", 160, "center"),
+            ("em", "Data", 145, "center"), ("empresa", "Empresa", 220, "w"), ("numero", "Número", 160, "center"),
             ("texto", "Resposta", 380, "w"), ("campanha", "Campanha", 180, "w"), ("situacao", "Situação", 135, "center")),
             selectmode="browse")
         q.pack(fill="both", expand=True)
@@ -204,7 +217,7 @@ class AbaRespostas(ttk.Frame):
         texto = f"Lidas às {f.ultima_leitura:%H:%M}." if f.ultima_leitura else ""
         if f.sem_numero:
             texto += " " + qtd(f.sem_numero, "conversa veio", "conversas vieram") + " sem o número: confira no WhatsApp se alguém pediu SAIR."
-        self.lb.configure(text=texto, foreground=E.LARANJA if f.sem_numero else E.TEXTO_SUAVE)
+        self.lb.configure(text=texto, foreground=E.AMBAR if f.sem_numero else E.TEXTO_SUAVE)
         self._estado()
 
     def _atual(self):
@@ -260,10 +273,10 @@ class Previa(tk.Frame):
     LARGURA = 270
 
     def __init__(self, pai):
-        super().__init__(pai, bg="#1F2C34", padx=6, pady=8)
-        topo = tk.Frame(self, bg="#1F2C34")
+        super().__init__(pai, bg=E.NOITE, padx=6, pady=8)
+        topo = tk.Frame(self, bg=E.NOITE)
         topo.pack(fill="x", pady=(0, 6))
-        self.lb_nome = tk.Label(topo, bg="#1F2C34", fg="white", font=E.F_NEGRITO, anchor="w")
+        self.lb_nome = tk.Label(topo, bg=E.NOITE, fg=E.BRANCO, font=E.F_NEGRITO, anchor="w")
         self.lb_nome.pack(fill="x", padx=6)
         fundo = tk.Frame(self, bg=FUNDO_CONVERSA, padx=8, pady=8)
         fundo.pack(fill="both", expand=True)
@@ -272,10 +285,10 @@ class Previa(tk.Frame):
         quadro = tk.Frame(fundo, bg=FUNDO_CONVERSA, width=largura)
         quadro.pack(fill="both", expand=True)
         quadro.pack_propagate(False)
-        self.tx = tk.Text(quadro, bg=BALAO, fg="#111B21", font=E.F_NORMAL, wrap="word", relief="flat", bd=0, padx=8, pady=8,
+        self.tx = tk.Text(quadro, bg=E.BRANCO, fg=E.TEXTO, font=E.F_NORMAL, wrap="word", relief="flat", bd=0, padx=8, pady=8,
                           highlightthickness=0, cursor="arrow", state="disabled")
         self.tx.pack(fill="both", expand=True)
-        for marca, fonte in (("*", (E.FONTE, 10, "bold")), ("_", (E.FONTE, 10, "italic")), ("~", (E.FONTE, 10, "overstrike"))):
+        for marca, fonte in (("*", E.F_NEGRITO), ("_", E.fonte(10, "italic")), ("~", E.fonte(10, "overstrike"))):
             self.tx.tag_configure(marca, font=fonte)
         self.tx.tag_configure("imagem", justify="center")
         self.tx.tag_configure("hora", font=E.F_PEQUENA, foreground=E.TEXTO_SUAVE, justify="right")
@@ -392,7 +405,7 @@ class JanelaCampanha(tk.Toplevel):
             ("Itálico", lambda: self._envolver("_")))]
         for b in self.bt_campos:
             b.pack(side="left", padx=(0, 4))
-        self.tx = tk.Text(t, width=54, height=9, wrap="word", font=E.F_NORMAL, relief="solid", bd=1, padx=8, pady=6, undo=True)
+        self.tx = E.area_texto(t, width=54, height=9, undo=True)
         self.tx.pack(anchor="w")
         self.tx.bind("<<Modified>>", self._digitou)
         self.lb_tamanho = ttk.Label(t, style="Suave.TLabel")
@@ -413,8 +426,7 @@ class JanelaCampanha(tk.Toplevel):
         self._definir_imagem(m["imagem"])
 
     def _salvar_modelo(self):
-        nome = simpledialog.askstring("Salvar como modelo", "Nome do modelo:", parent=self,
-                                      initialvalue=self.cb_modelo.get() or self.en_nome.get())
+        nome = E.pedir_texto("Salvar como modelo", "Nome do modelo", self.cb_modelo.get() or self.en_nome.get(), self)
         if nome is None:
             return
         nome = " ".join(nome.split())[:80]
@@ -533,7 +545,7 @@ class JanelaCampanha(tk.Toplevel):
         """Mostra o que vale para o conteúdo gravado."""
         c = self.c
         if not self.autorizados:
-            texto, cor = "Cadastre um número seu em WhatsApp Connect, na aba Números autorizados, e volte aqui.", E.LARANJA
+            texto, cor = "Cadastre um número seu em WhatsApp Connect, na aba Números autorizados, e volte aqui.", E.AMBAR
         elif c["id"] and C.teste_valido(c):
             texto, cor = "Teste enviado. Confira no celular se a mensagem chegou como na prévia.", E.POSITIVO
         else:

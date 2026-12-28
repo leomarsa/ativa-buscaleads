@@ -118,7 +118,10 @@ motor_busca.py         processo separado que executa o kit
 motor_servidor.py      motor do kit, lendo também a empresa única
 leads.py, database.py  SQLite: leads, histórico, migrações e backup
 exportacao.py          CSV e Excel
-estilo.py, ui_icons.py, responsive_layout.py   visual do AtivaLICITEI
+estilo.py, visual.py   cores da Ativa, fontes e desenho dos botões, campos, abas e cartões
+ui_icons.py, fontes.py ícones e carregamento das fontes de assets/fontes
+dialogos.py            avisos e perguntas do programa
+responsive_layout.py   ajuste à resolução
 dados_base/            municípios brasileiros
 app.spec, build_exe.bat, gerar_instalador.bat, installer.iss   executável (PyInstaller) e instalador (Inno Setup)
 kit/                   Google Maps Scraper Kit 2.3.2, sem alterações
@@ -141,3 +144,4 @@ Os testes usam um motor e um servidor de WhatsApp falsos. Não acessam o Google 
 - [Google Maps Scraper Kit](https://github.com/Mahanaicoach/google-maps-scraper-kit) 2.3.2, de Mahan, sob licença MIT (`kit/LICENSE`). As versões posteriores usam outra licença (AGPL-3.0 ou comercial): não atualize a pasta `kit` sem avaliar isso.
 - Municípios e população: IBGE. Coordenadas: [GeoNames](https://www.geonames.org/), CC BY 4.0.
 - Localização dos poucos municípios sem coordenadas na base: © colaboradores do OpenStreetMap.
+- Fontes: Barlow e Source Sans 3, sob a SIL Open Font License 1.1 (licenças em `assets/fontes`).
