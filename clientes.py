@@ -10,9 +10,10 @@ import estilo as E
 import exportacao
 import leads
 import paths
+import ui_icons as UI
 from busca import simplificar
 from campanhas import Janela, qtd
-from componentes import Card, cabecalho, data_br
+from componentes import CampoFiltro, Card, cabecalho, data_br, secao
 from funil_dados import mostrar_data
 from tarefa import Tarefa
 
@@ -41,8 +42,7 @@ class JanelaCliente(Janela):
         self.corpo.columnconfigure((0, 1), weight=1, uniform="lado")
         f = self._quadro(2, 1, "Observação")
         f.rowconfigure(0, weight=1)
-        self.tx = tk.Text(f, width=30, height=2, wrap="word", font=E.F_NORMAL, relief="flat", bd=0, padx=6, pady=4,
-                          highlightthickness=1, highlightbackground=E.BORDA)
+        self.tx = E.area_texto(f, width=30, height=2)
         self.tx.insert("1.0", dados.get("observacao") or "")
         self.tx.bind("<Tab>", lambda e: (e.widget.tk_focusNext().focus_set(), "break")[1])
         self.tx.grid(row=0, column=0, columnspan=4, sticky="nsew", pady=3)
@@ -57,8 +57,8 @@ class JanelaCliente(Janela):
 
     # ------------------------------------------------------------ montagem
     def _quadro(self, linha, coluna, titulo):
-        f = ttk.LabelFrame(self.corpo, text=titulo, padding=(10, 4, 10, 6))
-        f.grid(row=linha, column=coluna, sticky="nsew", padx=(0 if coluna == 0 else 12, 0), pady=(0, 8))
+        c, f = secao(self.corpo, titulo)
+        c.grid(row=linha, column=coluna, sticky="nsew", padx=(0 if coluna == 0 else 12, 0), pady=(0, 8))
         f.columnconfigure((1, 3), weight=1)
         return f
 
@@ -367,7 +367,7 @@ class TelaClientes(ttk.Frame):
         topo = ttk.Frame(self)
         topo.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         cabecalho(topo, "Clientes", "Cadastro de pessoas físicas e jurídicas.").pack(side="left")
-        ttk.Button(topo, text="Novo cliente", style="Accent.TButton", command=self.novo).pack(side="right")
+        UI.botao(ttk.Button(topo, text="Novo cliente", style="Accent.TButton", command=self.novo), "novo", E.BRANCO).pack(side="right")
         ttk.Button(topo, text="Importar da busca", command=self.importar).pack(side="right", padx=6)
 
         cards = ttk.Frame(self)
@@ -381,9 +381,8 @@ class TelaClientes(ttk.Frame):
 
         barra = ttk.Frame(self)
         barra.grid(row=2, column=0, sticky="ew", pady=(0, 5))
-        ttk.Label(barra, text="Filtrar:").pack(side="left", padx=(0, 6))
         self.v_texto, self.v_tipo, self.v_situacao = tk.StringVar(self), tk.StringVar(self, "Todos os tipos"), tk.StringVar(self, "Ativos")
-        ttk.Entry(barra, textvariable=self.v_texto, width=34).pack(side="left")
+        CampoFiltro(barra, self.v_texto, "Filtrar por nome, documento, telefone ou cidade", 42).pack(side="left")
         for var, valores, largura in ((self.v_tipo, self.TIPOS, 16), (self.v_situacao, self.SITUACOES, 16)):
             ttk.Combobox(barra, textvariable=var, values=list(valores), state="readonly", width=largura).pack(side="left", padx=(6, 0))
         for v in (self.v_texto, self.v_tipo, self.v_situacao):
