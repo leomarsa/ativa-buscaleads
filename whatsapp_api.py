@@ -194,6 +194,14 @@ class ClienteEvolution:
         self._req("DELETE", f"/instance/delete/{quote(validar_instancia(nome))}")
 
     # ------------------------------------------------------------ mensagens
+    def verificar_numeros(self, instancia: str, numeros: list) -> dict:
+        """{número: tem WhatsApp}, sem enviar mensagem. Número que o servidor não respondeu fica de fora."""
+        d = self._req("POST", f"/chat/whatsappNumbers/{quote(validar_instancia(instancia))}", {"numbers": numeros}, timeout=60)
+        if not isinstance(d, list):
+            raise ErroEvolution("O servidor não devolveu a verificação dos números.")
+        return {i["number"]: i["exists"] for i in d
+                if isinstance(i, dict) and i.get("number") in numeros and isinstance(i.get("exists"), bool)}
+
     def enviar_texto(self, instancia: str, numero: str, texto: str) -> str:
         d = self._req("POST", f"/message/sendText/{quote(validar_instancia(instancia))}",
                       {"number": numero, "text": texto, "linkPreview": False})

@@ -116,3 +116,58 @@ def test_nao_segue_redirecionamento(pronto):
     pronto.resposta_envio = (302, {})
     with pytest.raises(W.ErroEvolution, match="redirecionou"):
         D.cliente().enviar_texto("Teste", "5565999990001", "oi")
+
+
+def test_verificacao_de_numeros(pronto):
+    assert D.numero_verificavel("(65) 3322-1100") == "556533221100"
+    assert [D.numero_verificavel(t) for t in ("", "0800 123 4567", "123")] == ["", "", ""]
+    pronto.com_whatsapp = {"5565999990001"}
+    r = D.cliente().verificar_numeros("Teste", ["5565999990001", "556533221100"])
+    assert r == {"5565999990001": True, "556533221100": False}
+    D.salvar_verificados(r)
+    D.salvar_verificados({"556533221100": True})
+    assert D.verificados() == {"5565999990001": True, "556533221100": True}
+    assert not any("sendText" in caminho for _, caminho, _ in pronto.pedidos)
+    pronto.responder = lambda *a: (200, [{"number": "1", "exists": True}, {"number": "2"}, None])
+    assert D.cliente().verificar_numeros("Teste", ["2", "3"]) == {}      # resposta estranha não marca ninguém
+
+
+class Roda:
+    """after() mínimo, sem janela."""
+    def winfo_exists(self):
+        return True
+
+    def bind(self, *a, **k):
+        pass
+
+    def after(self, ms, f):
+        self.proximo = f
+
+
+def test_verificacao_em_lotes(pronto, monkeypatch):
+    import time
+
+    import verificacao as V
+    monkeypatch.setattr(V, "PAUSA_S", 0.01)
+    numeros = [f"55659999900{i:02d}" for i in range(45)]
+    pronto.com_whatsapp = set(numeros[::2])
+
+    def rodar(cancelar=False):
+        roda, fim = Roda(), []
+        v = V.Verificacao(roda, numeros, lambda *a: None, lambda *a: fim.append(a))
+        if cancelar:
+            v.cancelar()
+        limite = time.time() + 10
+        while not fim and time.time() < limite:
+            time.sleep(0.02)
+            roda.proximo()
+        return v, fim[0]
+
+    v, fim = rodar()
+    assert (v.feitos, v.com_whatsapp, fim) == (45, 23, (None, False)) and sum(D.verificados().values()) == 23
+    assert [len(c["numbers"]) for _, p, c in pronto.pedidos if "whatsappNumbers" in p] == [20, 20, 5]
+    v, fim = rodar(cancelar=True)
+    assert v.feitos < 45 and fim == (None, True)
+    pronto.instancias["Teste"] = "close"
+    v, fim = rodar()
+    assert v.feitos == 0 and "desconectado" in str(fim[0])

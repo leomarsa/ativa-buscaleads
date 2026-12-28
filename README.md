@@ -34,6 +34,8 @@ Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um nav
 
 Depois, selecione um lead e use **Enviar WhatsApp**. O envio é de um lead por vez e sempre pede confirmação. Se a resposta do servidor se perder, a mensagem fica como falha com o aviso de que pode ter sido entregue, e nada é reenviado sozinho. O programa só envia: as respostas aparecem no próprio WhatsApp.
 
+O botão **Verificar WhatsApp** consulta quais telefones têm WhatsApp e marca cada um com um ícone verde na lista. Nenhuma mensagem é enviada. A consulta vai em lotes de 20, com pausa, e o resultado fica guardado.
+
 Se a instância também for usada por outro sistema, reiniciar, desconectar ou excluir afeta os dois.
 
 ## Backup e migração
@@ -57,6 +59,7 @@ telas.py               busca, leads e histórico
 sobre.py, creditos.py  tela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
+verificacao.py         quais telefones têm WhatsApp, em lotes
 whatsapp.py            telas do WhatsApp; whatsapp_api.py e whatsapp_dados.py fazem a conexão e o histórico
 backup.py, cofre.py    pacote de migração e chaves protegidas pelo Windows
 painel_ui.py           ícones, cartões e rodapé

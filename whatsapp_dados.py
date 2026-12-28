@@ -105,6 +105,26 @@ def excluir_autorizado(aid: int):
         con.execute("DELETE FROM whatsapp_autorizados WHERE id = ?", (aid,))
 
 
+# ------------------------------------------------------------ números com WhatsApp
+def numero_verificavel(telefone: str) -> str:
+    """Número com DDI, ou "" quando não pode ter WhatsApp (vazio, incompleto, 0800)."""
+    try:
+        numero = W.normalizar_numero(telefone)
+    except ErroEvolution:
+        return ""
+    return "" if numero.startswith("550") else numero
+
+
+def verificados() -> dict:
+    return {r["numero"]: bool(r["existe"]) for r in database.conexao().execute("SELECT numero, existe FROM whatsapp_numeros")}
+
+
+def salvar_verificados(resultado: dict):
+    with database.conexao() as con:
+        con.executemany(f"INSERT OR REPLACE INTO whatsapp_numeros (numero, existe, verificado_em) VALUES (?, ?, {AGORA})",
+                        [(n, int(e)) for n, e in resultado.items()])
+
+
 # ------------------------------------------------------------ mensagens
 def _conferir(numero: str, lead_id):
     if not configurado() or not ativo():

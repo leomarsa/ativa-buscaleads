@@ -60,6 +60,19 @@ def imagem(parent, nome, cor, tamanho=16):
         else: d.ellipse(xy,outline=cor,width=4)
     return ImageTk.PhotoImage(img.resize((tamanho,tamanho), Image.Resampling.LANCZOS),master=parent)
 
+def whatsapp(parent, lado):
+    """Balão verde com telefone branco, para marcar número com WhatsApp."""
+    from PIL import Image, ImageDraw, ImageTk
+    k = lado*6/24
+    img = Image.new('RGBA',(lado*6,lado*6))
+    d = ImageDraw.Draw(img)
+    d.ellipse([k,k,23*k,23*k],fill='#22B455')
+    d.polygon([v*k for v in (1,23.5, 2.6,16, 9,21.8)],fill='#22B455')
+    fone = [(8.2,8.2),(8.6,11),(10.4,13.6),(13,15.4),(15.8,15.8)]
+    d.line([(x*k,y*k) for x,y in fone],fill='white',width=round(2.4*k),joint='curve')
+    for x,y in (fone[0],fone[-1]): d.ellipse([(x-2)*k,(y-2)*k,(x+2)*k,(y+2)*k],fill='white')
+    return ImageTk.PhotoImage(img.resize((lado,lado), Image.Resampling.LANCZOS),master=parent)
+
 def botao(botao, nome, cor, texto=None):
     botao._icone_ui = imagem(botao,nome,cor)
     botao.configure(image=botao._icone_ui,compound='left')

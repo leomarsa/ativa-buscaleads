@@ -113,6 +113,7 @@ class EvolutionFalsa:
     PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 
     def __init__(self):
+        self.com_whatsapp = set()
         self.instancias, self.pedidos, self.resposta_envio = {}, [], (201, {"key": {"id": "MSG1"}, "status": "PENDING"})
         dono = self
 
@@ -155,6 +156,8 @@ class EvolutionFalsa:
             return 200, {"pairingCode": "ABCD1234", "base64": "data:image/png;base64," + self.PNG}
         if partes[1] == "connectionState":
             return 200, {"instance": {"instanceName": nome, "state": self.instancias[nome]}}
+        if partes[1] == "whatsappNumbers":
+            return 200, [{"jid": n + "@s.whatsapp.net", "exists": n in self.com_whatsapp, "number": n} for n in corpo["numbers"]]
         if partes[1] == "sendText":
             return self.resposta_envio
         if partes[1] == "delete":

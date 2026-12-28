@@ -96,6 +96,13 @@ MIGRACOES = {
     );
     CREATE INDEX idx_whatsapp_mensagens_lead ON whatsapp_mensagens (lead_id);
     """,
+    3: """
+    CREATE TABLE whatsapp_numeros (
+        numero        TEXT PRIMARY KEY,
+        existe        INTEGER NOT NULL,
+        verificado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    """,
 }
 VERSAO = max(MIGRACOES)
 

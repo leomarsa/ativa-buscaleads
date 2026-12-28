@@ -21,7 +21,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.2.0"
+VERSAO = "1.3.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
@@ -200,7 +200,8 @@ class App(tk.Tk):
         self.tela("config").abrir(aba)
 
     def ocupado(self) -> bool:
-        return self.tela("buscar").tarefa is not None or self.tela("whatsapp").ocupado
+        return (self.tela("buscar").tarefa is not None or self.tela("whatsapp").ocupado
+                or any(self.tela(t).lista.verificacao for t in ("buscar", "fornecedores")))
 
     def recarregar(self):
         """Refaz todas as telas depois que o banco foi trocado."""

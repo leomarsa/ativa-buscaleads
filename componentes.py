@@ -3,6 +3,7 @@ import tkinter as tk
 import unicodedata
 import webbrowser
 from tkinter import filedialog, ttk
+from tkinter import font as tkfont
 from urllib.parse import quote
 
 import database
@@ -12,6 +13,8 @@ import leads
 import paths
 import ui_icons as UI
 import whatsapp_dados
+from verificacao import Verificacao
+from whatsapp_api import ErroEvolution
 
 
 def simplificar(texto) -> str:
@@ -53,14 +56,85 @@ class Card(tk.Frame):
         self._sub.configure(text=sub)
 
 
+class IconesWhatsApp:
+    """Ícone ao lado do telefone. O Treeview só aceita imagem na primeira coluna, então os ícones ficam sobre as linhas visíveis."""
+
+    def __init__(self, tv):
+        self.tv, self.ids, self._rotulos, self._agendado = tv, set(), [], None
+        self.fonte = tkfont.Font(tv, E.F_NORMAL)
+        self.lado = round(15 * max(1.0, tv.winfo_fpixels("1i") / 96))
+        self.imagem = UI.whatsapp(tv, self.lado)
+        for opcao in ("yscrollcommand", "xscrollcommand"):
+            tv.configure(**{opcao: self._ao_rolar(tv.cget(opcao))})
+        for evento in ("<Configure>", "<<TreeviewSelect>>", "<B1-Motion>", "<ButtonRelease-1>"):
+            tv.bind(evento, self.agendar, add="+")
+
+    def _ao_rolar(self, comando):
+        def rolou(*args):
+            self.tv.tk.call(comando, *args)
+            self.agendar()
+        return rolou
+
+    def definir(self, ids):
+        self.ids = set(ids)
+        self.agendar()
+
+    def agendar(self, _=None):
+        if self._agendado is None:
+            self._agendado = self.tv.after_idle(self._desenhar)
+
+    def _linhas_visiveis(self):
+        """(id, x, y, largura, altura) da célula do telefone nas linhas da tela."""
+        vistas = set()
+        for y in range(0, self.tv.winfo_height(), 8):       # nenhuma densidade tem linha com menos de 18 pixels
+            iid = self.tv.identify_row(y)
+            if iid and iid not in vistas:
+                vistas.add(iid)
+                caixa = self.tv.bbox(iid, "telefone")       # vazia sob o cabeçalho, onde o Tk aponta uma linha já rolada
+                if caixa:
+                    yield (iid, *caixa)
+
+    def _desenhar(self):
+        self._agendado = None
+        n, recuo = 0, self.fonte.measure("(65) 99999-9999") + 14
+        selecionados = set(self.tv.selection())
+        for iid, x, y, largura, altura in self._linhas_visiveis() if self.ids else ():
+            if iid not in self.ids or x + recuo < 0 or recuo + self.lado > largura:
+                continue
+            if n == len(self._rotulos):
+                self._rotulos.append(self._novo())
+            fundo = E.VERDE_PETROLEO if iid in selecionados else (
+                E.LINHA_ALTERNADA if "impar" in self.tv.item(iid, "tags") else E.BRANCO)
+            self._rotulos[n].configure(bg=fundo)
+            self._rotulos[n].place(x=x + recuo, y=y + (altura - self.lado) // 2, width=self.lado, height=self.lado)
+            n += 1
+        for lb in self._rotulos[n:]:
+            lb.place_forget()
+
+    def _novo(self):
+        """O ícone repassa o mouse para a tabela, como se fizesse parte da linha."""
+        lb = tk.Label(self.tv, image=self.imagem, bd=0, padx=0, pady=0)
+        for evento in ("<Button-1>", "<ButtonRelease-1>", "<Double-1>", "<Button-3>", "<MouseWheel>"):
+            lb.bind(evento, lambda e, nome=evento: self._repassar(e, nome))
+        return lb
+
+    def _repassar(self, e, nome):
+        extra = {"delta": e.delta} if nome == "<MouseWheel>" else {}
+        nome = "<Button-1>" if nome == "<Double-1>" else nome       # o Tk reconhece o clique duplo pela sequência
+        self.tv.event_generate(nome, x=e.x + e.widget.winfo_x(), y=e.y + e.widget.winfo_y(), rootx=e.x_root, rooty=e.y_root,
+                               state=e.state, **extra)
+        return "break"
+
+
 class ListaLeads(ttk.Frame):
     """Cards, filtro, tabela e ações. Usada na busca, na carteira de leads e nos resultados do histórico."""
 
-    COLUNAS = (("nome", "Nome", 250, "w"), ("telefone", "Telefone", 135, "w"), ("email", "E-mail", 210, "w"),
+    COLUNAS = (("nome", "Nome", 250, "w"), ("telefone", "Telefone", 160, "w"), ("email", "E-mail", 210, "w"),
                ("site", "Site", 200, "w"), ("categoria", "Categoria", 150, "w"), ("endereco", "Endereço", 330, "w"),
                ("cidade", "Cidade", 120, "w"), ("nota", "Nota", 75, "center"), ("avaliacoes", "Avaliações", 110, "center"),
                ("instagram", "Instagram", 190, "w"), ("facebook", "Facebook", 190, "w"))
-    FILTROS = {"Todos": lambda r: True, "Com telefone": lambda r: r["telefone"], "Com e-mail": lambda r: r["email"],
+    FILTROS = {"Todos": lambda r: True, "Com telefone": lambda r: r["telefone"], "Com WhatsApp": lambda r: r["_whatsapp"],
+               "Com e-mail": lambda r: r["email"],
                "Com site": lambda r: r["site"], "Sem site": lambda r: not r["site"],
                "Com rede social": lambda r: any(r[c] for c in leads.REDES)}
 
@@ -69,6 +143,7 @@ class ListaLeads(ttk.Frame):
         self.app, self.rotulo, self.vazio = app, rotulo, vazio
         self.registros, self.visiveis = [], []
         self._ordem, self._desc = "nome", False
+        self.verificacao = None
         self.columnconfigure(0, weight=1)
         self.rowconfigure(2, weight=1)
 
@@ -91,6 +166,8 @@ class ListaLeads(ttk.Frame):
         cb.pack(side="left", padx=6)
         self.lb_total = ttk.Label(barra, text="", style="Suave.TLabel")
         self.lb_total.pack(side="left", padx=6)
+        self.bt_verificar = ttk.Button(barra, text="Verificar WhatsApp", command=self.verificar_whatsapp)
+        self.bt_verificar.pack(side="right")
         self._timer = None
         self.v_texto.trace_add("write", self._digitou)
         cb.bind("<<ComboboxSelected>>", lambda e: self.atualizar())
@@ -104,6 +181,7 @@ class ListaLeads(ttk.Frame):
         self.tv.bind("<<TreeviewSelect>>", lambda e: self._estado_acoes())
         self.tv.bind("<Control-a>", self._selecionar_tudo)
         self.tv.bind("<Control-c>", lambda e: self.copiar("telefone"))
+        self.icones = IconesWhatsApp(self.tv)
         self.lb_vazio = tk.Label(self.tv, text=vazio, bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_NORMAL)
 
         acoes = ttk.Frame(self)
@@ -126,10 +204,18 @@ class ListaLeads(ttk.Frame):
         self.registros = registros
         if rotulo:
             self.rotulo = rotulo
+        self._marcar_whatsapp()
         for r in registros:
             r["_busca"] = simplificar(" ".join(str(r[c] or "") for c in ("nome", "telefone", "email", "site", "categoria",
                                                                        "endereco", "cidade")))
         self.atualizar()
+
+    def _marcar_whatsapp(self):
+        """_whatsapp: True, False ou None (ainda não verificado)."""
+        conhecidos = whatsapp_dados.verificados()
+        for r in self.registros:
+            r["_numero"] = whatsapp_dados.numero_verificavel(r["telefone"])
+            r["_whatsapp"] = conhecidos.get(r["_numero"])
 
     def _digitou(self, *_):
         if self._timer:
@@ -151,6 +237,7 @@ class ListaLeads(ttk.Frame):
             valores = [r[c] if r[c] is not None else "" for c, *_ in self.COLUNAS]
             valores[7] = f"{r['nota']:.1f}".replace(".", ",") if r["nota"] is not None else ""
             self.tv.insert("", "end", iid=str(r["id"]), values=valores, tags=("impar" if n % 2 else "par",))
+        self.icones.definir(str(r["id"]) for r in self.visiveis if r["_whatsapp"])
         for c, titulo, *_ in self.COLUNAS:
             self.tv.heading(c, text=titulo + ((" ▼" if self._desc else " ▲") if c == self._ordem else ""))
         total = len(self.visiveis)
@@ -177,10 +264,12 @@ class ListaLeads(ttk.Frame):
     def _estado_acoes(self):
         sel = self.selecionados()
         n = len(sel)
-        self.lb_total.configure(text=f"{n} selecionados. A exportação leva somente eles." if n > 1 else "")
+        if self.verificacao is None:
+            self.lb_total.configure(text=f"{n} selecionados. A exportação leva somente eles." if n > 1 else "")
         for botao, ativo in ((self.bt_site, n == 1 and sel[0]["site"]), (self.bt_maps, n == 1),
                              (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n),
                              (self.bt_zap, n == 1 and sel[0]["telefone"]),
+                             (self.bt_verificar, self.verificacao or any(r["_numero"] for r in self.visiveis)),
                              (self.bt_csv, self.visiveis), (self.bt_xlsx, self.visiveis)):
             botao.state(["!disabled" if ativo else "disabled"])
 
@@ -248,15 +337,64 @@ class ListaLeads(ttk.Frame):
 
     def enviar_whatsapp(self):
         sel = self.selecionados()
-        if len(sel) != 1:
-            return
-        if not whatsapp_dados.configurado() or not whatsapp_dados.ativo():
-            if E.messagebox.askyesno("Enviar WhatsApp", "O WhatsApp ainda não está configurado e ativo.\n\nAbrir a tela WhatsApp "
-                                     "Connect agora?", parent=self):
-                self.app.mostrar("whatsapp")
+        if len(sel) != 1 or not self._whatsapp_pronto("Enviar WhatsApp"):
             return
         from whatsapp import JanelaMensagem      # whatsapp usa este módulo
         JanelaMensagem(self, self.app, sel[0])
+
+    def _whatsapp_pronto(self, titulo) -> bool:
+        if whatsapp_dados.configurado() and whatsapp_dados.ativo():
+            return True
+        if E.messagebox.askyesno(titulo, "O WhatsApp ainda não está configurado e ativo.\n\nAbrir a tela WhatsApp Connect agora?",
+                                 parent=self):
+            self.app.mostrar("whatsapp")
+        return False
+
+    def verificar_whatsapp(self):
+        """Com vários selecionados, verifica só eles. Os já verificados só são repetidos a pedido."""
+        titulo = "Verificar WhatsApp"
+        if self.verificacao:
+            self.verificacao.cancelar()
+            self.bt_verificar.state(["disabled"])
+            return
+        if not self._whatsapp_pronto(titulo):
+            return
+        sel = self.selecionados()
+        alvo = [r for r in (sel if len(sel) > 1 else self.visiveis) if r["_numero"]]
+        numeros = list(dict.fromkeys(r["_numero"] for r in alvo if r["_whatsapp"] is None))
+        repetir = not numeros
+        if repetir:
+            numeros = list(dict.fromkeys(r["_numero"] for r in alvo))
+        if not numeros:
+            return E.info(self, "Os leads selecionados não têm telefone para verificar.", titulo)
+        pergunta = (f"Todos já foram verificados. Verificar de novo {len(numeros)} telefone(s)?" if repetir else
+                    f"Verificar quais de {len(numeros)} telefone(s) têm WhatsApp?")
+        if not E.confirmar(self, titulo, f"{pergunta}\n\nNenhuma mensagem é enviada. A consulta usa o número conectado e vai aos "
+                                         "poucos."):
+            return
+        try:
+            self.verificacao = Verificacao(self, numeros, self._verificacao_andou, self._verificacao_fim)
+        except ErroEvolution as exc:
+            return E.erro(self, str(exc), titulo)
+        self.bt_verificar.configure(text="Parar verificação")
+        self.lb_total.configure(text=f"Verificando WhatsApp: 0 de {len(numeros)}")
+
+    def _verificacao_andou(self, feitos, total):
+        self._marcar_whatsapp()
+        self.icones.definir(str(r["id"]) for r in self.visiveis if r["_whatsapp"])
+        self.lb_total.configure(text=f"Verificando WhatsApp: {feitos} de {total}")
+
+    def _verificacao_fim(self, erro, cancelada):
+        v, self.verificacao = self.verificacao, None
+        self.bt_verificar.configure(text="Verificar WhatsApp")
+        selecao = self.tv.selection()
+        self.atualizar()
+        self.tv.selection_set([i for i in selecao if self.tv.exists(i)])
+        if erro is not None:
+            if not isinstance(erro, ErroEvolution):
+                self.app.registrar_erro(erro)
+            return E.erro(self, f"{erro}\n\nTelefones verificados: {v.feitos} de {v.total}.", "Verificar WhatsApp")
+        self.app.avisar(f"{v.com_whatsapp} de {v.feitos} telefones têm WhatsApp" + (" (verificação parada)" if cancelada else ""))
 
     def excluir(self):
         sel = self.selecionados()
