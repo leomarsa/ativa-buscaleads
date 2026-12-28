@@ -82,12 +82,18 @@ class Desenhista:
     def menu(self):
         """Itens do menu lateral: o estado selected marca a tela aberta."""
         vazio, st = self.foto(self.desenho(self.px(32), self.px(20), lambda d, k: None)), self.st
-        self.elemento("Nav.fundo", vazio, ("selected", self.caixa(E.ITEM_ATIVO, E.ITEM_ATIVO)), ("active", self.caixa(*[E.MARFIM_ESCURO] * 2)),
+        larg, alt = self.px(32), self.px(18)
+
+        def aberta(d, k):
+            """Fundo do item com uma marca vertical à esquerda."""
+            d.rounded_rectangle((0, 0, larg * 4 - 1, alt * 4 - 1), RAIO * k, fill=E.ITEM_ATIVO)
+            d.rounded_rectangle((0, 4 * k, 3 * k, alt * 4 - 1 - 4 * k), 1.5 * k, fill=E.TERRACOTA)
+        self.elemento("Nav.fundo", vazio, ("selected", self.foto(self.desenho(larg, alt, aberta))), ("active", self.caixa(*[E.MARFIM_ESCURO] * 2)),
                       ("focus", self.caixa(E.FUNDO, E.TERRACOTA)), border=self.px(RAIO + 1), padding=0, sticky="nswe")
         st.layout("Nav.TButton", [("Nav.fundo", {"sticky": "nswe", "children": [("Button.padding", {"sticky": "nswe", "children": [
             ("Button.label", {"sticky": "nswe"})]})]})])
-        st.configure("Nav.TButton", foreground=E.TEXTO_SUAVE, anchor="w", padding=(10, 5), font=E.F_NORMAL)
-        st.map("Nav.TButton", foreground=[("selected", E.TEXTO), ("active", E.TEXTO)], font=[("selected", E.F_NEGRITO)])
+        st.configure("Nav.TButton", foreground=E.TEXTO_SUAVE)          # fonte e folga: main.App._atualizar_lateral
+        st.map("Nav.TButton", foreground=[("selected", E.TEXTO), ("active", E.TEXTO)])
 
     def seta(self, cor, para_cima=False, largura=20, altura=12):
         def pintar(d, k):

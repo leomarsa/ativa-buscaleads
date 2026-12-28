@@ -27,7 +27,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.11.0"
+VERSAO = "1.12.0"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
         ("clientes", "Clientes", clientes.TelaClientes),
@@ -35,6 +35,9 @@ MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar 
         ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
         ("info", "Sobre", None))              # abre em uma janela, sem trocar de tela
+# Ordem do menu, seguindo o trabalho. O último grupo fica no pé do menu.
+GRUPOS = (("", ("dashboard",)), ("Captar", ("buscar", "fornecedores", "historico")), ("Vender", ("funil", "clientes")),
+          ("Divulgar", ("campanhas", "marketing")), ("Sistema", ("whatsapp", "config", "info", "sair")))
 
 
 class App(tk.Tk):
@@ -102,7 +105,7 @@ class App(tk.Tk):
         lat.pack_propagate(False)
         tk.Frame(lat, bg=E.BORDA, width=1).place(relx=1, rely=0, relheight=1, anchor="ne")
         topo = tk.Frame(lat, bg=E.FUNDO)
-        topo.pack(fill="x", padx=(12, 9), pady=(12, 12))
+        topo.pack(fill="x", padx=(12, 9), pady=(12, 10))
         self._img_marca = UI.marca(self, round(28 * UI.escala(self)))
         self._marca = tk.Label(topo, image=self._img_marca, bg=E.FUNDO, bd=0)
         self._nome = tk.Frame(topo, bg=E.FUNDO)
@@ -113,16 +116,25 @@ class App(tk.Tk):
         self._toggle.configure(cursor="hand2")
         self._toggle.bind("<Button-1>", lambda e: self._alternar_lateral())
         tooltip(self._toggle, "Recolher ou expandir menu")
-        self.nav = {chave: self._botao_nav(lat, chave, rotulo, lambda c=chave: self.mostrar(c)) for chave, rotulo, _ in MENU}
-        tk.Frame(lat, bg=E.BORDA, height=1).pack(fill="x", padx=16, pady=8)
-        self.bt_sair = self._botao_nav(lat, "sair", "Sair", self.sair)
+        rotulos = {chave: rotulo for chave, rotulo, _ in MENU} | {"sair": "Sair"}
+        self.nav, self._titulos = {}, []
+        for titulo, chaves in GRUPOS:
+            grupo = tk.Frame(lat, bg=E.FUNDO)
+            grupo.pack(side="bottom" if titulo == GRUPOS[-1][0] else "top", fill="x", padx=8, pady=(0, 8 if titulo == GRUPOS[-1][0] else 0))
+            if titulo:
+                linha = tk.Frame(grupo, bg=E.BORDA, height=1)
+                self._titulos.append((tk.Label(grupo, text=titulo, fg=E.TEXTO_SUAVE, bg=E.FUNDO, bd=0, anchor="w"), linha))
+            for chave in chaves:
+                self.nav[chave] = self._botao_nav(grupo, chave, rotulos[chave], self.sair if chave == "sair" else lambda c=chave: self.mostrar(c))
+        self._com_titulos = None
+        lat.bind("<Configure>", lambda e: self._ajustar_titulos())
 
     def _botao_nav(self, pai, chave, rotulo, acao):
         lado = round(18 * UI.escala(self))
         b = ttk.Button(pai, style="Nav.TButton", compound="left", command=acao, cursor="hand2",
                        image=(UI.imagem(self, chave, E.TEXTO_SUAVE, lado), "selected", UI.imagem(self, chave, E.TERRACOTA, lado)))
         b.rotulo = rotulo
-        b.pack(fill="x", padx=8, pady=1)
+        b.pack(fill="x", pady=1)
         tooltip(b, rotulo, lambda: self._lateral_recolhida)
         return b
 
@@ -152,8 +164,37 @@ class App(tk.Tk):
             self._marca.pack(side="left", padx=(0, 7))
             self._nome.pack(side="left")
             self._toggle.pack(side="right")
-        for b in (*self.nav.values(), self.bt_sair):
+        fonte, folga = {"Compacto": (10, 4), "Normal": (10, 6)}.get(self.layout.atual, (11, 8))
+        st = ttk.Style(self)
+        st.configure("Nav.TButton", font=E.fonte(fonte), padding=(10, folga), anchor="center" if recolhida else "w")
+        st.map("Nav.TButton", font=[("selected", E.fonte(fonte, "bold"))])
+        for b in self.nav.values():
             b.configure(text="" if recolhida else "   " + b.rotulo)
+        for titulo, _ in self._titulos:
+            titulo.configure(font=E.fonte_titulo(fonte))
+        self._com_titulos = None
+        self.after_idle(self._ajustar_titulos)
+
+    def _ajustar_titulos(self):
+        """Nomes dos grupos no menu aberto; linhas no menu recolhido ou quando a janela é baixa demais para os nomes."""
+        altura = self._lateral.winfo_height()
+        if altura <= 1 or self.layout is None:
+            return
+        escala = UI.escala(self)
+        topo, base = round((8 if self.layout.atual == "Compacto" else 14) * escala), round(3 * escala)
+        botoes = sum(b.winfo_reqheight() + 2 for b in self.nav.values())
+        nomes = sum(t.winfo_reqheight() + topo + base for t, _ in self._titulos)
+        marca = self._marca.master.winfo_reqheight() + 30       # com as margens do topo e do pé
+        com_titulos = not self._lateral_recolhida and marca + botoes + nomes <= altura
+        vao = 6 if marca + botoes + len(self._titulos) * 13 * escala <= altura else 1
+        if (com_titulos, vao) == self._com_titulos:
+            return
+        self._com_titulos = com_titulos, vao
+        for titulo, linha in self._titulos:
+            primeiro = next(b for b in titulo.master.winfo_children() if isinstance(b, ttk.Button))
+            sai, entra = (linha, titulo) if com_titulos else (titulo, linha)
+            sai.pack_forget()
+            entra.pack(fill="x", padx=round(10 * escala), pady=(topo, base) if com_titulos else round(vao * escala), before=primeiro)
 
     def _montar_rodape(self):
         r = tk.Frame(self, bg=E.FUNDO)

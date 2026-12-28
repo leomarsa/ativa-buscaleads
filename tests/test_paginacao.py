@@ -69,3 +69,18 @@ def test_sobre_abre_por_cima_sem_trocar_de_tela(app):
     app.mostrar("info")
     assert app._sobre is janela
     janela.fechar()
+
+
+def test_menu_em_grupos(app):
+    import main
+    no_menu = [chave for _, chaves in main.GRUPOS for chave in chaves]
+    assert sorted(no_menu) == sorted([chave for chave, _, _ in main.MENU] + ["sair"])       # nenhuma tela fica fora do menu
+    app._lateral_recolhida = False
+    app._atualizar_lateral()
+    app.update()
+    assert app.nav["funil"].cget("text").strip() == "Funil"
+    app._alternar_lateral()
+    app.update()
+    assert app.nav["funil"].cget("text") == "" and not any(t.winfo_ismapped() for t, _ in app._titulos)
+    app.nav["funil"].invoke()
+    assert app.nav["funil"].instate(["selected"]) and not app.nav["fornecedores"].instate(["selected"])
