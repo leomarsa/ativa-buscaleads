@@ -348,6 +348,45 @@ MIGRACOES = {
         ) AS p ORDER BY p.n;
     DELETE FROM configuracoes WHERE chave = 'funil_servicos';
     """,
+    10: """
+    CREATE TABLE agente_tarefas (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome       TEXT NOT NULL,
+        parametros TEXT NOT NULL,
+        montar_lista INTEGER NOT NULL DEFAULT 1,
+        lista_id   INTEGER REFERENCES listas(id) ON DELETE SET NULL,
+        repetir    TEXT NOT NULL CHECK (repetir IN ('uma', 'diaria', 'semanal')),
+        dias       TEXT NOT NULL DEFAULT '',
+        data       TEXT NOT NULL DEFAULT '',
+        hora       TEXT NOT NULL,
+        ativa      INTEGER NOT NULL DEFAULT 1,
+        proxima    TEXT NOT NULL DEFAULT '',
+        tentativas INTEGER NOT NULL DEFAULT 0,
+        criada_em  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE TABLE agente_execucoes (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        tarefa_id    INTEGER REFERENCES agente_tarefas(id) ON DELETE SET NULL,
+        nome         TEXT NOT NULL,
+        manual       INTEGER NOT NULL DEFAULT 0,
+        iniciada_em  TEXT NOT NULL,
+        terminada_em TEXT NOT NULL DEFAULT '',
+        situacao     TEXT NOT NULL,
+        mensagem     TEXT NOT NULL DEFAULT '',
+        busca_id     INTEGER REFERENCES buscas(id) ON DELETE SET NULL,
+        lista_id     INTEGER REFERENCES listas(id) ON DELETE SET NULL,
+        encontrados  INTEGER NOT NULL DEFAULT 0,
+        novos        INTEGER NOT NULL DEFAULT 0,
+        na_lista     INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX idx_agente_execucoes_tarefa ON agente_execucoes (tarefa_id);
+    CREATE TABLE agente_vistos (
+        tarefa_id INTEGER NOT NULL REFERENCES agente_tarefas(id) ON DELETE CASCADE,
+        lista_id  INTEGER NOT NULL REFERENCES listas(id) ON DELETE CASCADE,
+        lead_id   INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+        PRIMARY KEY (tarefa_id, lista_id, lead_id)
+    );
+    """,
 }
 VERSAO = max(MIGRACOES)
 

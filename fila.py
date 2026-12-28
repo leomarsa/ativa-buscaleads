@@ -83,11 +83,13 @@ class Fila:
         if c:
             C.pausar(c["id"], motivo)
             self.app.avisar(f'Campanha "{c["nome"]}" pausada: {motivo}')
+            self.app.mascote.dizer(f'A campanha "{c["nome"]}" foi pausada. {motivo}.', "campanhas", alegre=False)
         self._mudou()
 
     def _concluir(self, c):
         C.concluir(c["id"])
         self.app.avisar(f'Campanha "{c["nome"]}" concluída')
+        self.app.mascote.dizer(f'A campanha "{c["nome"]}" terminou.', "campanhas")
         self._mudou()
 
     def _tarefa(self, trabalho, ao_concluir, ao_falhar):

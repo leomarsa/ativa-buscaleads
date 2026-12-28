@@ -17,6 +17,15 @@ def duracao(segundos: int) -> str:
     return f"{segundos // 60} min {segundos % 60:02d} s" if segundos >= 60 else f"{segundos} s"
 
 
+def dados_da_busca(b: dict) -> dict:
+    """Os parâmetros de uma busca do histórico, como em busca.Parametros."""
+    try:
+        opcoes = json.loads(b["opcoes"])
+    except ValueError:
+        opcoes = {}
+    return {**opcoes, **{k: b[k] for k in ("tipo", "uf", "cidade", "bairro")}}
+
+
 class CaixaSugestoes(ttk.Combobox):
     """Combobox que filtra a lista enquanto se digita, sem diferenciar acentos."""
 
@@ -170,6 +179,18 @@ class TelaBusca(ttk.Frame):
             redes=self.v_redes.get(), so_telefone=self.v_fone.get(), so_sem_site=self.v_sem_site.get(),
             modo=self.v_modo.get())
 
+    def abrir_resultado(self, b: dict) -> bool:
+        """Mostra os leads de uma busca do histórico. False se há uma busca em andamento."""
+        if self.buscando:
+            E.info(self, "Há uma busca em andamento. Aguarde o fim ou cancele antes.")
+            return False
+        self.preencher(dados_da_busca(b))
+        self.lista.vazio = "Esta busca não tem leads salvos."
+        self.lista.definir(leads.listar(b["id"]), f"{b['tipo']} {b['cidade']} {b['uf']}")
+        self.lb_status.configure(text=f"Resultados salvos da busca de {data_br(b['criada_em'])}.")
+        self.app.mostrar("buscar")
+        return True
+
     # ------------------------------------------------------------ busca
     @property
     def buscando(self) -> bool:
@@ -178,6 +199,9 @@ class TelaBusca(ttk.Frame):
     def buscar(self):
         if self.buscando:
             return
+        if self.app.agente.executando:
+            return E.erro(self, f"O Copiloto está executando a tarefa \"{self.app.agente.executando['nome']}\". Espere ela terminar ou "
+                                "cancele em Copiloto IA.", "Buscar leads")
         p = self._parametros()
         try:
             busca.validar(p)
@@ -241,6 +265,7 @@ class TelaBusca(ttk.Frame):
             r.mensagem, f"{n} {'lead encontrado' if n == 1 else 'leads encontrados'} em {duracao(segundos)}, "
                         f"{novos} {'novo' if novos == 1 else 'novos'}."))))
         self.app.dados_alterados()
+        self.app.mascote.dizer(f"Busca terminada: {n} {'empresa' if n == 1 else 'empresas'}, {novos} {'nova' if novos == 1 else 'novas'}.", "buscar", n > 0)
         if r.situacao == "Incompleta":
             E.messagebox.showwarning("Busca incompleta", f"{r.mensagem}\n\nOs {res['encontrados']} leads encontrados foram "
                                      "salvos.", parent=self)
@@ -317,30 +342,10 @@ class TelaHistorico(ttk.Frame):
         if atual and not atual["encontrados"]:
             self.botoes[2].state(["disabled"])
 
-    def _dados(self, b):
-        try:
-            opcoes = json.loads(b["opcoes"])
-        except ValueError:
-            opcoes = {}
-        return {**opcoes, **{k: b[k] for k in ("tipo", "uf", "cidade", "bairro")}}
-
-    def _na_tela_de_busca(self):
-        tela = self.app.tela("buscar")
-        if tela.buscando:
-            E.info(self, "Há uma busca em andamento. Aguarde o fim ou cancele antes.")
-            return None
-        return tela
-
     def ver(self):
         b = self._atual()
-        tela = b and self._na_tela_de_busca()
-        if not tela:
-            return
-        tela.preencher(self._dados(b))
-        tela.lista.vazio = "Esta busca não tem leads salvos."
-        tela.lista.definir(leads.listar(b["id"]), f"{b['tipo']} {b['cidade']} {b['uf']}")
-        tela.lb_status.configure(text=f"Resultados salvos da busca de {data_br(b['criada_em'])}.")
-        self.app.mostrar("buscar")
+        if b:
+            self.app.tela("buscar").abrir_resultado(b)
 
     def importar(self):
         b = self._atual()
@@ -349,10 +354,11 @@ class TelaHistorico(ttk.Frame):
             JanelaEscolherLista(self, self.app, leads.listar(b["id"]), f"{b['tipo']} {b['cidade']} {b['uf']}")
 
     def repetir(self):
-        b = self._atual()
-        tela = b and self._na_tela_de_busca()
-        if tela:
-            tela.preencher(self._dados(b))
+        b, tela = self._atual(), self.app.tela("buscar")
+        if b and tela.buscando:
+            E.info(self, "Há uma busca em andamento. Aguarde o fim ou cancele antes.")
+        elif b:
+            tela.preencher(dados_da_busca(b))
             self.app.mostrar("buscar")
             tela.buscar()
 

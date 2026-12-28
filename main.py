@@ -6,6 +6,8 @@ import traceback
 from datetime import datetime
 from tkinter import messagebox, ttk
 
+import agente
+import agente_tela
 import busca
 import campanhas
 import catalogo
@@ -20,6 +22,7 @@ import funil
 import funil_dados
 import leads
 import marketing
+import mascote
 import paths
 import sobre
 import telas
@@ -28,8 +31,9 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.14.1"
-MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
+VERSAO = "1.15.0"
+MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("agente", "Copiloto IA", agente_tela.TelaAgente),
+        ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
         ("clientes", "Clientes", clientes.TelaClientes),
         ("produtos", "Produtos", catalogo.TelaProdutos), ("servicos", "Serviços", catalogo.TelaServicos),
@@ -38,19 +42,19 @@ MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar 
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
         ("info", "Sobre", None))              # abre em uma janela, sem trocar de tela
 # Ordem do menu, seguindo o trabalho. O último grupo fica no pé do menu.
-GRUPOS = (("", ("dashboard",)), ("Captar", ("buscar", "fornecedores", "historico")), ("Vender", ("funil", "clientes", "produtos", "servicos")),
+GRUPOS = (("", ("dashboard", "agente")), ("Captar", ("buscar", "fornecedores", "historico")), ("Vender", ("funil", "clientes", "produtos", "servicos")),
           ("Divulgar", ("campanhas", "marketing")), ("Sistema", ("whatsapp", "config", "info", "sair")))
 
 
 class App(tk.Tk):
     versao = VERSAO
 
-    def __init__(self):
+    def __init__(self, minimizado=False):
         super().__init__(className="AtivaBuscaLEADs")
         self.withdraw()
         self.title("AtivaBuscaLEADs")
         self._encerrando = False
-        self._telas, self._aviso, self.layout = {}, None, None
+        self._telas, self._aviso, self.layout, self.tela_atual = {}, None, None, ""
         self._icone()
         carregando = TelaCarregamento(self, VERSAO)
         carregando.etapa("Aplicando o visual…", 5)
@@ -58,6 +62,7 @@ class App(tk.Tk):
         carregando.etapa("Abrindo o banco de dados…", 15)
         database.inicializar()
         self.fila = fila.Fila(self)
+        self.agente = agente.Agente(self)
         self._lateral_recolhida = database.obter_config("menu_recolhido") == "1"
         carregando.etapa("Montando a interface…", 30)
         self.columnconfigure(1, weight=1)
@@ -84,7 +89,19 @@ class App(tk.Tk):
         escala = max(1.0, self.winfo_fpixels("1i") / 96)        # abaixo disso, com o menu aberto, há textos cortados
         self.minsize(min(round(1160 * escala), self.winfo_screenwidth()), min(round(600 * escala), self.winfo_screenheight() - 60))
         self.geometry("1280x720")
-        self.deiconify()
+        if minimizado:                  # aberto pelo Agendador do Windows: ocupa a tela só quando a pessoa clicar
+            self._ao_restaurar = self.bind("<Map>", self._restaurou)
+            self.iconify()
+        else:
+            self.deiconify()
+            self._ampliar()
+
+    def _restaurou(self, ev):
+        if ev.widget is self:
+            self.unbind("<Map>", self._ao_restaurar)
+            self.after_idle(self._ampliar)
+
+    def _ampliar(self):
         try:
             self.state("zoomed")
         except tk.TclError:             # fora do Windows
@@ -128,6 +145,8 @@ class App(tk.Tk):
                 self._titulos.append((tk.Label(grupo, text=titulo, fg=E.TEXTO_SUAVE, bg=E.FUNDO, bd=0, anchor="w"), linha))
             for chave in chaves:
                 self.nav[chave] = self._botao_nav(grupo, chave, rotulos[chave], self.sair if chave == "sair" else lambda c=chave: self.mostrar(c))
+        self.mascote = mascote.Mascote(lat, self)
+        self.mascote.pack(fill="both", expand=True, padx=1)     # fica com a sobra entre os grupos
         self._com_titulos = None
         lat.bind("<Configure>", lambda e: self._ajustar_titulos())
 
@@ -237,6 +256,7 @@ class App(tk.Tk):
         if chave == "info":
             return self.abrir_sobre()
         nova = self.tela(chave)
+        self.tela_atual = chave
         for t in self._telas.values():
             if t is not nova:
                 t.grid_remove()
@@ -245,6 +265,13 @@ class App(tk.Tk):
             b.state(["selected" if k == chave else "!selected"])
         if hasattr(nova, "ao_mostrar"):
             nova.ao_mostrar()
+
+    @staticmethod
+    def nome_da_tela(chave) -> str:
+        return next(rotulo for k, rotulo, _ in MENU if k == chave)
+
+    def tela_buscando(self) -> bool:
+        return "buscar" in self._telas and self._telas["buscar"].buscando
 
     def abrir_sobre(self):
         self._sobre = self._sobre or sobre.JanelaSobre(self)
@@ -256,7 +283,7 @@ class App(tk.Tk):
 
     def ocupado(self) -> bool:
         return (self.tela("buscar").tarefa is not None or self.tela("whatsapp").ocupado or self.fila.ativa()
-                or any(self.tela(t).lista.verificacao for t in ("buscar", "fornecedores", "campanhas")))
+                or self.agente.executando is not None or any(self.tela(t).lista.verificacao for t in ("buscar", "fornecedores", "campanhas")))
 
     def recarregar(self):
         """Refaz todas as telas depois que o banco foi trocado."""
@@ -264,6 +291,7 @@ class App(tk.Tk):
             t.destroy()
         self._telas.clear()
         self.fila.recomecar()
+        self.agente.recomecar()
         self.mostrar("dashboard")
         self.dados_alterados()
 
@@ -279,7 +307,7 @@ class App(tk.Tk):
         self._partes_rodape = (str(banco), f"{t['leads']} leads · {funil_dados.total_abertas()} no funil", f"{banco.stat().st_size // 1024} KB",
                                f"atualizado às {datetime.now():%H:%M:%S}")
         self._ajustar_rodape(self.lb_dados.master.winfo_width())
-        for chave in ("dashboard", "fornecedores", "funil", "clientes", "produtos", "servicos", "campanhas", "historico"):
+        for chave in ("dashboard", "agente", "fornecedores", "funil", "clientes", "produtos", "servicos", "campanhas", "historico"):
             aberta = self._telas.get(chave)
             if aberta is not None and aberta.winfo_ismapped():
                 aberta.ao_mostrar()
@@ -313,12 +341,19 @@ class App(tk.Tk):
                                "Sair mesmo assim?"):
                 return
             tarefa = self._telas["buscar"].tarefa       # pode ter terminado enquanto a pergunta estava aberta
+        if self.agente.executando:
+            if not E.confirmar(self, "Sair", f"O Copiloto está executando a tarefa \"{self.agente.executando['nome']}\". Se sair agora, os "
+                               "resultados dela serão perdidos.\n\nUma tarefa da agenda recomeça quando o programa for aberto de novo. "
+                               "Sair mesmo assim?"):
+                return
+            tarefa = self.agente.executando["tarefa"] if self.agente.executando else None
         self._encerrando = True
         self.withdraw()
         if tarefa is not None:
             tarefa.cancelar.set()
             tarefa.thread.join(busca.ESPERA_CANCELAR + 6)
         busca.parar_motor()
+        self.agente.encerrar()
         database.fechar()
         self.destroy()
 
@@ -342,8 +377,11 @@ def main():
             pass
     paths.registrar_mutex()
     os.chdir(paths.RAIZ)
+    pelo_agente = "--agente" in sys.argv[1:]
+    if pelo_agente and not paths.trancar(agente.TRAVA):
+        return 0                        # o programa já está aberto e o Copiloto trabalha nele
     try:
-        app = App()
+        app = App(minimizado=pelo_agente)
     except Exception as exc:  # noqa: BLE001 - pythonw não tem console: mostra em janela
         registrar(exc)
         raiz = tk.Tk()

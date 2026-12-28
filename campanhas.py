@@ -353,7 +353,7 @@ class Janela(tk.Toplevel):
         self.corpo.pack(fill="both", expand=True)
         self.corpo.columnconfigure(1, weight=1)
         pe = ttk.Frame(f)
-        pe.pack(fill="x", pady=(14, 0))
+        pe.pack(side="bottom", fill="x", pady=(14, 0), before=self.corpo)      # em tela baixa, os botões não somem
         self.bt = ttk.Button(pe, text=acao, style="Accent.TButton", command=self.confirmar)
         self.bt.pack(side="right")
         ttk.Button(pe, text="Cancelar", command=self.destroy).pack(side="right", padx=6)

@@ -86,7 +86,13 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Codigo: Integer;
 begin
   if CurUninstallStep = usUninstall then
+  begin
     EncerrarMotor();
+    { Criada por agendador.py quando a opção de abrir sozinho está ligada. }
+    Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "AtivaBuscaLEADs Copiloto" /F', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+  end;
 end;

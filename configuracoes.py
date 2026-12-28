@@ -62,15 +62,27 @@ class AbaGeral(ttk.Frame):
         ttk.Button(f, text="Fazer cópia agora", style="Accent.TButton", command=app.backup).pack(side="left")
         ttk.Button(f, text="Abrir pasta de backups", command=lambda: E.abrir_no_sistema(str(paths.subpasta("backups")))).pack(
             side="left", padx=4)
-        f = self._secao("Densidade visual", "Tamanho de textos, botões e linhas das tabelas.")
+        lado = ttk.Frame(self)
+        lado.pack(fill="x")
+        lado.columnconfigure((0, 1), weight=1, uniform="lado")
+        f = self._secao("Densidade visual", "Tamanho de textos, botões e linhas das tabelas.", lado, 0)
         v = tk.StringVar(value=app.layout.modo)
         cb = ttk.Combobox(f, textvariable=v, values=MODOS, state="readonly", width=16)
         cb.pack(side="left")
         cb.bind("<<ComboboxSelected>>", lambda e: app.layout.escolher(v.get()))
+        f = self._secao("Robô do Copiloto IA", "Fica no menu e avisa quando uma busca ou uma tarefa termina.", lado, 1)
+        self.v_mascote = tk.BooleanVar(self, app.mascote.visivel())
+        ttk.Checkbutton(f, text="Mostrar o robô no menu", variable=self.v_mascote, command=lambda: (
+            database.salvar_config("mascote", int(self.v_mascote.get())), app.mascote.atualizar())).pack(side="left")
+        self.bind("<Map>", lambda e: self.v_mascote.set(app.mascote.visivel()))     # também pode ser ocultado pelo menu dele
 
-    def _secao(self, titulo, texto):
-        c, corpo = secao(self, titulo)
-        c.pack(fill="x", pady=(0, 10))
+    def _secao(self, titulo, texto, pai=None, coluna=0):
+        """pai e coluna: para pôr duas seções lado a lado."""
+        c, corpo = secao(pai or self, titulo)
+        if pai:
+            c.grid(row=0, column=coluna, sticky="nsew", padx=(0, 5) if coluna == 0 else (5, 0), pady=(0, 10))
+        else:
+            c.pack(fill="x", pady=(0, 10))
         tk.Label(corpo, text=texto, font=E.F_PEQUENA, bg=E.BRANCO, fg=E.TEXTO_SUAVE).pack(anchor="w")
         f = tk.Frame(corpo, bg=E.BRANCO)
         f.pack(fill="x", pady=(6, 0))
