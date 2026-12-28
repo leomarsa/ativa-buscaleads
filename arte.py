@@ -282,7 +282,7 @@ def gerar(material: dict, empresa: str, contato: str, foto=None) -> Image.Image:
 def _rodape(img, d, empresa, contato, titulo, texto):
     meio, x = LADO - 62, MARGEM
     d.line([MARGEM, LADO - 112, LADO - MARGEM, LADO - 112], fill=texto, width=1)
-    with Image.open(paths.ASSETS / "simbolo.png") as s:
+    with Image.open(paths.ASSETS / "marca.png") as s:
         s = s.convert("RGBA")
         s.thumbnail((52, 52), Image.Resampling.LANCZOS)
         img.paste(s, (x, meio - s.height // 2), s)

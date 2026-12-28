@@ -9,6 +9,7 @@ import disparos
 import estilo as E
 import imagens
 import marketing_dados as M
+import ui_icons as UI
 from campanhas import qtd
 from componentes import cabecalho, simplificar
 from disparos_tela import Previa
@@ -22,11 +23,12 @@ TODOS = "Todos os serviços"
 class PreviaArte(Previa):
     """A prévia da campanha, com a imagem maior. Aceita também uma arte ainda não gravada."""
 
-    PARTE = 0.42                    # da altura do balão para a imagem; o resto fica para o texto
+    PARTE = 0.38                    # da altura do balão para a imagem; o resto fica para o texto
 
     def __init__(self, pai):
         super().__init__(pai)
         self._mostrado, self._altura = None, 0
+        self.tx.tag_configure("imagem", spacing3=6)
         self.tx.bind("<Configure>", self._mudou_altura)
 
     def _mudou_altura(self, ev):
@@ -108,12 +110,12 @@ class Galeria(ttk.Frame):
         """(colunas, lado da miniatura): o maior em que tudo cabe na altura, ou o menor, com barra."""
         vao, melhor = self.VAO, None
         for colunas in range(1, 13):
-            lado = int((largura - vao * (colunas + 1)) / colunas) - 2 * vao
+            lado = int((largura - 2 - vao * (colunas - 1)) / colunas) - 2 * vao
             if lado < self.MENOR * self.escala and melhor:
                 break
             melhor = colunas, max(60, min(lado, int(self.MAIOR * self.escala)))
             linhas = -(-len(self.itens) // colunas)
-            if linhas * (melhor[1] + legenda + 3 * vao) + vao <= altura:
+            if linhas * (melhor[1] + legenda + 3 * vao) - vao + 2 <= altura:
                 break
         return melhor
 
@@ -133,9 +135,9 @@ class Galeria(ttk.Frame):
         if not self.itens:
             cv.create_text(L / 2, A / 2, text="Nenhum material aqui. Use Novo material.", font=normal, fill=E.TEXTO_SUAVE)
         colunas, lado = self._tamanho(L, A, a1 + a2)
-        largo, alto, fim = lado + 2 * vao, lado + a1 + a2 + 2 * vao, vao
+        largo, alto, fim = lado + 2 * vao, lado + a1 + a2 + 2 * vao, 0
         for n, m in enumerate(self.itens):
-            x, y = vao + n % colunas * (largo + vao), vao + n // colunas * (alto + vao)
+            x, y = 1 + n % colunas * (largo + vao), 1 + n // colunas * (alto + vao)
             sel = m["id"] == self.atual
             cv.create_rectangle(x, y, x + largo, y + alto, fill=E.BRANCO, outline=E.TERRACOTA if sel else E.BORDA, width=2 if sel else 1)
             img = self._miniatura(m["imagem"], lado)
@@ -146,7 +148,7 @@ class Galeria(ttk.Frame):
             cv.create_text(x + vao, y + vao + lado + 5, text=encurtar(m["nome"], negrito, lado), font=negrito, fill=E.TEXTO, anchor="nw")
             cv.create_text(x + vao, y + vao + lado + 5 + a1, text=encurtar(m["servico"], pequena, lado), font=pequena, fill=E.TEXTO_SUAVE, anchor="nw")
             self._areas.append((x, y, x + largo, y + alto, m["id"]))
-            fim = y + alto + vao
+            fim = y + alto + 1
         cv.configure(scrollregion=(0, 0, L, max(fim, A)), yscrollincrement=40)
         if fim > A:
             self.barra.grid(row=0, column=1, sticky="ns")
@@ -183,7 +185,8 @@ class Aba(ttk.Frame):
         self.rowconfigure(1, weight=1)
         barra = ttk.Frame(self)
         barra.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
-        ttk.Button(barra, text=self.NOVO, style="Accent.TButton", command=self.novo).pack(side="left", padx=(0, 4))
+        UI.botao(ttk.Button(barra, text=self.NOVO, style="Accent.TButton", command=self.novo), "novo", E.BRANCO).pack(
+            side="left", padx=(0, 4))
         self.acoes = self._acoes()
         self.botoes = []
         for texto, acao in self.acoes:
@@ -362,7 +365,7 @@ class TelaMarketing(ttk.Frame):
         M.preparar()
         self.materiais, self.saudacoes = AbaMateriais(self.nb, app), AbaSaudacoes(self.nb, app)
         for titulo, aba in (("Materiais", self.materiais), ("Saudações", self.saudacoes)):
-            aba.configure(padding=(10, 8, 10, 4))
+            aba.configure(padding=(0, 9, 0, 0))
             self.nb.add(aba, text=titulo)
 
     def ao_mostrar(self):
@@ -407,7 +410,7 @@ class Editor(tk.Toplevel):
         for n, (rotulo, acao) in enumerate([*((f"+ {r}", lambda c=c: self.inserir("{" + c + "}")) for r, c in self.CAMPOS_TEXTO),
                                             ("Negrito", lambda: self.envolver("*"))]):
             ttk.Button(campos, text=rotulo, style="Mini.TButton", command=acao).grid(row=0, column=n, padx=(0, 4))
-        self.tx = tk.Text(t, width=54, height=altura, wrap="word", font=E.F_NORMAL, relief="solid", bd=1, padx=8, pady=6, undo=True)
+        self.tx = E.area_texto(t, width=54, height=altura, undo=True)
         self.tx.pack(fill="x")
         self.tx.insert("1.0", m["texto"])
         self.tx.edit_reset()

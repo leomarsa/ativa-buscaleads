@@ -105,3 +105,79 @@ def test_modelos_antigos_continuam(tmp_path, monkeypatch):
         assert [(m["id"], m["nome"], m["texto"], m["uso"]) for m in C.modelos()] == [(5, "Natal", "Oi", "campanha")]
     finally:
         database.fechar()
+
+
+# ------------------------------------------------------------ telas: sem monitor, são ignorados
+@pytest.fixture
+def app(banco):
+    import tkinter as tk
+    try:
+        tk.Tk().destroy()
+    except tk.TclError:
+        pytest.skip("sem tela")
+    import leads
+    import main
+    from conftest import EMPRESAS
+    emitente.salvar({"nome_fantasia": "Ativa"})
+    leads.salvar_busca({"tipo": "Farmácias", "uf": "MT", "cidade": "Cuiabá"}, [dict(EMPRESAS[0])], "Concluída", "", 1)
+    a = main.App()
+    a.mostrar("marketing")
+    a.update()
+    yield a
+    a.destroy()
+
+
+def _esperar(app, pronto):
+    import time
+    fim = time.time() + 5
+    while not pronto() and time.time() < fim:
+        app.update()
+        time.sleep(.01)
+    assert pronto()
+
+
+def test_primeiro_contato_com_saudacao(app, evolution, cofre_falso, monkeypatch):
+    import estilo as E
+    import leads
+    import whatsapp
+    import whatsapp_dados as D
+    evolution.instancias["Teste"] = "open"
+    D.salvar_configuracao(evolution.url, "Teste", evolution.CHAVE)
+    D.salvar(ativo="1")
+    monkeypatch.setattr(E, "confirmar", lambda *a: True)
+    monkeypatch.setattr(E, "erro", lambda pai, texto, *a: pytest.fail(texto))
+    j = whatsapp.JanelaMensagem(app, app, leads.listar()[0], convite=True)
+    j.cb.set("Clínicas e locais com fila")
+    j._usar_saudacao()
+    j.enviar()
+    _esperar(app, lambda: D.enviadas_hoje() == 1 and not j.winfo_exists())
+    corpo = next(p[2] for p in evolution.pedidos if "sendText" in p[1])
+    assert "Aqui é da Ativa. Encontramos o contato da Farmácia Central" in corpo["text"] and "{" not in corpo["text"]
+
+
+def test_telas_do_marketing(app, monkeypatch, tmp_path):
+    import estilo as E
+    import marketing
+    monkeypatch.setattr(E, "confirmar", lambda *a: True)
+    t = app.tela("marketing")
+    aba = t.materiais
+    monkeypatch.setattr(marketing.filedialog, "asksaveasfilename", lambda **k: str(tmp_path / "arte.jpg"))
+    aba.salvar_imagem()
+    assert (tmp_path / "arte.jpg").stat().st_size > 10_000
+
+    j = marketing.JanelaMaterial(aba, dict(M.VAZIO))
+    j.en_nome.insert(0, "Promoção")
+    j.cb_servico.set("Totens")
+    j.v["chamada"].set("Fale com a gente")
+    j.tx.insert("1.0", "Olá, {nome}")
+    j.salvar()
+    aba.atualizar(j.salvo)
+    assert aba.atual()["nome"] == "Promoção" and imagens.existe(aba.atual()["imagem"])
+    aba.excluir()
+    assert M.obter(j.salvo) is None and aba.atual()
+
+    j = marketing.JanelaSaudacao(t.saudacoes, {**M.VAZIO, "nome": "Curta"})
+    j.tx.delete("1.0", "end")
+    j.tx.insert("1.0", "Oi, {nome}")
+    j.salvar()
+    assert M.obter(j.salvo)["texto"] == "Oi, {nome}\n\n" + M.PEDIDO_SAIR

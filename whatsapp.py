@@ -1,10 +1,10 @@
-"""Tela WhatsApp Connect (Evolution API) e envio de mensagem a um lead. Layout do AtivaLICITEI.
+"""Tela WhatsApp Connect (Evolution API) e envio de mensagem a um lead.
 
 As chamadas ao servidor rodam em segundo plano. Nada é enviado sem um clique e uma confirmação.
 """
 import tkinter as tk
 from datetime import datetime
-from tkinter import simpledialog, ttk
+from tkinter import ttk
 
 import cofre
 import emitente
@@ -12,9 +12,10 @@ import estilo as E
 import marketing_dados
 import painel_ui as U
 import permissoes
+import ui_icons as UI
 import whatsapp_api as W
 import whatsapp_dados as D
-from componentes import data_br
+from componentes import CampoFiltro, cabecalho, data_br, painel, secao
 from fila import transmitir
 from tarefa import Tarefa
 
@@ -49,18 +50,14 @@ class TelaWhatsApp(ttk.Frame):
         D.recuperar_interrompidas()
         topo = ttk.Frame(self)
         topo.pack(fill="x", pady=(0, 8))
-        cv = tk.Canvas(topo, width=38, height=38, bg=E.FUNDO, highlightthickness=0)
-        U.icone_whatsapp(cv, 19, 18, 14, fundo=E.FUNDO)
-        cv.grid(row=0, column=0, rowspan=2, padx=(0, 8))
-        ttk.Label(topo, text=TITULO, font=(E.FONTE, 17, "bold")).grid(row=0, column=1)
+        cabecalho(topo, TITULO, "Integração com Evolution API").pack(side="left")
         self.selo = U.Selo(topo)
-        self.selo.grid(row=0, column=2, padx=10)
-        ttk.Label(topo, text="Integração com Evolution API", style="Suave.TLabel").grid(row=1, column=1, columnspan=2, sticky="w")
+        self.selo.pack(side="right")
 
         self.rodape = U.Rodape(self)
         self.rodape.pack(side="bottom", fill="x", pady=(8, 8))
         self.bt_ativar = ttk.Button(self.rodape, command=self.alternar)
-        self.bt_ativar.pack(side="right", padx=12)
+        self.bt_ativar.pack(side="right", padx=6, pady=3)
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True)
         area = U.AreaRolavel(self.nb)
@@ -68,7 +65,7 @@ class TelaWhatsApp(ttk.Frame):
         self._montar_conexao(area.corpo)
         for titulo, montar in (("Instâncias", self._montar_instancias), ("Números autorizados", self._montar_autorizados),
                                ("Mensagens", self._montar_mensagens)):
-            f = ttk.Frame(self.nb, padding=10)
+            f = ttk.Frame(self.nb, padding=(0, 10, 0, 0))
             self.nb.add(f, text=titulo)
             montar(f)
         self.en_url.definir(D.obter("url"))
@@ -83,10 +80,10 @@ class TelaWhatsApp(ttk.Frame):
 
     # ------------------------------------------------------------ aba Conexão
     def _montar_conexao(self, c):
-        c.configure(padx=8, pady=10)
+        c.configure(pady=10)
         for i in (0, 1):
             c.columnconfigure(i, weight=1, uniform="col")
-        cartao, b = U.cartao(c, "Configuração do servidor", "servidor")
+        cartao, b = secao(c, "Configuração do servidor", "servidor")
         cartao.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
         U.rotulo(b, "URL da Evolution API").pack(anchor="w")
         self.en_url = U.CampoIcone(b, "https://evolution.seudominio.com.br", "link")
@@ -107,7 +104,7 @@ class TelaWhatsApp(ttk.Frame):
             f.columnconfigure(i, weight=1, uniform="bt")
             ttk.Button(f, text=texto, style=estilo, command=acao).grid(row=0, column=i, sticky="ew", padx=(0, 6) if i == 0 else (6, 0))
 
-        cartao, b = U.cartao(c, "Conexão WhatsApp", "whatsapp")
+        cartao, b = secao(c, "Conexão WhatsApp", "whatsapp")
         cartao.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
         f = tk.Frame(b, bg=E.BRANCO)
         f.pack(fill="x")
@@ -115,22 +112,22 @@ class TelaWhatsApp(ttk.Frame):
         for i, (k, titulo, ic) in enumerate((("servidor", "Status do servidor", "servidor"),
                                              ("instancia", "Status da instância", "camadas"))):
             f.columnconfigure(i, weight=1, uniform="st")
-            q = tk.Frame(f, bg=E.BRANCO, highlightbackground=E.BORDA, highlightthickness=1)
+            q = painel(f)
             q.grid(row=0, column=i, sticky="ew", padx=(0, 6) if i == 0 else (6, 0))
-            U.icone(q, ic, 28).grid(row=0, column=0, rowspan=2, padx=12, pady=8)
+            UI.icone(q, ic, E.TERRACOTA, E.BRANCO, 24).grid(row=0, column=0, rowspan=2, padx=12, pady=8)
             tk.Label(q, text=titulo, bg=E.BRANCO, fg=E.TEXTO, font=E.F_PEQUENA).grid(row=0, column=1, columnspan=2, sticky="sw")
             ponto = tk.Label(q, text="●", bg=E.BRANCO, font=E.F_NORMAL)
             ponto.grid(row=1, column=1)
             texto = tk.Label(q, bg=E.BRANCO, fg=E.TEXTO, font=E.F_NEGRITO)
             texto.grid(row=1, column=2, sticky="w")
             self.st[k] = (ponto, texto)
-        q = tk.Frame(b, bg=U.FAIXA)
+        q = ttk.Frame(b, style="Coluna.TFrame", padding=E.FOLGA_CARTAO)
         q.pack(fill="both", expand=True, pady=10)
-        self.cv_qr = tk.Canvas(q, bg=U.FAIXA, highlightthickness=0)
+        self.cv_qr = tk.Canvas(q, bg=E.MARFIM_ESCURO, highlightthickness=0)
         self.cv_qr.pack(pady=(12, 0))
-        self.lb_qr = tk.Label(q, bg=U.FAIXA, fg="#475569", font=E.F_NORMAL)
+        self.lb_qr = tk.Label(q, bg=E.MARFIM_ESCURO, fg=E.TEXTO_SUAVE, font=E.F_NORMAL)
         self.lb_qr.pack(pady=(4, 12))
-        ttk.Button(b, text="Conectar instância", style="Accent.TButton", command=self.conectar).pack(fill="x")
+        ttk.Button(b, text="Conectar instância", style="Contorno.TButton", command=self.conectar).pack(fill="x")
         f = tk.Frame(b, bg=E.BRANCO)
         f.pack(fill="x", pady=(8, 0))
         for texto, acao in (("Verificar status", self.verificar), ("Reiniciar", self.reiniciar), ("Desconectar", self.desconectar),
@@ -151,7 +148,7 @@ class TelaWhatsApp(ttk.Frame):
             self.st[k][0].configure(fg=cor)
             self.st[k][1].configure(text=texto)
         self.bt_ativar.configure(text="Desativar integração" if ativo else "Ativar integração",
-                                 style="TButton" if ativo else "Accent.TButton")
+                                 style="Branco.TButton" if ativo else "Branco.Accent.TButton")
         if not D.configurado():
             texto = "Integração desativada · Configure o servidor para começar"
         elif not ativo:
@@ -175,8 +172,9 @@ class TelaWhatsApp(ttk.Frame):
             cv.configure(width=self._qr.width(), height=self._qr.height())
             cv.create_image(0, 0, image=self._qr, anchor="nw")
         else:
-            cv.configure(width=100, height=126)
-            U.desenhar_celular(cv, 50, 63)
+            lado = round(96 * UI.escala(self))
+            cv.configure(width=lado + 4, height=lado + 4)
+            UI.desenhar(cv, "celular", U.CINZA, lado)
         self.lb_qr.configure(text=texto)
 
     # ------------------------------------------------------------ chamadas ao servidor
@@ -402,7 +400,7 @@ class TelaWhatsApp(ttk.Frame):
         self._rodar(lambda c: c.instancias(), D.sincronizar_instancias, "Atualizando as instâncias…")
 
     def criar_instancia(self):
-        nome = simpledialog.askstring("Criar instância", "Nome da nova instância, sem espaços:", parent=self)
+        nome = E.pedir_texto("Criar instância", "Nome da nova instância, sem espaços", parent=self)
         if not nome:
             return
 
@@ -431,9 +429,9 @@ class TelaWhatsApp(ttk.Frame):
         barra.pack(fill="x", pady=(0, 8))
         self.v_num, self.v_nome, self.v_ativo, self._aut = tk.StringVar(), tk.StringVar(), tk.BooleanVar(value=True), None
         ttk.Label(barra, text="Número com DDD").pack(side="left")
-        ttk.Entry(barra, textvariable=self.v_num, width=20).pack(side="left", padx=(6, 12))
+        ttk.Entry(barra, textvariable=self.v_num, width=17).pack(side="left", padx=(6, 12))
         ttk.Label(barra, text="Nome").pack(side="left")
-        ttk.Entry(barra, textvariable=self.v_nome, width=24).pack(side="left", padx=(6, 12))
+        ttk.Entry(barra, textvariable=self.v_nome, width=17).pack(side="left", padx=(6, 12))
         ttk.Checkbutton(barra, text="Ativo", variable=self.v_ativo).pack(side="left", padx=(0, 12))
         for texto, acao, estilo in (("Salvar número", self.salvar_autorizado, "Accent.TButton"), ("Novo", self._limpar, "TButton"),
                                     ("Excluir", self.excluir_autorizado, "Perigo.TButton"),
@@ -484,16 +482,15 @@ class TelaWhatsApp(ttk.Frame):
         barra = ttk.Frame(f)
         barra.pack(fill="x", pady=(0, 8))
         self.v_texto, self.v_status = tk.StringVar(), tk.StringVar(value="Todas")
-        ttk.Label(barra, text="Filtrar:").pack(side="left")
-        ttk.Entry(barra, textvariable=self.v_texto, width=30).pack(side="left", padx=6)
+        CampoFiltro(barra, self.v_texto, "Filtrar por lead, número ou texto", 34).pack(side="left", padx=(0, 6))
         self.status = {"Todas": "", **{v: k for k, v in D.NOME_STATUS.items()}}
         ttk.Combobox(barra, textvariable=self.v_status, values=list(self.status), state="readonly", width=12).pack(side="left")
         for v in (self.v_texto, self.v_status):
             v.trace_add("write", lambda *_: self.listar_mensagens())
         ttk.Button(barra, text="Reenviar", command=self.reenviar).pack(side="right")
         q, self.tv_msg = E.tabela_com_rolagem(f, (
-            ("em", "Data", 140, "center"), ("lead", "Lead", 220, "w"), ("numero", "Número", 160, "center"),
-            ("status", "Situação", 90, "center"), ("texto", "Mensagem", 420, "w"), ("erro", "Detalhe", 420, "w")), selectmode="browse")
+            ("em", "Data", 145, "center"), ("lead", "Lead", 220, "w"), ("numero", "Número", 160, "center"),
+            ("status", "Situação", 90, "center"), ("texto", "Mensagem", 300, "w"), ("erro", "Detalhe", 300, "w")), selectmode="browse")
         q.pack(fill="both", expand=True)
 
     def listar_mensagens(self):
@@ -534,13 +531,13 @@ class JanelaMensagem(tk.Toplevel):
         anteriores = [m for m in D.historico("enviada", lead_id=lead["id"])]
         if anteriores:
             ttk.Label(f, text=f"Este lead já recebeu {len(anteriores)} mensagem(ns). A última foi em "
-                              f"{data_br(anteriores[0]['enviada_em'])}.", foreground=E.LARANJA).pack(anchor="w", pady=(0, 6))
+                              f"{data_br(anteriores[0]['enviada_em'])}.", foreground=E.AMBAR).pack(anchor="w", pady=(0, 6))
         self.saudacoes = {m["nome"]: m["texto"] for m in marketing_dados.listar(marketing_dados.SAUDACAO)}
         ttk.Label(linha, text="Saudação").pack(side="left", padx=(8, 0))
         self.cb = ttk.Combobox(linha, values=list(self.saudacoes), state="readonly", width=30)
-        self.cb.pack(side="left", padx=8)
+        self.cb.pack(side="left", padx=(8, 0))
         self.cb.bind("<<ComboboxSelected>>", lambda e: self._usar_saudacao())
-        self.tx = tk.Text(f, width=64, height=9, wrap="word", font=E.F_NORMAL, relief="solid", bd=1, padx=8, pady=6)
+        self.tx = E.area_texto(f, width=64, height=9)
         self.tx.pack(fill="x")
         empresa = emitente.obter()
         nome = empresa["nome_fantasia"] or empresa["razao_social"]

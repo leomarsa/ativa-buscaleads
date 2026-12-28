@@ -23,7 +23,8 @@ LICENCAS = (("Motor de busca", "Google Maps Scraper Kit 2.3.2, de Mahan (github.
             ("Municípios", "População: IBGE. Coordenadas: GeoNames, licença CC BY 4.0. Municípios sem coordenadas: "
                            "© colaboradores do OpenStreetMap."),
             ("Consultas", "Clima: Open-Meteo. Dólar: AwesomeAPI e Banco Central. CNPJ: BrasilAPI. CEP: ViaCEP."),
-            ("WhatsApp", "Evolution API, no servidor configurado por você."))
+            ("WhatsApp", "Evolution API, no servidor configurado por você."),
+            ("Fontes", "Barlow e Source Sans 3, licença SIL Open Font 1.1 (textos na pasta assets/fontes)."))
 
 
 def pix_copia_e_cola(chave=PIX, recebedor=DESENVOLVEDOR, cidade=PIX_CIDADE) -> str:
