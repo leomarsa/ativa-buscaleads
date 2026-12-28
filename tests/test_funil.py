@@ -134,13 +134,5 @@ def test_lead_do_funil_nao_e_excluido(banco):
     assert leads.excluir(ids[:1]) == {ids[0]}
 
 
-def test_servicos_editaveis(banco):
-    assert F.servicos() == list(F.SERVICOS)
-    F.salvar_servicos(" Site \n\nLoja   virtual\nSite")
-    assert F.servicos() == ["Site", "Loja virtual"]
-    with pytest.raises(F.ErroFunil):
-        F.salvar_servicos(" \n ")
-
-
 def test_backup_conta_o_funil(banco):
     assert ("Funil de vendas", "oportunidades") in backup.CONTEUDO

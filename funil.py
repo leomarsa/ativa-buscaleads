@@ -8,7 +8,7 @@ import funil_dados as F
 import ui_icons as UI
 from busca import simplificar
 from componentes import CampoFiltro, Card, cabecalho
-from funil_janelas import AcoesFunil, Ficha, JanelaServicos
+from funil_janelas import AcoesFunil, Ficha
 
 FUNDO_COLUNA = E.MARFIM_ESCURO
 MAX_CARTOES = 60
@@ -132,7 +132,7 @@ class AbaQuadro(ttk.Frame, AcoesFunil):
         self.cb.pack(side="left", padx=6)
         ttk.Label(barra, text="Próxima ação:").pack(side="left", padx=(4, 6))
         ttk.Combobox(barra, textvariable=self.v_acao, values=list(self.ACOES), state="readonly", width=18).pack(side="left")
-        ttk.Button(barra, text="Serviços", command=lambda: JanelaServicos(self)).pack(side="right")
+        ttk.Button(barra, text="Serviços", command=lambda: app.mostrar("servicos")).pack(side="right")
         self.lb_total = ttk.Label(barra, style="Suave.TLabel")
         self.lb_total.pack(side="right", padx=8)
         for v in (self.v_texto, self.v_servico, self.v_acao):

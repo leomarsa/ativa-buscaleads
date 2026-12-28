@@ -274,6 +274,80 @@ MIGRACOES = {
     CREATE UNIQUE INDEX idx_clientes_documento ON clientes (documento) WHERE documento <> '';
     CREATE INDEX idx_clientes_lead ON clientes (lead_id);
     """,
+    # os serviços que estavam só no Funil passam para o cadastro; o conjunto do portal da Ativa entra sem preço
+    9: """
+    CREATE TABLE produtos (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        codigo          TEXT NOT NULL UNIQUE,
+        nome            TEXT NOT NULL,
+        categoria       TEXT NOT NULL DEFAULT '',
+        finalidade      TEXT NOT NULL CHECK (finalidade IN ('venda', 'locacao', 'ambos')),
+        unidade         TEXT NOT NULL,
+        marca           TEXT NOT NULL DEFAULT '',
+        modelo          TEXT NOT NULL DEFAULT '',
+        codigo_barras   TEXT NOT NULL DEFAULT '',
+        ncm             TEXT NOT NULL DEFAULT '',
+        fornecedor      TEXT NOT NULL DEFAULT '',
+        localizacao     TEXT NOT NULL DEFAULT '',
+        custo           INTEGER CHECK (custo >= 0),
+        preco           INTEGER CHECK (preco >= 0),
+        preco_locacao   INTEGER CHECK (preco_locacao >= 0),
+        periodo_locacao TEXT NOT NULL DEFAULT '',
+        estoque         INTEGER CHECK (estoque >= 0),
+        estoque_minimo  INTEGER CHECK (estoque_minimo >= 0),
+        foto            TEXT NOT NULL DEFAULT '',
+        descricao       TEXT NOT NULL DEFAULT '',
+        observacao      TEXT NOT NULL DEFAULT '',
+        ativo           INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+        criado_em       TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        atualizado_em   TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE TABLE servicos (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        codigo        TEXT NOT NULL UNIQUE,
+        nome          TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        categoria     TEXT NOT NULL DEFAULT '',
+        cobranca      TEXT NOT NULL DEFAULT 'Valor fechado',
+        prazo         TEXT NOT NULL DEFAULT '',
+        item_servico  TEXT NOT NULL DEFAULT '',
+        custo         INTEGER CHECK (custo >= 0),
+        preco         INTEGER CHECK (preco >= 0),
+        descricao     TEXT NOT NULL DEFAULT '',
+        incluso       TEXT NOT NULL DEFAULT '',
+        observacao    TEXT NOT NULL DEFAULT '',
+        no_funil      INTEGER NOT NULL DEFAULT 1 CHECK (no_funil IN (0, 1)),
+        ativo         INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+        criado_em     TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        atualizado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    WITH RECURSIVE
+        texto (t) AS (SELECT COALESCE((SELECT valor FROM configuracoes WHERE chave = 'funil_servicos' AND valor <> ''),
+                                      'Site' || char(10) || 'Perfil no Google' || char(10) || 'Site e perfil no Google') || char(10)),
+        linhas (n, nome, resto) AS (
+            SELECT 0, '', t FROM texto
+            UNION ALL
+            SELECT n + 1, substr(resto, 1, instr(resto, char(10)) - 1), substr(resto, instr(resto, char(10)) + 1)
+            FROM linhas WHERE resto <> '')
+    INSERT OR IGNORE INTO servicos (codigo, nome, categoria)
+        SELECT 'S' || printf('%04d', n), nome, CASE WHEN nome IN ('Site', 'Perfil no Google', 'Site e perfil no Google')
+                                                    THEN 'Presença digital' ELSE '' END
+        FROM linhas WHERE nome <> '' ORDER BY n;
+    INSERT OR IGNORE INTO servicos (codigo, nome, categoria, descricao)
+        SELECT 'S' || printf('%04d', (SELECT MAX(CAST(substr(codigo, 2) AS INTEGER)) FROM servicos) + p.n), p.nome, p.categoria, p.descricao
+        FROM (
+            SELECT 1 AS n, 'Painel de LED' AS nome, 'Eventos' AS categoria, 'Locação de painéis de LED para feiras, congressos e eventos, com projeto, montagem, operação e desmontagem.' AS descricao
+            UNION ALL SELECT 2, 'Totens interativos', 'Eventos', 'Totens com tela touch para credenciamento, autoatendimento e informação ao público.'
+            UNION ALL SELECT 3, 'Sonorização', 'Eventos', 'Sonorização dimensionada para o público, o ambiente e a programação do evento.'
+            UNION ALL SELECT 4, 'Iluminação cênica', 'Eventos', 'Iluminação para apresentações, shows e eventos corporativos, com moving heads, par LED e controle DMX.'
+            UNION ALL SELECT 5, 'Estruturas para eventos', 'Eventos', 'Box truss e palco praticável para palcos, pórticos e estandes.'
+            UNION ALL SELECT 6, 'Internet para eventos', 'Eventos', 'Conexão via satélite ou link dedicado, com equipamentos de rede e equipe técnica.'
+            UNION ALL SELECT 7, 'Energia e climatização', 'Eventos', 'Locação de geradores e climatização para eventos, feiras e contingência.'
+            UNION ALL SELECT 8, 'Sistema AtivaSGA', 'Sistemas', 'Filas e atendimento: senhas por totem ou QR Code, painel na TV e relatórios em tempo real.'
+            UNION ALL SELECT 9, 'Sistema AtivaSGE', 'Sistemas', 'Credenciamento de eventos: inscrições, check-in por QR Code, impressão de crachás e certificados digitais.'
+            UNION ALL SELECT 10, 'Sistema AtivaPOS', 'Sistemas', 'Pedidos e vendas: cardápio digital, totem, tela da cozinha e delivery em um só sistema.'
+        ) AS p ORDER BY p.n;
+    DELETE FROM configuracoes WHERE chave = 'funil_servicos';
+    """,
 }
 VERSAO = max(MIGRACOES)
 

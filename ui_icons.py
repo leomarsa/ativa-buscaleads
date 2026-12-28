@@ -127,6 +127,8 @@ TRACOS.update({
 # Telas do AtivaBuscaLEADs
 TRACOS.update({
     "campanhas": TRACOS["publicacao"],
+    "produtos": TRACOS["pacote"],
+    "servicos": [("r",3,7,21,20),("l",8.5,7,8.5,4,15.5,4,15.5,7),("l",3,13,21,13),("l",12,11.5,12,14.5)],
     "marketing": [("r",3,4,21,20),("o",6,7,10,11),("l",3,18,9,12,13,16,17,11,21,15)],
     "funil": [("l",3,4,21,4,14,13,14,20,10,18,10,13,3,4)],
     "buscar": [("o",3,3,16,16),("l",14,14,21,21)],

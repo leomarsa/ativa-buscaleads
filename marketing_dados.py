@@ -33,7 +33,9 @@ def obter(mid: int) -> dict:
 
 
 def servicos() -> list:
-    return [r[0] for r in conexao().execute("SELECT DISTINCT servico FROM modelos WHERE servico <> '' ORDER BY servico COLLATE NOCASE")]
+    """Os do cadastro de serviços e os que os materiais já usam."""
+    return [r[0] for r in conexao().execute("SELECT nome COLLATE NOCASE AS nome FROM servicos WHERE ativo = 1 UNION "
+                                            "SELECT servico FROM modelos WHERE servico <> '' ORDER BY nome COLLATE NOCASE")]
 
 
 def _gravar(m: dict, uso: str) -> int:
