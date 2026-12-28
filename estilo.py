@@ -86,7 +86,8 @@ def aplicar_estilo(root: tk.Tk) -> ttk.Style:
     st.configure("Erro.TEntry", fieldbackground="#FFF1F1", bordercolor=NEGATIVO)
     st.configure("TCombobox", fieldbackground=BRANCO, background=BRANCO, bordercolor=BORDA, padding=4,
                  arrowcolor=AZUL_PETROLEO)
-    st.map("TCombobox", fieldbackground=[("readonly", BRANCO)], bordercolor=[("focus", VERDE_PETROLEO)])
+    st.map("TCombobox", fieldbackground=[("readonly", BRANCO)], foreground=[("disabled", TEXTO_SUAVE), ("readonly", TEXTO)],
+           bordercolor=[("focus", VERDE_PETROLEO)])
 
     # Abas
     st.configure("TNotebook", background=FUNDO, bordercolor=BORDA)

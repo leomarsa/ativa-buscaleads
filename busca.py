@@ -160,6 +160,14 @@ def separar_por_nome(p: Parametros, r: "Resultado") -> "Resultado":
     return r
 
 
+def avisar_so_nomes(r: "Resultado") -> "Resultado":
+    """Às vezes o Google responde em um formato que o motor não lê, e dele só se aproveita o nome."""
+    vazias = sum(not linha.get("phone") and not linha.get("address") for linha in r.linhas)
+    if vazias and vazias * 2 >= len(r.linhas):
+        r.mensagem = f"{r.mensagem} O Google não enviou telefone nem endereço. Repita a busca em alguns minutos.".strip()
+    return r
+
+
 # ---------------------------------------------------------------------- andamento
 class Tradutor:
     """Transforma as linhas do kit em (texto em português, percentual ou None)."""
@@ -302,7 +310,7 @@ def executar(p: Parametros, cancelar: threading.Event, progresso) -> Resultado:
                 except OSError:
                     pass
         r = _resultado("\n".join(texto), codigo, saida, cancelar.is_set(), registro)
-        return separar_por_nome(p, r) if p.modo == "nome" else r
+        return avisar_so_nomes(separar_por_nome(p, r) if p.modo == "nome" else r)
 
 
 def _resultado(texto, codigo, saida, cancelada, registro) -> Resultado:

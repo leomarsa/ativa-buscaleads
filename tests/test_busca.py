@@ -105,3 +105,8 @@ def test_empresa_unica_e_lida_da_ficha(monkeypatch):
     (empresa,) = motor_servidor.parse_batch(corpo)
     assert empresa["title"] == "Auto Escola" and empresa["phone"] == "(65) 3000-0000"
     assert motor_servidor.parse_batch("[[1, 2]]") == motor_servidor.parse_batch("lixo") == []
+
+
+def test_avisa_quando_vem_so_o_nome():
+    r = busca.avisar_so_nomes(busca.Resultado([{"title": "Central"}], "Concluída"))
+    assert "Repita a busca" in r.mensagem and len(r.linhas) == 1

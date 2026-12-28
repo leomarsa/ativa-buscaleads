@@ -71,7 +71,7 @@ def _awesome(chave: str) -> dict:
     try:
         q = _json(f"{base}/last/USD-BRL", cabecalhos=cabecalhos)["USDBRL"]
         r = {"valor": f"R$ {num(float(q['bid']), 4)}", "variacao": float(q["pctChange"]),
-             "detalhe": f"Cotação de mercado (indicativa)\nmáx {num(float(q['high']), 4)} · mín {num(float(q['low']), 4)} · "
+             "detalhe": f"Cotação indicativa\nmáx {num(float(q['high']), 3)} · mín {num(float(q['low']), 3)}\n"
                         f"ref. {datetime.strptime(q['create_date'], '%Y-%m-%d %H:%M:%S'):%d/%m/%Y %H:%M}",
              "titulo": "Dólar comercial (USD/BRL)", "fonte": "AwesomeAPI", "serie": []}
     except (KeyError, TypeError, ValueError):
