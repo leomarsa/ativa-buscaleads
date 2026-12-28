@@ -21,7 +21,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.3.1"
+VERSAO = "1.4.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
@@ -137,7 +137,8 @@ class App(tk.Tk):
         recolhida = self._lateral_recolhida
         if self.layout is None:         # primeira chamada, de dentro do próprio gestor: ajustado logo depois
             return
-        self._lateral.configure(width=56 if recolhida else (200 if self.layout.atual == "Compacto" else 236))
+        largura = 56 if recolhida else (200 if self.layout.atual == "Compacto" else 236)
+        self._lateral.configure(width=round(largura * max(1.0, self.winfo_fpixels("1i") / 96)))
         if recolhida:
             self._marca.pack_forget()
         elif not self._marca.winfo_manager():

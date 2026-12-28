@@ -190,7 +190,7 @@ class AbaDashboard(ttk.Frame):
         ttk.Combobox(f, textvariable=self.v["fuso"], values=(FUSO_PC, *FUSOS), state="readonly", width=28).grid(
             row=3, column=1, sticky="w", pady=3)
 
-        f = ttk.LabelFrame(self, text="Fontes de dados", padding=10)
+        f = ttk.LabelFrame(self, text="Fontes de dados (clima: Open-Meteo, gratuito e sem chave)", padding=10)
         f.pack(fill="x", pady=(10, 0))
         ttk.Label(f, text="Dólar").grid(row=0, column=0, sticky="w")
         ttk.Combobox(f, textvariable=self.v["fonte_dolar"], values=list(self.FONTES.values()), state="readonly", width=58).grid(
@@ -201,8 +201,6 @@ class AbaDashboard(ttk.Frame):
         self.ck_apagar.grid(row=1, column=2, sticky="w")
         self.lb_chave = ttk.Label(f, style="Suave.TLabel")
         self.lb_chave.grid(row=2, column=1, columnspan=2, sticky="w")
-        ttk.Label(f, text="Clima: Open-Meteo, gratuito e sem chave.", style="Suave.TLabel").grid(
-            row=3, column=0, columnspan=3, sticky="w", pady=(4, 0))
 
         f = ttk.LabelFrame(self, text="Intervalos de atualização", padding=10)
         f.pack(fill="x", pady=(10, 0))
@@ -292,7 +290,8 @@ class AbaBackup(ttk.Frame):
         ttk.Checkbutton(f, text="Proteger com senha e levar as credenciais (recomendado)", variable=self.v_proteger,
                         command=self._estado_senha).pack(anchor="w")
         texto(f, "As chaves de API ficam protegidas pelo Windows e não funcionam em outro computador. Com senha, elas vão no "
-                 "arquivo, que fica cifrado por inteiro (AES-256-GCM). Guarde a senha: sem ela o arquivo não pode ser aberto.")
+                 "arquivo, que fica cifrado por inteiro (AES-256-GCM). Guarde a senha: sem ela o arquivo não pode ser aberto. "
+                 "Mínimo de 12 caracteres, com letras e números.")
         linha = ttk.Frame(f)
         linha.pack(anchor="w")
         self.v_senha, self.v_senha2, self.en_senhas = tk.StringVar(self), tk.StringVar(self), []
@@ -301,17 +300,15 @@ class AbaBackup(ttk.Frame):
             e = ttk.Entry(linha, textvariable=v, show="•", width=26)
             e.pack(side="left", padx=(6, 14))
             self.en_senhas.append(e)
-        texto(f, "Mínimo de 12 caracteres, com letras e números.")
-        self.bt_exportar = ttk.Button(f, text="Exportar backup agora", style="Accent.TButton", command=self.exportar)
-        self.bt_exportar.pack(anchor="w", pady=(10, 0))
+        self.bt_exportar = ttk.Button(linha, text="Exportar backup agora", style="Accent.TButton", command=self.exportar)
+        self.bt_exportar.pack(side="left")
 
         f = ttk.LabelFrame(self, text="2. Importar (no computador novo)", padding=10)
-        f.pack(fill="x", pady=(10, 0))
+        f.pack(fill="both", expand=True, pady=(10, 0))
         texto(f, "Escolha um backup e clique em Importar. Os dados atuais são substituídos pelos do arquivo. Antes, uma cópia do "
-                 "banco atual fica guardada na pasta de backups.")
-        texto(f, "A lista mostra a pasta de backups, a pasta do programa, Área de Trabalho, Downloads, Documentos e pendrives.")
-        q, self.tv = E.tabela_com_rolagem(f, self.COLUNAS, 5, selectmode="browse")
-        q.pack(fill="x")
+                 "banco atual fica guardada na pasta de backups. A lista mostra a pasta de backups, a pasta do programa, Área de Trabalho, Downloads, Documentos e pendrives.")
+        q, self.tv = E.tabela_com_rolagem(f, self.COLUNAS, 3, selectmode="browse")
+        q.pack(fill="both", expand=True)
         linha = ttk.Frame(f)
         linha.pack(anchor="w", pady=(8, 0))
         self.bt_acoes = [self.bt_exportar]

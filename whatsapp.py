@@ -489,7 +489,7 @@ class TelaWhatsApp(ttk.Frame):
             v.trace_add("write", lambda *_: self.listar_mensagens())
         ttk.Button(barra, text="Reenviar", command=self.reenviar).pack(side="right")
         q, self.tv_msg = E.tabela_com_rolagem(f, (
-            ("em", "Data", 130, "center"), ("lead", "Lead", 220, "w"), ("numero", "Número", 160, "center"),
+            ("em", "Data", 140, "center"), ("lead", "Lead", 220, "w"), ("numero", "Número", 160, "center"),
             ("status", "Situação", 90, "center"), ("texto", "Mensagem", 420, "w"), ("erro", "Detalhe", 420, "w")), selectmode="browse")
         q.pack(fill="both", expand=True)
 

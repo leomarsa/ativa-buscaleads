@@ -68,7 +68,6 @@ class IconesWhatsApp:
 
     def __init__(self, tv):
         self.tv, self.ids, self._rotulos, self._agendado = tv, set(), [], None
-        self.fonte = tkfont.Font(tv, E.F_NORMAL)
         self.lado = round(15 * max(1.0, tv.winfo_fpixels("1i") / 96))
         self.imagem = UI.whatsapp(tv, self.lado)
         for opcao in ("yscrollcommand", "xscrollcommand"):
@@ -103,7 +102,8 @@ class IconesWhatsApp:
 
     def _desenhar(self):
         self._agendado = None
-        n, recuo = 0, self.fonte.measure("(65) 99999-9999") + 14
+        fonte = tkfont.Font(self.tv, ttk.Style(self.tv).lookup("Treeview", "font"))      # muda com a densidade da tela
+        n, recuo = 0, fonte.measure("(65) 99999-9999") + 14
         selecionados = set(self.tv.selection())
         for iid, x, y, largura, altura in self._linhas_visiveis() if self.ids else ():
             if iid not in self.ids or x + recuo < 0 or recuo + self.lado > largura:
@@ -136,7 +136,7 @@ class IconesWhatsApp:
 class ListaLeads(ttk.Frame):
     """Cards, filtro, tabela e ações. Usada na busca, na carteira de leads e nos resultados do histórico."""
 
-    COLUNAS = (("nome", "Nome", 250, "w"), ("telefone", "Telefone", 160, "w"), ("email", "E-mail", 210, "w"),
+    COLUNAS = (("nome", "Nome", 250, "w"), ("telefone", "Telefone", 170, "w"), ("email", "E-mail", 210, "w"),
                ("site", "Site", 200, "w"), ("categoria", "Categoria", 150, "w"), ("endereco", "Endereço", 330, "w"),
                ("cidade", "Cidade", 120, "w"), ("nota", "Nota", 75, "center"), ("avaliacoes", "Avaliações", 110, "center"),
                ("instagram", "Instagram", 190, "w"), ("facebook", "Facebook", 190, "w"))
@@ -179,7 +179,7 @@ class ListaLeads(ttk.Frame):
         self.v_texto.trace_add("write", self._digitou)
         cb.bind("<<ComboboxSelected>>", lambda e: self.atualizar())
 
-        quadro, self.tv = E.tabela_com_rolagem(self, self.COLUNAS, 8, selectmode="extended")
+        quadro, self.tv = E.tabela_com_rolagem(self, self.COLUNAS, 8, ("facebook", "instagram", "endereco"), selectmode="extended")
         quadro.grid(row=2, column=0, sticky="nsew")
         for campo, *_ in self.COLUNAS:
             self.tv.heading(campo, command=lambda c=campo: self._ordenar(c))

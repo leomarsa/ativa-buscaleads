@@ -192,13 +192,19 @@ def info(pai, mensagem, titulo="AtivaBuscaLEADs"):
     messagebox.showinfo(titulo, mensagem, parent=pai)
 
 
-def tabela_com_rolagem(parent, colunas, alturas=12, **kw):
-    """Treeview com barras de rolagem vertical e horizontal dentro de um Frame."""
+def tabela_com_rolagem(parent, colunas, alturas=12, ocultaveis=(), **kw):
+    """Treeview que ajusta as colunas à largura da janela e só mostra barra de rolagem quando falta espaço."""
     quadro = ttk.Frame(parent)
     tv = ttk.Treeview(quadro, columns=[c[0] for c in colunas], show="headings", height=alturas, **kw)
     vs = ttk.Scrollbar(quadro, orient="vertical", command=tv.yview)
     hs = ttk.Scrollbar(quadro, orient="horizontal", command=tv.xview)
-    tv.configure(yscrollcommand=vs.set, xscrollcommand=hs.set)
+
+    def ao_rolar(barra):
+        def mudou(inicio, fim):
+            barra.set(inicio, fim)
+            (barra.grid_remove if float(inicio) <= 0 and float(fim) >= 1 else barra.grid)()
+        return mudou
+    tv.configure(yscrollcommand=ao_rolar(vs), xscrollcommand=ao_rolar(hs))
     for chave, titulo, largura, alinh in colunas:
         tv.heading(chave, text=titulo, anchor="center")
         tv.column(chave, width=largura, minwidth=40, anchor=alinh, stretch=False)
@@ -209,7 +215,43 @@ def tabela_com_rolagem(parent, colunas, alturas=12, **kw):
     quadro.columnconfigure(0, weight=1)
     tv.tag_configure("par", background=BRANCO)
     tv.tag_configure("impar", background=LINHA_ALTERNADA)
+    AjusteColunas(tv, colunas, ocultaveis)
     return quadro, tv
+
+
+class AjusteColunas:
+    """Distribui a largura entre as colunas de texto. Quem muda uma coluna com o mouse fica com as larguras que escolheu.
+
+    Se nem assim couber, somem as colunas ocultáveis, na ordem dada, e só depois aparece a barra.
+    """
+    MINIMO = 0.6                # abaixo de 60% da largura normal o texto fica ilegível
+    FIXAS = ("telefone", "numero", "data")
+
+    def __init__(self, tv, colunas, ocultaveis):
+        self.tv, self.aplicadas, self.ocultaveis = tv, {}, ocultaveis
+        s = max(1.0, tv.winfo_fpixels("1i") / 96)
+        self.base = {c: round(largura * s) for c, _, largura, _ in colunas}
+        self.flexiveis = [c for c, _, _, alinhamento in colunas if alinhamento == "w" and c not in self.FIXAS]
+        tv.bind("<Configure>", self._ajustar, add="+")
+
+    def _ajustar(self, ev):
+        atuais = {c: self.tv.column(c, "width") for c in self.base}
+        if ev.width < 50 or self.aplicadas and atuais != self.aplicadas:
+            return
+        fixo = sum(v for c, v in self.base.items() if c not in self.flexiveis)
+        visiveis = list(self.base)
+        for c in ("", *self.ocultaveis):
+            if c:
+                visiveis.remove(c)
+            normal = sum(self.base[c] for c in visiveis if c in self.flexiveis)
+            if fixo + normal * self.MINIMO <= ev.width - 4:
+                break
+        if tuple(self.tv.cget("displaycolumns")) != tuple(visiveis):
+            self.tv.configure(displaycolumns=visiveis)
+        fator = max(self.MINIMO, (ev.width - 4 - fixo) / normal) if normal else 1
+        self.aplicadas = {c: int(v * fator) if c in self.flexiveis else v for c, v in self.base.items()}
+        for c, v in self.aplicadas.items():
+            self.tv.column(c, width=v)
 
 
 def abrir_no_sistema(caminho):

@@ -72,12 +72,12 @@ def desenhar_relogio(cv, agora):
 
 
 class Ranking(tk.Canvas):
-    """Lista com nome, barra curta e quantidade."""
-    LINHA = 22
+    """Lista com nome, barra curta e quantidade. Mostra de 5 a 10 itens, conforme a altura da janela."""
 
-    def __init__(self, pai):
-        super().__init__(pai, bg=E.BRANCO, highlightthickness=0, bd=0, height=self.LINHA * 10)
-        self.dados = []
+    def __init__(self, pai, titulo, rotulo):
+        self.escala = max(1.0, pai.winfo_fpixels("1i") / 96)
+        super().__init__(pai, bg=E.BRANCO, highlightthickness=0, bd=0, height=round(18 * self.escala) * 5)
+        self.dados, self.titulo, self.rotulo = [], titulo, rotulo
         self.bind("<Configure>", lambda e: self._desenhar())
 
     def definir(self, dados):
@@ -86,17 +86,20 @@ class Ranking(tk.Canvas):
 
     def _desenhar(self):
         self.delete("all")
-        larg = self.winfo_width()
+        larg, alt = self.winfo_width(), self.winfo_height()
         if larg < 50:
             return
+        itens = max(5, min(10, int(alt / (18 * self.escala))))
+        linha = min(alt / itens, 26 * self.escala)
+        self.titulo.configure(text=f"Top {itens} por {self.rotulo}")
         if not self.dados:
             self.create_text(larg / 2, 60, text="Faça uma busca para ver os números.", fill=E.TEXTO_SUAVE, font=E.F_NORMAL)
             return
         barra = min(140, larg * .25)
         x1 = larg - 52
         x0 = x1 - barra
-        for i, (nome, n) in enumerate(self.dados):
-            y = self.LINHA * (i + .5)
+        for i, (nome, n) in enumerate(self.dados[:itens]):
+            y = linha * (i + .5)
             t = self.create_text(2, y, text=nome, anchor="w", fill=E.TEXTO, font=E.F_PEQUENA)
             while self.bbox(t)[2] > x0 - 10 and len(nome) > 4:
                 nome = nome[:-2].rstrip("…") + "…"
@@ -112,14 +115,14 @@ def milhar(n: int) -> str:
 
 # ------------------------------------------------------------ tela
 class TelaDashboard(ttk.Frame):
-    COLUNAS = (("data", "Data", 125, "center"), ("tipo", "Tipo de negócio", 230, "w"), ("local", "Local", 240, "w"),
+    COLUNAS = (("data", "Data", 140, "center"), ("tipo", "Tipo de negócio", 230, "w"), ("local", "Local", 240, "w"),
                ("situacao", "Situação", 110, "center"), ("leads", "Leads", 80, "center"), ("novos", "Novos", 80, "center"))
     CARDS = (("leads", "Leads salvos", "fornecedores"), ("telefone", "Com telefone", "telefone"),
              ("email", "Com e-mail", "email"), ("sem_site", "Sem site", "site"), ("semana", "Novos em 7 dias", "lucro"))
 
     def __init__(self, pai, app):
         super().__init__(pai)
-        self.app = app
+        self.app, self.recentes = app, []
         self.fontes = {k: {"dados": None, "erro": "", "quando": 0, "ocupada": False} for k in ("clima", "dolar")}
         area = AreaRolavel(self)
         area.pack(fill="both", expand=True)
@@ -181,16 +184,17 @@ class TelaDashboard(ttk.Frame):
                                                         ("detalhe", E.TEXTO_SUAVE, E.F_PEQUENA), ("fonte", E.TEXTO_SUAVE, (E.FONTE, 8)))):
                 partes[nome] = tk.Label(b, bg=E.BRANCO, fg=cor, font=fonte, anchor="w", justify="left")
                 partes[nome].grid(row=linha, column=1, sticky="w")
+            partes["detalhe"].grid(columnspan=2)
             if k != "hora":
                 ttk.Button(b, text="↻", width=2, style="Mini.TButton", command=lambda k=k: self._consultar(k)).grid(
-                    row=3, column=2, sticky="e")
+                    row=0, column=2, sticky="e")
             self.blocos[k] = partes
         b = self.blocos["dolar"]
         UI.desenhar(b["canvas"], "dolar", VERDE, 30)
         self.lb_variacao = tk.Label(b["quadro"], bg=E.BRANCO, font=E.F_NEGRITO)
         self.lb_variacao.grid(row=1, column=2, sticky="e")
         self.cv_serie = tk.Canvas(b["quadro"], height=20, width=100, bg=E.BRANCO, highlightthickness=0)
-        self.cv_serie.grid(row=4, column=1, columnspan=2, sticky="ew", pady=(2, 0))
+        self.cv_serie.grid(row=3, column=1, columnspan=2, sticky="ew", padx=(150, 0))
         self.cv_serie.bind("<Configure>", lambda e: self._desenhar_serie())
 
     def _distribuir_faixa(self):
@@ -207,35 +211,35 @@ class TelaDashboard(ttk.Frame):
 
     def _montar_panorama(self, corpo):
         c = self.panorama = painel(corpo)
-        c.pack(fill="x", pady=(0, 8))
+        c.pack(fill="both", expand=True, pady=(0, 8))
         cab = tk.Frame(c, bg=E.BRANCO)
-        cab.pack(fill="x", padx=14, pady=(10, 0))
+        cab.pack(fill="x", padx=14, pady=(8, 6))
         tk.Label(cab, text="Panorama de leads", bg=E.BRANCO, fg=E.TEXTO, font=E.F_TITULO).pack(side="left", padx=(0, 18))
         self.v_origem = tk.StringVar(self, value="todos")
         for valor, nome in (("todos", "Todos os leads"), ("ultima", "Última busca")):
             ttk.Radiobutton(cab, text=nome, value=valor, variable=self.v_origem, style="Branco.TRadiobutton",
                             command=self._mostrar_panorama).pack(side="left", padx=(0, 12))
-        self.lb_recorte = tk.Label(c, bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_PEQUENA, anchor="w")
-        self.lb_recorte.pack(fill="x", padx=14, pady=(2, 4))
+        self.lb_recorte = tk.Label(cab, bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_PEQUENA)
+        self.lb_recorte.pack(side="right")
         grade = tk.Frame(c, bg=E.BRANCO)
-        grade.pack(fill="x", padx=10, pady=(0, 10))
+        grade.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        grade.rowconfigure(0, weight=1)
         self.rankings = {}
-        for i, (k, titulo, icone) in enumerate((("cidades", "Top 10 por cidade", "local"),
-                                                ("categorias", "Top 10 por categoria", "relatorios"))):
+        for i, (k, titulo, icone) in enumerate((("cidades", "cidade", "local"),
+                                                ("categorias", "categoria", "relatorios"))):
             grade.columnconfigure(i, weight=1, uniform="ranking")
-            q = self._quadro(grade, titulo, icone)
+            q, lb = self._quadro(grade, "", icone)
             q.grid(row=0, column=i, sticky="nsew", padx=4)
-            self.rankings[k] = Ranking(q)
-            self.rankings[k].pack(fill="x", padx=12, pady=(0, 8))
+            self.rankings[k] = Ranking(q, lb, titulo)
+            self.rankings[k].pack(fill="both", expand=True, padx=12, pady=(0, 8))
 
     def _montar_recentes(self, corpo):
-        c = self._quadro(corpo, "Buscas recentes", "historico")
-        c.pack(fill="x", pady=(0, 8))
-        quadro, self.tv = E.tabela_com_rolagem(c, self.COLUNAS, 6, selectmode="browse")
-        for campo in ("tipo", "local"):
-            self.tv.column(campo, stretch=True)
-        quadro.pack(fill="x", padx=12, pady=(2, 10))
+        c, _ = self._quadro(corpo, "Buscas recentes", "historico")
+        c.pack(fill="both", expand=True, pady=(0, 8))
+        quadro, self.tv = E.tabela_com_rolagem(c, self.COLUNAS, 3, selectmode="browse")
+        quadro.pack(fill="both", expand=True, padx=12, pady=(2, 10))
         self.tv.bind("<Double-1>", self._abrir)
+        self.tv.bind("<Configure>", lambda e: self._mostrar_recentes(), add="+")
 
     @staticmethod
     def _quadro(pai, titulo, icone):
@@ -243,8 +247,9 @@ class TelaDashboard(ttk.Frame):
         cab = tk.Frame(c, bg=E.BRANCO)
         cab.pack(fill="x", padx=12, pady=(8, 4))
         UI.icone(cab, icone, VERDE, E.BRANCO, 16).pack(side="left", padx=(0, 8))
-        tk.Label(cab, text=titulo, font=E.F_TITULO, fg=E.TEXTO, bg=E.BRANCO).pack(side="left")
-        return c
+        lb = tk.Label(cab, text=titulo, font=E.F_TITULO, fg=E.TEXTO, bg=E.BRANCO)
+        lb.pack(side="left")
+        return c, lb
 
     # ------------------------------------------------------------ dados do banco
     def ao_mostrar(self):
@@ -257,10 +262,8 @@ class TelaDashboard(ttk.Frame):
             sub.configure(text="Empresas sem repetição" if k == "leads" else
                           f"{round(100 * r[k] / total)}% do total" if total else "Nenhum lead ainda")
         self._mostrar_panorama()
-        self.tv.delete(*self.tv.get_children())
-        for n, b in enumerate(leads.buscas()[:int(self.pref["linhas"])]):
-            self.tv.insert("", "end", iid=str(b["id"]), tags=("impar" if n % 2 else "par",), values=(
-                data_br(b["criada_em"]), b["tipo"], f"{b['cidade']} - {b['uf']}", b["situacao"], b["encontrados"], b["novos"]))
+        self.recentes = leads.buscas()[:int(self.pref["linhas"])]
+        self._mostrar_recentes()
         self._saudar()
         self._mostrar_hora()
         local = self._local()
@@ -271,6 +274,15 @@ class TelaDashboard(ttk.Frame):
         for k in self.fontes:
             self._mostrar_fonte(k)
         self._consultar_vencidas()
+
+    def _mostrar_recentes(self):
+        """Só as linhas que cabem: a lista completa fica no Histórico."""
+        altura = int(ttk.Style(self).lookup("Treeview", "rowheight"))
+        cabem = max(3, (self.tv.winfo_height() - round(altura * 1.2)) // altura)
+        self.tv.delete(*self.tv.get_children())
+        for n, b in enumerate(self.recentes[:cabem]):
+            self.tv.insert("", "end", iid=str(b["id"]), tags=("impar" if n % 2 else "par",), values=(
+                data_br(b["criada_em"]), b["tipo"], f"{b['cidade']} - {b['uf']}", b["situacao"], b["encontrados"], b["novos"]))
 
     def _mostrar_panorama(self):
         ultima = next((b for b in leads.buscas() if b["encontrados"]), None)

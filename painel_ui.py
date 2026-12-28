@@ -165,7 +165,7 @@ class Rodape(tk.Frame):
 
 
 class AreaRolavel(tk.Frame):
-    """Conteúdo com rolagem vertical quando não cabe na janela."""
+    """Conteúdo que ocupa a altura da janela, com rolagem vertical só quando não cabe."""
 
     def __init__(self, pai, fundo=E.FUNDO):
         super().__init__(pai, bg=fundo)
@@ -177,14 +177,22 @@ class AreaRolavel(tk.Frame):
         self.columnconfigure(0, weight=1)
         self.corpo = tk.Frame(self.canvas, bg=fundo)
         self._janela = self.canvas.create_window(0, 0, window=self.corpo, anchor="nw")
-        self.corpo.bind("<Configure>", self._ajustar)
+        self._agendado = None
         self.canvas.bind("<Configure>", self._ajustar)
+        # o corpo tem altura imposta e não avisa quando o conteúdo muda: quem avisa são os widgets de dentro
+        self.bind_all("<Configure>", self._mudou, add="+")
         self._roda_id = self.bind_all("<MouseWheel>", self._roda, add="+")
 
+    def _mudou(self, ev):
+        if self._agendado is None and str(ev.widget).startswith(str(self.corpo)):
+            self._agendado = E.agendar(self, 10, self._ajustar)
+
     def _ajustar(self, _=None):
-        self.canvas.itemconfigure(self._janela, width=self.canvas.winfo_width())
-        self.canvas.configure(scrollregion=self.canvas.bbox("all"))
-        if self.corpo.winfo_reqheight() > self.winfo_height() + 2:
+        self._agendado = None
+        largura, altura = self.canvas.winfo_width(), max(self.corpo.winfo_reqheight(), self.winfo_height())
+        self.canvas.itemconfigure(self._janela, width=largura, height=altura)
+        self.canvas.configure(scrollregion=(0, 0, largura, altura))
+        if altura > self.winfo_height():
             self.barra.grid(row=0, column=1, sticky="ns")
         else:
             self.barra.grid_remove()
