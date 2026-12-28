@@ -219,7 +219,6 @@ MIGRACOES = {
     );
     CREATE INDEX idx_oportunidade_eventos ON oportunidade_eventos (oportunidade_id, id);
     """,
-    7: "SELECT 1;",  # TEMPORÁRIO: dá lugar à migração 7 do módulo Marketing. Não incorporar assim.
     8: """
     CREATE TABLE clientes (
         id                  INTEGER PRIMARY KEY AUTOINCREMENT,
