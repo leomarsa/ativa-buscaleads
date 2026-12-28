@@ -13,6 +13,7 @@ import creditos
 import dashboard
 import database
 import estilo as E
+import fila
 import leads
 import paths
 import sobre
@@ -22,7 +23,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.6.2"
+VERSAO = "1.7.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("campanhas", "Campanhas", campanhas.TelaCampanhas),
@@ -46,6 +47,7 @@ class App(tk.Tk):
         E.aplicar_estilo(self)
         carregando.etapa("Abrindo o banco de dados…", 15)
         database.inicializar()
+        self.fila = fila.Fila(self)
         self._lateral_recolhida = database.obter_config("menu_recolhido") == "1"
         carregando.etapa("Montando a interface…", 30)
         self.columnconfigure(1, weight=1)
@@ -204,7 +206,7 @@ class App(tk.Tk):
         self.tela("config").abrir(aba)
 
     def ocupado(self) -> bool:
-        return (self.tela("buscar").tarefa is not None or self.tela("whatsapp").ocupado
+        return (self.tela("buscar").tarefa is not None or self.tela("whatsapp").ocupado or self.fila.ativa()
                 or any(self.tela(t).lista.verificacao for t in ("buscar", "fornecedores", "campanhas")))
 
     def recarregar(self):
@@ -212,6 +214,7 @@ class App(tk.Tk):
         for t in self._telas.values():
             t.destroy()
         self._telas.clear()
+        self.fila.recomecar()
         self.mostrar("dashboard")
         self.dados_alterados()
 
@@ -251,6 +254,9 @@ class App(tk.Tk):
 
     def sair(self):
         if self.tela("whatsapp").ocupado and not E.confirmar(self, "Sair", "Há uma operação do WhatsApp em andamento.\n\nSair mesmo assim?"):
+            return
+        if self.fila.ativa() and not E.confirmar(self, "Sair", "Há uma campanha em andamento. Com o programa fechado nada é enviado.\n\n"
+                                                 "Ao abrir de novo, ela volta pausada para você retomar. Sair mesmo assim?"):
             return
         tarefa = self.tela("buscar").tarefa
         if tarefa is not None:

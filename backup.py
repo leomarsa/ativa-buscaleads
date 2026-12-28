@@ -20,16 +20,20 @@ from pathlib import Path
 
 import cofre
 import database
+import disparos
+import imagens
 import paths
 import permissoes
 
 PREFIXO = "AtivaBuscaLEADs_Backup_"
 FORMATO = "AtivaBuscaLEADs-backup"
 MAGIA = b"ABLK\x01"
-BANCO, MANIFESTO, CREDENCIAIS, PLANILHAS = "dados/ativabuscaleads.db", "manifesto.json", "credenciais.json", "planilhas/"
+BANCO, MANIFESTO, CREDENCIAIS = "dados/ativabuscaleads.db", "manifesto.json", "credenciais.json"
+PLANILHAS, IMAGENS = "planilhas/", "imagens/"
 CONTEUDO = (("Leads", "leads"), ("Buscas", "buscas"), ("Números autorizados do WhatsApp", "whatsapp_autorizados"),
             ("Mensagens do WhatsApp", "whatsapp_mensagens"),
-            ("Listas de empresas", "listas"), ("Permissões do WhatsApp", "whatsapp_permissoes"), ("Configurações", "configuracoes"))
+            ("Listas de empresas", "listas"), ("Permissões do WhatsApp", "whatsapp_permissoes"),
+            ("Campanhas", "campanhas"), ("Modelos de mensagem", "modelos"), ("Configurações", "configuracoes"))
 LIMITE = 2 * 1024 ** 3
 
 
@@ -48,6 +52,7 @@ class Pacote:
     manifesto: dict
     credenciais: dict = field(default_factory=dict, repr=False)
     planilhas: dict = field(default_factory=dict, repr=False)
+    imagens: dict = field(default_factory=dict, repr=False)
     protegido: bool = False
 
 
@@ -118,6 +123,9 @@ def exportar(foto: tuple, pasta: str, senha: str = "", planilhas: bool = True) -
             z.writestr(CREDENCIAIS, json.dumps(levar, ensure_ascii=False))
         for a in arquivos:
             z.write(a, PLANILHAS + a.name)
+        for a in sorted(paths.subpasta(imagens.PASTA).iterdir()):
+            if imagens.NOME.fullmatch(a.name):
+                z.write(a, IMAGENS + a.name)
     dados = _cifrar(memoria.getvalue(), senha) if senha else memoria.getvalue()
     destino = pasta / f"{PREFIXO}{datetime.now():%Y-%m-%d_%H%M%S}.zip{'.aes' if senha else ''}"
     parcial = destino.with_name(destino.name + ".parcial")
@@ -160,13 +168,15 @@ def _ler_zip(caminho: Path, dados: bytes) -> Pacote:
             if manifesto.get("formato") != FORMATO:
                 raise ErroBackup("Este arquivo não é um backup do AtivaBuscaLEADs.")
             nomes = z.namelist()
-            planilhas = {}
+            planilhas, figuras = {}, {}
             for n in nomes:             # a leitura confere o CRC de cada arquivo
                 nome = n[len(PLANILHAS):]
                 if n.startswith(PLANILHAS) and nome and not set(nome) & set('/\\:') and nome.lower().endswith((".csv", ".xlsx")):
                     planilhas[nome] = z.read(n)
+                elif n.startswith(IMAGENS) and imagens.NOME.fullmatch(n[len(IMAGENS):]):
+                    figuras[n[len(IMAGENS):]] = z.read(n)
             return Pacote(caminho, z.read(BANCO), manifesto,
-                          json.loads(z.read(CREDENCIAIS)) if CREDENCIAIS in nomes else {}, planilhas)
+                          json.loads(z.read(CREDENCIAIS)) if CREDENCIAIS in nomes else {}, planilhas, figuras)
     except (zipfile.BadZipFile, KeyError, ValueError, AttributeError, NotImplementedError, RuntimeError, EOFError):
         raise ErroBackup("O arquivo está danificado ou não é um backup do AtivaBuscaLEADs.") from None
 
@@ -194,9 +204,15 @@ def _conferir_banco(dados: bytes) -> dict:
 def importar(p: Pacote) -> dict:
     """Troca os dados atuais pelos do pacote, na thread principal. Se algo falhar, os dados anteriores voltam."""
     anterior, bloqueados = database.fazer_backup("antes_importacao"), permissoes.bloqueados()
+    enviados = disparos.enviados()
     try:
         _gravar_banco(p.banco)
         permissoes.manter_bloqueios(bloqueados)         # quem pediu para sair depois do backup continua fora
+        disparos.manter_enviados(enviados)              # e quem já recebeu uma campanha não recebe de novo
+        disparos.recuperar()
+        for nome, conteudo in p.imagens.items():
+            if not imagens.existe(nome):
+                imagens.caminho(nome).write_bytes(conteudo)
         for nome, valor in p.credenciais.items():
             cofre.salvar(nome, valor)
     except BaseException:

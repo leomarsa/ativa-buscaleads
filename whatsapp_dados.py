@@ -127,7 +127,7 @@ def salvar_verificados(resultado: dict):
 
 
 # ------------------------------------------------------------ mensagens
-def _conferir(numero: str, lead_id):
+def _conferir(numero: str, lead_id, campanha_id=None):
     if not configurado() or not ativo():
         raise ErroEvolution("Configure e ative a integração na tela WhatsApp Connect antes de enviar.")
     con = database.conexao()
@@ -137,18 +137,19 @@ def _conferir(numero: str, lead_id):
     elif not con.execute("SELECT 1 FROM leads WHERE id = ?", (lead_id,)).fetchone():
         raise ErroEvolution("Este lead foi excluído.")
     else:
-        permissoes.conferir(numero)
+        permissoes.conferir(numero, campanha_id is not None)
 
 
-def registrar_envio(numero: str, texto: str, lead_id: int = None) -> dict:
-    """Registra antes de enviar, para nunca haver mensagem enviada sem histórico."""
+def registrar_envio(numero: str, texto: str, lead_id: int = None, imagem: str = "", campanha_id: int = None) -> dict:
+    """Registra antes de enviar, para nunca haver mensagem enviada sem histórico. Campanha exige autorização do número."""
     numero, texto = W.normalizar_numero(numero), texto.strip()
     if not texto:
         raise ErroEvolution("Escreva a mensagem.")
-    _conferir(numero, lead_id)
+    _conferir(numero, lead_id, campanha_id)
     with database.conexao() as con:
-        mid = con.execute("INSERT INTO whatsapp_mensagens (lead_id, instancia, numero, conteudo, status) "
-                          "VALUES (?, ?, ?, ?, 'enviando')", (lead_id, obter("instancia"), numero, texto)).lastrowid
+        mid = con.execute("INSERT INTO whatsapp_mensagens (lead_id, instancia, numero, conteudo, status, imagem, campanha_id) "
+                          "VALUES (?, ?, ?, ?, 'enviando', ?, ?)",
+                          (lead_id, obter("instancia"), numero, texto, imagem, campanha_id)).lastrowid
     return mensagem(mid)
 
 
@@ -156,7 +157,7 @@ def registrar_reenvio(mid: int) -> dict:
     m = mensagem(mid)
     if m["status"] != "falha":
         raise ErroEvolution("Só mensagens com falha podem ser reenviadas.")
-    _conferir(m["numero"], m["lead_id"])
+    _conferir(m["numero"], m["lead_id"], m["campanha_id"])
     with database.conexao() as con:
         con.execute("UPDATE whatsapp_mensagens SET status = 'enviando', erro = '', tentativas = tentativas + 1, "
                     "instancia = ? WHERE id = ?", (obter("instancia"), mid))
@@ -164,15 +165,17 @@ def registrar_reenvio(mid: int) -> dict:
 
 
 def concluir_envio(mid: int, mensagem_id: str = "", erro: Exception = None):
-    aviso = ""
+    aviso, incerto = "", False
     if erro is not None:
-        aviso = str(erro)
-        if not isinstance(erro, ErroEvolution) or erro.incerto:
+        aviso, incerto = str(erro), not isinstance(erro, ErroEvolution) or erro.incerto
+        if incerto:
             aviso += " A mensagem pode ter sido entregue: confira no WhatsApp antes de reenviar."
     with database.conexao() as con:
         con.execute(f"UPDATE whatsapp_mensagens SET status = ?, mensagem_id = ?, erro = ?, "
                     f"enviada_em = CASE WHEN ? THEN '' ELSE {AGORA} END WHERE id = ?",
                     ("falha" if aviso else "enviada", mensagem_id, aviso, bool(aviso), mid))
+        con.execute("UPDATE campanha_destinatarios SET situacao = ?, motivo = '' WHERE mensagem_id = ?",
+                    ("incerta" if incerto else "falha" if aviso else "enviada", mid))
 
 
 def recuperar_interrompidas():

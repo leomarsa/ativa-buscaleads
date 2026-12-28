@@ -2,8 +2,10 @@
 
 A chave vai no cabeçalho "apikey" e nunca aparece em mensagens de erro. HTTPS é obrigatório fora da rede local.
 """
+import base64
 import ipaddress
 import re
+from datetime import datetime, timedelta
 from urllib.parse import quote, urlparse
 
 import requests
@@ -206,3 +208,83 @@ class ClienteEvolution:
         d = self._req("POST", f"/message/sendText/{quote(validar_instancia(instancia))}",
                       {"number": numero, "text": texto, "linkPreview": False})
         return str((d.get("key") or {}).get("id") or "")
+
+    def enviar_imagem(self, instancia: str, numero: str, jpg: bytes, legenda: str) -> str:
+        d = self._req("POST", f"/message/sendMedia/{quote(validar_instancia(instancia))}",
+                      {"number": numero, "mediatype": "image", "mimetype": "image/jpeg", "caption": legenda,
+                       "media": base64.b64encode(jpg).decode(), "fileName": "imagem.jpg"}, timeout=90)
+        return str((d.get("key") or {}).get("id") or "")
+
+    # ------------------------------------------------------------ mensagens guardadas no servidor
+    def _buscar(self, instancia: str, onde: dict, pagina: int = 1) -> tuple:
+        """(registros, total de páginas) do banco de mensagens do servidor."""
+        d = self._req("POST", f"/chat/findMessages/{quote(validar_instancia(instancia))}",
+                      {"where": onde, "page": pagina, "offset": 100}, timeout=60)
+        m = d.get("messages") if isinstance(d, dict) else None
+        if not isinstance(m, dict) or not isinstance(m.get("records"), list):
+            raise ErroEvolution("O servidor não devolveu as mensagens recebidas.")
+        return [r for r in m["records"] if isinstance(r, dict)], int(m.get("pages") or 0)
+
+    def mensagem_guardada(self, instancia: str, mensagem_id: str) -> bool:
+        return bool(mensagem_id) and any((r.get("key") or {}).get("id") == mensagem_id
+                                         for r in self._buscar(instancia, {"key": {"id": mensagem_id}})[0])
+
+    def recebidas(self, instancia: str, desde: datetime, ate: datetime) -> list:
+        """Mensagens recebidas no período, sem grupos: [{id, numero, texto, em}]. Horários do computador.
+
+        numero fica vazio quando o WhatsApp só informou o identificador oculto (LID) do contato.
+        """
+        r, inicio = {}, desde
+        while inicio < ate:                                 # um dia por vez, para nenhuma consulta ficar grande demais
+            fim = min(inicio + timedelta(days=1), ate)
+            onde = {"messageTimestamp": {"gte": _iso(inicio), "lte": _iso(fim + timedelta(seconds=1))}}
+            pagina = paginas = 1
+            while pagina <= paginas:
+                registros, paginas = self._buscar(instancia, onde, pagina)
+                if paginas > MAX_PAGINAS:
+                    raise ErroEvolution("O servidor tem mensagens demais neste período para conferir as respostas.")
+                for m in map(_recebida, registros):
+                    if m:
+                        r[m["id"]] = m
+                pagina += 1
+            inicio = fim
+        return list(r.values())
+
+
+MAX_PAGINAS = 100
+
+
+def _iso(quando: datetime) -> str:
+    return quando.astimezone().isoformat(timespec="seconds")
+
+
+def _recebida(r: dict):
+    chave = r.get("key") if isinstance(r.get("key"), dict) else {}
+    jid = str(chave.get("remoteJid") or "")
+    if chave.get("fromMe") or not chave.get("id") or not jid.endswith(("@s.whatsapp.net", "@lid")):
+        return None
+    opcoes = (jid, chave.get("remoteJidAlt"), chave.get("senderPn"))
+    numero = next((str(j).split("@")[0].split(":")[0] for j in opcoes if str(j or "").endswith("@s.whatsapp.net")), "")
+    try:
+        em = datetime.fromtimestamp(int(r.get("messageTimestamp")))
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+    return {"id": str(chave["id"]), "numero": numero, "texto": _texto(r.get("message")), "em": em}
+
+
+def _texto(m, nivel=0) -> str:
+    """Texto ou legenda, ou o tipo da mensagem entre colchetes (áudio, figurinha)."""
+    if not isinstance(m, dict) or nivel > 4:
+        return "[mensagem sem texto]"
+    if isinstance(m.get("conversation"), str) and m["conversation"]:
+        return m["conversation"]
+    for v in m.values():
+        if isinstance(v, dict):
+            for c in ("text", "caption", "selectedDisplayText"):
+                if isinstance(v.get(c), str) and v[c]:
+                    return v[c]
+            if isinstance(v.get("message"), dict):          # mensagem temporária ou de visualização única
+                return _texto(v["message"], nivel + 1)
+    return next((f"[{n}]" for t, n in (("audioMessage", "áudio"), ("imageMessage", "imagem"), ("videoMessage", "vídeo"),
+                                       ("stickerMessage", "figurinha"), ("documentMessage", "documento"),
+                                       ("reactionMessage", "reação")) if t in m), "[mensagem sem texto]")

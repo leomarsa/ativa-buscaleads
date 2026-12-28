@@ -14,6 +14,7 @@ import permissoes
 import whatsapp_api as W
 import whatsapp_dados as D
 from componentes import data_br
+from fila import transmitir
 from tarefa import Tarefa
 
 TITULO = "WhatsApp Connect"
@@ -36,7 +37,7 @@ def enviar(widget, m, ao_terminar):
         D.concluir_envio(m["id"], mensagem_id, erro)
         ao_terminar(D.mensagem(m["id"])["erro"])
 
-    Tarefa(widget, lambda c, p: cliente.enviar_texto(m["instancia"], m["numero"], m["conteudo"]), None,
+    Tarefa(widget, lambda c, p: transmitir(cliente, m), None,
            lambda mid: fim(mid), lambda exc: fim(erro=exc))
 
 
