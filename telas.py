@@ -236,8 +236,10 @@ class TelaBusca(ttk.Frame):
         if not res["encontrados"]:
             self.lista.vazio = "Nenhuma empresa encontrada nesta busca."
         self.lista.definir(leads.listar(res["id"]), f"{p.tipo} {p.cidade} {p.uf}")
+        n, novos = res["encontrados"], res["novos"]
         self.lb_status.configure(text=" ".join(filter(None, (
-            r.mensagem, f"{res['encontrados']} leads encontrados em {duracao(segundos)}, {res['novos']} novos."))))
+            r.mensagem, f"{n} {'lead encontrado' if n == 1 else 'leads encontrados'} em {duracao(segundos)}, "
+                        f"{novos} {'novo' if novos == 1 else 'novos'}."))))
         self.app.dados_alterados()
         if r.situacao == "Incompleta":
             E.messagebox.showwarning("Busca incompleta", f"{r.mensagem}\n\nOs {res['encontrados']} leads encontrados foram "

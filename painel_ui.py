@@ -177,18 +177,34 @@ class AreaRolavel(tk.Frame):
         self.columnconfigure(0, weight=1)
         self.corpo = tk.Frame(self.canvas, bg=fundo)
         self._janela = self.canvas.create_window(0, 0, window=self.corpo, anchor="nw")
-        self._agendado = None
+        self._agendado = self._conferencia = None
         self.canvas.bind("<Configure>", self._ajustar)
+        self.canvas.bind("<Map>", self._agendar_ajuste, add="+")
         # o corpo tem altura imposta e não avisa quando o conteúdo muda: quem avisa são os widgets de dentro
         self.bind_all("<Configure>", self._mudou, add="+")
         self._roda_id = self.bind_all("<MouseWheel>", self._roda, add="+")
 
     def _mudou(self, ev):
-        if self._agendado is None and str(ev.widget).startswith(str(self.corpo)):
+        if str(ev.widget).startswith(str(self.corpo)):
+            self._agendar_ajuste()
+
+    def _agendar_ajuste(self, _=None):
+        if self._agendado is None:
             self._agendado = E.agendar(self, 10, self._ajustar)
+
+    def _conferir(self):
+        """O Tk não redimensiona o conteúdo de uma tela escondida: ao voltar a ela, a medida nova é imposta de novo."""
+        self._conferencia = None
+        largura = self.canvas.winfo_width()
+        if self.corpo.winfo_ismapped() and self.corpo.winfo_width() != largura and largura > 1:
+            self.canvas.itemconfigure(self._janela, width=largura - 1)
+            self.canvas.update_idletasks()
+            self._ajustar()
 
     def _ajustar(self, _=None):
         self._agendado = None
+        if self._conferencia is None:
+            self._conferencia = E.agendar(self, 60, self._conferir)
         largura, altura = self.canvas.winfo_width(), max(self.corpo.winfo_reqheight(), self.winfo_height())
         self.canvas.itemconfigure(self._janela, width=largura, height=altura)
         self.canvas.configure(scrollregion=(0, 0, largura, altura))
