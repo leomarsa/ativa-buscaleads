@@ -64,7 +64,7 @@ Quem é perdido por **Pediu para não receber** tem o número bloqueado também 
 
 ## Copiloto IA
 
-Faz buscas sozinho no dia e na hora marcados e monta a lista de campanha. Não usa inteligência artificial paga nem envia mensagens.
+Faz buscas sozinho no dia e na hora marcados, monta a lista de campanha e deixa as boas-vindas prontas para você aprovar. Não usa inteligência artificial paga e não envia nada sem a sua aprovação.
 
 1. Em **Copiloto IA > Nova tarefa**, escolha quando a tarefa se repete, o tipo de negócio, a cidade e a lista que recebe as empresas. A lista pode ser nova.
 2. **Executar agora** faz a tarefa na hora, sem mudar a agenda. **Pausar** deixa a tarefa parada; ao ativar, vale o próximo horário.
@@ -74,6 +74,18 @@ Faz buscas sozinho no dia e na hora marcados e monta a lista de campanha. Não u
 - O programa precisa estar aberto. Se estiver fechado no horário, a tarefa é feita uma vez quando ele abrir.
 - **Abrir o programa sozinho no horário** cria uma tarefa no Agendador do Windows, que abre o programa minimizado. A sessão do Windows precisa estar iniciada. Vem desligado.
 - Se a busca falhar, ela é repetida até duas vezes, com 15 minutos de intervalo. Uma busca feita à mão tem prioridade: a tarefa espera ela terminar.
+
+### Boas-vindas
+
+1. Na tarefa, marque **Preparar as boas-vindas** e escolha a saudação. As saudações ficam em **Marketing > Saudações** e precisam oferecer SAIR.
+2. Em **Copiloto IA > Para aprovar**, use **Enviar teste** para receber a mensagem no seu próprio número. Sem o teste confirmado, nenhum lote é liberado.
+3. Confira as empresas marcadas, edite ou recuse o que quiser e clique em **Aprovar**. Cada aprovação libera até 10 mensagens, e saem no máximo 10 por dia.
+4. Em **Respostas**, veja quem respondeu. Quem responde só SIM fica autorizado, quem responde SAIR é bloqueado, e as outras respostas esperam a sua decisão.
+
+- Entram só empresas novas: ficam de fora quem já recebeu mensagem, autorizou, pediu para sair, é cliente, está no funil ou não tem WhatsApp. Cada número recebe boas-vindas uma vez só, e uma empresa recusada não volta em outra busca.
+- As mensagens saem de segunda a sexta, das 9h às 17h, com pelo menos 5 minutos entre elas, e o programa precisa estar aberto. Antes de cada uma, ele lê as respostas.
+- O envio para sozinho se o WhatsApp desconectar, depois de três falhas seguidas ou de três pedidos de SAIR entre as últimas vinte empresas. **Parar envio**, desligar o Copiloto ou fechar o programa também param. O que não saiu volta para aprovar.
+- Essas empresas ainda não autorizaram receber mensagens. Muitas reclamações podem levar o WhatsApp a bloquear o número.
 
 O robô no pé do menu avisa quando uma busca ou uma tarefa termina. Clique nele para ver o que há para hoje e uma dica da tela aberta. Para ocultar, use o botão direito ou **Configurações > Geral**. Com a janela baixa ou o menu recolhido, aparece só a cabeça.
 
@@ -152,6 +164,7 @@ configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes
 agente_tela.py         tela Copiloto IA; agente.py é o relógio e agente_dados.py, as regras e o histórico
+boas_vindas.py         boas-vindas do Copiloto: preparo, aprovação e limites; boas_vindas_tela.py é a aba Para aprovar
 agendador.py           tarefa do Windows que abre o programa no horário
 mascote.py             robô do menu: animação e balões
 clientes.py            tela Clientes, ficha e importação; regras em clientes_dados.py

@@ -180,10 +180,12 @@ class AbaCampanhas(ttk.Frame):
 
 
 class AbaRespostas(ttk.Frame):
-    def __init__(self, pai, app, ao_mudar):
+    def __init__(self, pai, app, ao_mudar, boas_vindas=False):
+        """boas_vindas: só as respostas às mensagens do Copiloto."""
         super().__init__(pai)
-        self.app, self.ao_mudar = app, ao_mudar
-        ttk.Label(self, text="Respostas de quem recebeu mensagem do programa. Quem responde SAIR é bloqueado sozinho.",
+        self.app, self.ao_mudar, self.boas_vindas = app, ao_mudar, boas_vindas
+        ttk.Label(self, text="Quem responde só SIM fica autorizado; quem responde SAIR é bloqueado. As outras respostas esperam a sua decisão." if boas_vindas else
+                  "Respostas de quem recebeu mensagem do programa. Quem responde SAIR é bloqueado sozinho.",
                   style="Suave.TLabel").pack(anchor="w", pady=(0, 6))
         barra = ttk.Frame(self)
         barra.pack(fill="x", pady=(0, 6))
@@ -197,7 +199,7 @@ class AbaRespostas(ttk.Frame):
         q, self.tv = E.tabela_com_rolagem(self, (
             ("em", "Data", 145, "center"), ("empresa", "Empresa", 220, "w"), ("numero", "Número", 160, "center"),
             ("texto", "Resposta", 380, "w"), ("campanha", "Campanha", 180, "w"), ("situacao", "Situação", 135, "center")),
-            selectmode="browse")
+            ocultaveis=("campanha",) if boas_vindas else (), selectmode="browse")
         q.pack(fill="both", expand=True)
         for k, cor in ((P.AUTORIZOU, E.POSITIVO), (P.NAO_QUER, E.NEGATIVO)):
             self.tv.tag_configure(k, foreground=cor)
@@ -207,7 +209,7 @@ class AbaRespostas(ttk.Frame):
     def atualizar(self):
         sel = self.tv.selection()
         self.tv.delete(*self.tv.get_children())
-        self.respostas = {str(r["id"]): r for r in C.respostas()}
+        self.respostas = {str(r["id"]): r for r in C.respostas() if r["boas_vinda_id"] or not self.boas_vindas}
         for n, (iid, r) in enumerate(self.respostas.items()):
             self.tv.insert("", "end", iid=iid, tags=("impar" if n % 2 else "par", r["situacao"]), values=(
                 data_br(r["recebida_em"]), r["empresa"], formatar_numero(r["numero"]), " ".join(r["texto"].split()), r["campanha"],

@@ -1,6 +1,7 @@
 """Componentes visuais compartilhados pelas telas: cabeçalho, cards e tabela de leads."""
 import tkinter as tk
 import webbrowser
+from datetime import date
 from tkinter import filedialog, ttk
 from tkinter import font as tkfont
 from urllib.parse import quote
@@ -29,6 +30,14 @@ def cabecalho(pai, titulo, subtitulo):
 
 def data_br(texto: str) -> str:
     return f"{texto[8:10]}/{texto[5:7]}/{texto[:4]} {texto[11:16]}"
+
+
+def dia_hora(texto: str) -> str:
+    """2026-12-29 08:00 para 29/12, 08:00. Outro ano aparece."""
+    if not texto:
+        return ""
+    ano = "" if texto[:4] == str(date.today().year) else f"/{texto[:4]}"
+    return f"{texto[8:10]}/{texto[5:7]}{ano}, {texto[11:16]}"
 
 
 def painel(pai):

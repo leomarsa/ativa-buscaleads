@@ -1,10 +1,13 @@
-"""Tarefas programadas do Copiloto IA: regras, agenda e histórico. Quem executa é agente.py. Nenhuma mensagem é enviada."""
+"""Tarefas programadas do Copiloto IA: regras, agenda e histórico. Quem executa é agente.py. Nenhuma mensagem é enviada:
+as boas-vindas ficam prontas em boas_vindas.py, à espera de aprovação."""
 import json
 from datetime import date, datetime, timedelta
 
+import boas_vindas
 import busca
 import campanhas_dados
 import leads
+import marketing_dados
 from database import conexao, obter_config
 
 UMA, DIARIA, SEMANAL = "uma", "diaria", "semanal"
@@ -93,13 +96,16 @@ def situacao(t: dict) -> str:
         return "Pausada"
     if t["montar_lista"] and not t["lista_id"]:
         return "Sem lista"
+    if t["boas_vindas"] and not t["saudacao_id"]:
+        return "Sem saudação"
     if t["proxima"]:
         return "Nova tentativa" if t["tentativas"] else "Ativa"
     return t["ultima"]["situacao"] if t["ultima"] else "Não executada"
 
 
 def validar(d: dict, agora: datetime = None) -> dict:
-    """d: nome, parametros (busca.Parametros), montar_lista, lista (nome), repetir, dias, data (aaaa-mm-dd) e hora.
+    """d: nome, parametros (busca.Parametros), montar_lista, lista (nome), repetir, dias, data (aaaa-mm-dd), hora e, se houver,
+    boas_vindas e saudacao_id.
     Devolve as colunas prontas para gravar, menos a lista."""
     p = d["parametros"]
     try:
@@ -118,6 +124,15 @@ def validar(d: dict, agora: datetime = None) -> dict:
         raise ValueError("Marque pelo menos um dia da semana.")
     if r["montar_lista"] and not d["lista"].strip():
         raise ValueError("Informe o nome da lista ou desmarque Montar a lista.")
+    r["boas_vindas"], r["saudacao_id"] = int(bool(d.get("boas_vindas"))), d.get("saudacao_id") if d.get("boas_vindas") else None
+    if r["boas_vindas"]:
+        m = marketing_dados.obter(r["saudacao_id"]) if r["saudacao_id"] else None
+        if not m:
+            raise ValueError("Escolha a saudação ou desmarque Preparar as boas-vindas.")
+        try:
+            boas_vindas.conferir_texto(m["texto"])
+        except ValueError as exc:
+            raise ValueError(f"Saudação: {exc}") from None
     if not proxima(r, agora or datetime.now()):
         raise ValueError("A data e a hora já passaram. Escolha um horário futuro.")
     return r
@@ -244,8 +259,22 @@ def guardar(t: dict, execucao_id: int, r: busca.Resultado, segundos: int, agora:
             totais["na_lista"] = _por_na_lista(t["id"], obter_lista(t["id"]), s["id"])
         else:
             sit, mensagem = INCOMPLETA, "A lista da tarefa foi excluída. Abra a tarefa e escolha outra."
+    if t["boas_vindas"] and r.situacao != CANCELADA:
+        try:
+            totais["boas_vindas"] = boas_vindas.preparar(t, _para_receber(t, s["id"]), agora)
+        except ValueError as exc:
+            sit, mensagem = INCOMPLETA, f"{mensagem} Boas-vindas não preparadas: {exc}".strip()
     terminar(execucao_id, sit, mensagem, agora, **totais)
-    return {"situacao": sit, "mensagem": mensagem, "na_lista": 0, **totais}
+    return {"situacao": sit, "mensagem": mensagem, "na_lista": 0, "boas_vindas": 0, **totais}
+
+
+def _para_receber(t: dict, busca_id: int) -> list:
+    """As empresas da busca. Quando a tarefa monta uma lista, só as que estão nela: quem foi retirado não recebe."""
+    empresas = leads.listar(busca_id)
+    if not t["montar_lista"]:
+        return empresas
+    na_lista = {r[0] for r in conexao().execute("SELECT lead_id FROM lista_leads WHERE lista_id = ?", (obter_lista(t["id"]),))}
+    return [e for e in empresas if e["id"] in na_lista]
 
 
 def obter_lista(tarefa_id: int):

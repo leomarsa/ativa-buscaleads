@@ -31,7 +31,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.15.0"
+VERSAO = "1.16.0"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("agente", "Copiloto IA", agente_tela.TelaAgente),
         ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
@@ -332,8 +332,8 @@ class App(tk.Tk):
     def sair(self):
         if self.tela("whatsapp").ocupado and not E.confirmar(self, "Sair", "Há uma operação do WhatsApp em andamento.\n\nSair mesmo assim?"):
             return
-        if self.fila.ativa() and not E.confirmar(self, "Sair", "Há uma campanha em andamento. Com o programa fechado nada é enviado.\n\n"
-                                                 "Ao abrir de novo, ela volta pausada para você retomar. Sair mesmo assim?"):
+        if self.fila.ativa() and not E.confirmar(self, "Sair", "Há mensagens na fila de envio. Com o programa fechado nada é enviado.\n\n"
+                                                 "Ao abrir de novo, a campanha volta pausada e as boas-vindas voltam para você aprovar. Sair mesmo assim?"):
             return
         tarefa = self.tela("buscar").tarefa
         if tarefa is not None:

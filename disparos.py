@@ -28,6 +28,8 @@ SAIDAS_MINIMO, SAIDAS_TAXA = 20, 0.05
 DIAS_RESPOSTAS = 30
 SAIR = {"sair", "parar", "pare", "stop", "cancelar", "descadastrar", "remover", "nao quero receber", "nao quero mais receber",
         "nao quero receber mensagens", "nao quero mais mensagens", "nao me mande mais mensagens"}
+SIM = {"sim", "sim pode", "sim pode sim", "sim pode enviar", "sim pode mandar", "sim podem enviar", "sim por favor", "sim por gentileza", "sim quero",
+       "sim quero receber", "sim claro", "sim obrigado", "sim obrigada", "claro sim", "pode sim", "quero sim"}
 FORMATO = "%Y-%m-%d %H:%M:%S"
 
 
@@ -285,8 +287,9 @@ def previsao(c: dict, quantidade: int, agora: datetime = None) -> tuple:
 
 
 def ritmo() -> tuple:
-    """(último envio de campanha, quantos hoje), somando todas as campanhas: o número é o mesmo."""
-    r = _um("SELECT MAX(criada_em) AS ultimo, COALESCE(SUM(date(criada_em) = date('now', 'localtime')), 0) AS hoje "
+    """(último envio, contando as boas-vindas do Copiloto; quantos de campanha hoje), somando todas as campanhas: o número é o mesmo."""
+    r = _um("SELECT MAX(COALESCE(MAX(criada_em), ''), COALESCE((SELECT MAX(enviada_em) FROM boas_vindas), '')) AS ultimo, "
+            "COALESCE(SUM(date(criada_em) = date('now', 'localtime')), 0) AS hoje "
             "FROM whatsapp_mensagens WHERE campanha_id IS NOT NULL")
     return datetime.strptime(r["ultimo"], FORMATO) if r["ultimo"] else None, r["hoje"]
 
@@ -359,18 +362,28 @@ def excesso_de_saidas(c: dict) -> bool:
 
 
 # ------------------------------------------------------------ respostas
+def _limpar(texto: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", " ", simplificar(texto)).split())
+
+
+def respondeu_sim(texto: str) -> bool:
+    """Só um SIM sem mais nada a interpretar. "Sim, quanto custa?" fica para a pessoa ler."""
+    return _limpar(texto) in SIM
+
+
 def pediu_para_sair(texto: str) -> bool:
     """Só o que não deixa dúvida. O resto aparece na aba Respostas para a pessoa decidir."""
-    limpo = " ".join(re.sub(r"[^\w\s]", " ", simplificar(texto)).split())
+    limpo = _limpar(texto)
     return limpo in SAIR or limpo.split()[:1] == ["sair"] or ("sair" in limpo.split() and len(limpo.split()) <= 3)
 
 
 def _contatos() -> dict:
     """Quem recebeu mensagem nos últimos dias: {chave do número: data da primeira}."""
     r = {}
+    limite_ = f"datetime('now', 'localtime', '-{DIAS_RESPOSTAS} days')"
     for m in conexao().execute("SELECT numero, MIN(criada_em) AS desde FROM whatsapp_mensagens WHERE "
-                               "(lead_id IS NOT NULL OR campanha_id IS NOT NULL) AND "
-                               f"criada_em >= datetime('now', 'localtime', '-{DIAS_RESPOSTAS} days') GROUP BY numero"):
+                               f"(lead_id IS NOT NULL OR campanha_id IS NOT NULL) AND criada_em >= {limite_} GROUP BY numero "
+                               f"UNION ALL SELECT numero, enviada_em FROM boas_vindas WHERE enviada_em >= {limite_}"):
         chave = P.chave(m["numero"])
         r[chave] = min(r.get(chave, m["desde"]), m["desde"])
     return r
@@ -388,7 +401,7 @@ def leitura_desde() -> datetime:
 
 def gravar_respostas(mensagens: list, ate: datetime) -> dict:
     """mensagens: saída de ClienteEvolution.recebidas. Só guarda as de quem recebeu mensagem do programa."""
-    contatos, r = _contatos(), {"novas": 0, "sairam": 0, "sem_numero": 0}
+    contatos, r = _contatos(), {"novas": 0, "sairam": 0, "sim": 0, "sem_numero": 0}
     lidas = {x["mensagem_id"] for x in _todos("SELECT mensagem_id FROM whatsapp_recebidas")}
     for m in sorted(mensagens, key=lambda m: m["em"]):
         em = m["em"].strftime(FORMATO)
@@ -406,15 +419,24 @@ def gravar_respostas(mensagens: list, ate: datetime) -> dict:
             P.registrar([chave], P.NAO_QUER, "Resposta no WhatsApp", observacao=f"Respondeu: {m['texto'][:80]}")
         d = _um("SELECT id, campanha_id FROM campanha_destinatarios WHERE chave = ? AND situacao IN ('enviada', 'incerta', "
                 "'enviando') ORDER BY id DESC LIMIT 1", (chave,))
+        b = None if d else _um("SELECT id, texto, resposta FROM boas_vindas WHERE chave = ? AND enviada_em <> ''", (chave,))
+        sim = bool(b) and respondeu_sim(m["texto"]) and re.search(r"\bSIM\b", b["texto"]) is not None and chave not in P.atuais()
+        if sim:                     # a mensagem pediu SIM para continuar: a resposta é a autorização
+            P.registrar([chave], P.AUTORIZOU, "Resposta no WhatsApp", min(em[:10], date.today().isoformat()),
+                        f"Respondeu às boas-vindas: {m['texto'][:80]}")
         with conexao() as con:
-            con.execute("INSERT INTO whatsapp_recebidas (mensagem_id, numero, campanha_id, texto, saiu, recebida_em) "
-                        "VALUES (?, ?, ?, ?, ?, ?)", (m["id"], chave, d and d["campanha_id"], m["texto"][:1000], int(saiu), em))
+            con.execute("INSERT INTO whatsapp_recebidas (mensagem_id, numero, campanha_id, boas_vinda_id, texto, saiu, recebida_em) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?)", (m["id"], chave, d and d["campanha_id"], b and b["id"], m["texto"][:1000], int(saiu), em))
+            if b and b["resposta"] != "saiu":
+                con.execute("UPDATE boas_vindas SET resposta = ? WHERE id = ?",
+                            ("saiu" if saiu else "sim" if sim else b["resposta"] or "respondeu", b["id"]))
             if d:
                 con.execute("UPDATE campanha_destinatarios SET resposta = CASE WHEN ? OR resposta = 'saiu' THEN 'saiu' "
                             "ELSE 'respondeu' END WHERE id = ?", (saiu, d["id"]))
         lidas.add(m["id"])
         r["novas"] += 1
         r["sairam"] += saiu
+        r["sim"] += sim
     salvar_config("respostas_lidas_ate", ate.strftime(FORMATO))
     return r
 
@@ -428,14 +450,15 @@ def respostas() -> list:
             nomes[P.chave(numero)] = r["nome"]
     atuais = P.atuais()
     return [{**r, "empresa": nomes.get(r["numero"], ""), "situacao": atuais.get(r["numero"], {}).get("situacao", P.CONTATADO)}
-            for r in _todos("SELECT r.*, COALESCE(c.nome, '') AS campanha FROM whatsapp_recebidas r "
+            for r in _todos("SELECT r.*, COALESCE(c.nome, CASE WHEN r.boas_vinda_id IS NOT NULL THEN 'Boas-vindas' ELSE '' END) AS campanha FROM whatsapp_recebidas r "
                             "LEFT JOIN campanhas c ON c.id = r.campanha_id ORDER BY r.recebida_em DESC, r.id DESC LIMIT 1000")]
 
 
 def acompanhar() -> bool:
-    """Há campanha com envio recente, então vale consultar as respostas sozinho."""
+    """Há campanha ou boas-vindas com envio recente, então vale consultar as respostas sozinho."""
     return _um("SELECT EXISTS (SELECT 1 FROM whatsapp_mensagens WHERE campanha_id IS NOT NULL AND "
-               "criada_em >= datetime('now', 'localtime', '-7 days')) AS ha")["ha"] == 1
+               "criada_em >= datetime('now', 'localtime', '-7 days')) OR EXISTS (SELECT 1 FROM boas_vindas WHERE "
+               "enviada_em >= datetime('now', 'localtime', '-7 days')) AS ha")["ha"] == 1
 
 
 # ------------------------------------------------------------ backup

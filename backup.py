@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+import boas_vindas
 import cofre
 import database
 import disparos
@@ -206,11 +207,12 @@ def _conferir_banco(dados: bytes) -> dict:
 def importar(p: Pacote) -> dict:
     """Troca os dados atuais pelos do pacote, na thread principal. Se algo falhar, os dados anteriores voltam."""
     anterior, bloqueados = database.fazer_backup("antes_importacao"), permissoes.bloqueados()
-    enviados = disparos.enviados()
+    enviados, decididas = disparos.enviados(), boas_vindas.decididas()
     try:
         _gravar_banco(p.banco)
         permissoes.manter_bloqueios(bloqueados)         # quem pediu para sair depois do backup continua fora
         disparos.manter_enviados(enviados)              # e quem já recebeu uma campanha não recebe de novo
+        boas_vindas.manter_decididas(decididas)         # nem boas-vindas, nem quem foi recusado
         disparos.recuperar()
         for nome, conteudo in p.imagens.items():
             if not imagens.existe(nome):
