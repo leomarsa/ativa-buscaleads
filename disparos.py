@@ -136,24 +136,21 @@ def recuperar():
 
 # ------------------------------------------------------------ modelos
 def modelos() -> list:
-    return _todos("SELECT * FROM modelos ORDER BY nome COLLATE NOCASE")
+    """Os mesmos materiais da tela Marketing (marketing_dados.py)."""
+    return _todos("SELECT * FROM modelos WHERE uso = 'campanha' ORDER BY nome COLLATE NOCASE")
 
 
 def salvar_modelo(nome: str, texto: str, imagem: str):
-    """Um nome que já existe é substituído."""
+    """Um nome que já existe é substituído. Com outra imagem, o material deixa de ter arte editável."""
     nome = " ".join(nome.split())[:80]
     if not nome:
-        raise ValueError("Informe o nome do modelo.")
+        raise ValueError("Informe o nome do material.")
     if not texto.strip():
-        raise ValueError("Escreva a mensagem antes de salvar o modelo.")
+        raise ValueError("Escreva a mensagem antes de salvar.")
     with conexao() as con:
-        con.execute("INSERT INTO modelos (nome, texto, imagem) VALUES (?, ?, ?) ON CONFLICT (nome) DO UPDATE SET "
-                    "texto = excluded.texto, imagem = excluded.imagem", (nome, texto.strip(), imagem))
-
-
-def excluir_modelo(mid: int):
-    with conexao() as con:
-        con.execute("DELETE FROM modelos WHERE id = ?", (mid,))
+        con.execute("INSERT INTO modelos (nome, texto, imagem) VALUES (?, ?, ?) ON CONFLICT (uso, nome) DO UPDATE SET "
+                    "texto = excluded.texto, chamada = CASE WHEN imagem = excluded.imagem THEN chamada ELSE '' END, "
+                    "imagem = excluded.imagem", (nome, texto.strip(), imagem))
 
 
 # ------------------------------------------------------------ mensagem
