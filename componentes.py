@@ -312,6 +312,8 @@ class ListaLeads(ttk.Frame):
         m.add_separator()
         m.add_command(label="Enviar WhatsApp…", command=self.enviar_whatsapp,
                       state="normal" if len(self.selecionados()) == 1 and r["telefone"] else "disabled")
+        m.add_command(label="Copiar para lista de campanha…", command=self.adicionar_a_lista,
+                      state="normal" if any(x["_numero"] for x in self.selecionados()) else "disabled")
         m.add_command(label="Excluir…", command=self.excluir)
         m.tk_popup(ev.x_root, ev.y_root)
 
