@@ -186,6 +186,28 @@ def test_janela_importar(app):
     j.destroy()
 
 
+def test_janela_importar_nao_corta_os_botoes(app):
+    """Em qualquer largura de fonte: no Windows, a explicação ganhava uma linha depois de a janela ter tamanho fixo."""
+    import clientes
+    um_lead()
+    for extra in range(0, 60, 4):
+        original = clientes.ttk.Label
+        def rotulo(pai, **kw):
+            if str(kw.get("text", "")).startswith("Entram com"):
+                kw["text"] += " " + "i" * extra
+            return original(pai, **kw)
+        clientes.ttk.Label = rotulo
+        try:
+            j = clientes.JanelaImportar(app.tela("clientes"), app)
+        finally:
+            clientes.ttk.Label = original
+        for _ in range(3):
+            app.update()
+            time.sleep(0.01)
+        assert j.winfo_height() >= j.winfo_reqheight(), extra
+        j.destroy()
+
+
 def test_janela_busca_cnpj(app, monkeypatch):
     import clientes
     monkeypatch.setattr(emitente, "consultar_cnpj", lambda cnpj: {"razao_social": "EMPRESA LTDA", "cep": "78000000", "telefone": "6533221100",

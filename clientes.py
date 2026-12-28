@@ -310,8 +310,9 @@ class JanelaImportar(Janela):
         ttk.Button(linha, text="Selecionar todas", command=self._todas).pack(side="left")
         self.lb = ttk.Label(linha, style="Suave.TLabel")
         self.lb.pack(side="left", padx=10)
+        # com 600 ou mais, estilo.adaptar_rotulos refaria a quebra com a janela já aberta, e a linha a mais cortaria os botões
         ttk.Label(self.corpo, text="Entram com nome, telefone, e-mail, site e endereço. O CNPJ não vem do Google: complete depois em cada "
-                                   "cadastro.", style="Suave.TLabel", wraplength=720).grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
+                                   "cadastro.", style="Suave.TLabel", wraplength=580).grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self._carregar()
         self.abrir(en)
 
@@ -382,7 +383,7 @@ class TelaClientes(ttk.Frame):
         barra = ttk.Frame(self)
         barra.grid(row=2, column=0, sticky="ew", pady=(0, 5))
         self.v_texto, self.v_tipo, self.v_situacao = tk.StringVar(self), tk.StringVar(self, "Todos os tipos"), tk.StringVar(self, "Ativos")
-        CampoFiltro(barra, self.v_texto, "Filtrar por nome, documento, telefone ou cidade", 42).pack(side="left")
+        CampoFiltro(barra, self.v_texto, "Filtrar por nome, documento ou cidade", 42).pack(side="left")
         for var, valores, largura in ((self.v_tipo, self.TIPOS, 16), (self.v_situacao, self.SITUACOES, 16)):
             ttk.Combobox(barra, textvariable=var, values=list(valores), state="readonly", width=largura).pack(side="left", padx=(6, 0))
         for v in (self.v_texto, self.v_tipo, self.v_situacao):
