@@ -1,0 +1,64 @@
+import threading
+
+import pytest
+
+import busca
+
+P = dict(tipo="farmácias", uf="MT", cidade="Cuiabá")
+
+
+def test_busca_completa(motor, banco):
+    andamento = []
+    r = busca.executar(busca.Parametros(**P, bairro="Centro"), threading.Event(), andamento.append)
+    assert r.situacao == "Concluída" and len(r.linhas) == 3
+    pedido = motor.pedidos[0]
+    assert pedido["keywords"] == ["farmácias em Centro, Cuiabá - MT"]
+    assert (pedido["lat"], pedido["lon"]) == ("-15.5961", "-56.0967")
+    assert (pedido["lang"], pedido["country"], pedido["depth"]) == ("pt", "br", 5)
+    assert motor.jobs == {}                         # nada fica guardado no motor
+    assert ("3 empresas encontradas no Google Maps", 25) in andamento
+
+
+def test_filtro_de_telefone(motor, banco):
+    r = busca.executar(busca.Parametros(**P, so_telefone=True), threading.Event(), lambda i: None)
+    assert [l["place_id"] for l in r.linhas] == ["p1", "p2"]
+
+
+def test_cancelar_guarda_o_que_ja_foi_encontrado(motor, banco):
+    motor.modo = "lento"
+    parar = threading.Event()
+    r = busca.executar(busca.Parametros(**P), parar, lambda i: parar.set() if "empresas" in i[0] else None)
+    assert r.situacao == "Cancelada" and len(r.linhas) == 3
+    assert motor.jobs == {}
+
+
+def test_bloqueio_do_google_vira_busca_incompleta(motor, banco):
+    motor.modo = "bloqueio"
+    r = busca.executar(busca.Parametros(**P), threading.Event(), lambda i: None)
+    assert r.situacao == "Incompleta" and len(r.linhas) == 3
+    assert "O Google limitou" in r.mensagem
+
+
+@pytest.mark.parametrize("troca", [{"tipo": " "}, {"uf": ""}, {"cidade": "Cidade que não existe"}])
+def test_validacao(troca):
+    with pytest.raises(busca.ErroBusca):
+        busca.validar(busca.Parametros(**{**P, **troca}))
+
+
+def test_cidade_inteira_usa_grade_e_texto_com_hifen_nao_vira_opcao():
+    a = busca.montar_argumentos(busca.Parametros(tipo="--proxy=x", uf="MT", cidade="Cuiabá",
+                                                 abrangencia="Cidade inteira (demorada)"))
+    assert "--city=Cuiabá, Mato Grosso, Brasil" in a and "--grid" in a
+    assert a[a.index("--") + 1:] == ["--proxy=x em Cuiabá - MT"]
+
+
+def test_municipios():
+    assert len(busca.municipios()) == 27
+    assert sum(len(e["cidades"]) for e in busca.municipios().values()) == 5571
+
+
+@pytest.mark.parametrize("emails,redes,linha,pct", [
+    (True, True, "emails: 5/10 checked", 62.5), (True, True, "socials: 10/10 checked", 100),
+    (True, False, "emails: 10/10 checked", 100), (False, True, "socials: 0/10 checked", 75)])
+def test_percentual(emails, redes, linha, pct):
+    assert busca.Tradutor(busca.Parametros(**P, emails=emails, redes=redes))(linha)[1] == pct

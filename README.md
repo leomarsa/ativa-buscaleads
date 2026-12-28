@@ -1,0 +1,67 @@
+# AtivaBuscaLEADs
+
+Programa para Windows que busca empresas no Google Maps pelo tipo de negócio e pela cidade e monta uma lista de leads com nome, telefone, e-mail, site, categoria, endereço, nota e redes sociais. Uso interno da Ativa Soluções Tech.
+
+Tudo roda no próprio computador, sem chave de API. Os leads ficam em um banco SQLite local.
+
+## Instalar e abrir
+
+1. Instale o [Python](https://www.python.org/downloads/) 3.10 ou superior, com a opção tcl/tk marcada, e o Google Chrome.
+2. Execute `instalar.bat` uma vez.
+3. Abra pelo `iniciar.bat`.
+
+Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um navegador próprio, de cerca de 100 MB.
+
+## Como usar
+
+1. Em **Buscar leads**, informe o tipo de negócio, o estado e a cidade. O bairro é opcional.
+2. Escolha a abrangência e clique em **Buscar leads**. Dá para cancelar: o que já foi encontrado fica salvo.
+3. Exporte em CSV ou Excel. Com mais de um lead selecionado, a exportação leva só os selecionados.
+
+| Abrangência | O que faz |
+| --- | --- |
+| Rápida | Até cerca de 40 empresas |
+| Normal | Até cerca de 100 empresas |
+| Cidade inteira | Divide a cidade em 9 áreas e pesquisa uma por vez |
+
+**Meus leads** reúne todas as empresas encontradas, sem repetição. **Histórico** reabre ou repete uma busca.
+
+## Limites
+
+- O Google mostra no máximo cerca de 120 empresas por pesquisa.
+- E-mails e redes sociais só aparecem quando a empresa os publica no próprio site.
+- Muitas buscas grandes em sequência podem fazer o Google limitar a conexão por algumas horas.
+- Telefones e e-mails podem ser dados pessoais. Siga a LGPD ao entrar em contato.
+
+## Estrutura
+
+```text
+main.py                janela principal, menu e rodapé
+telas.py               busca, leads, histórico, configurações e sobre
+componentes.py         cards e tabela de leads
+busca.py               monta a busca, traduz o andamento e lê o resultado
+motor_busca.py         processo separado que executa o kit
+leads.py, database.py  SQLite: leads, histórico, migrações e backup
+exportacao.py          CSV e Excel
+estilo.py, ui_icons.py, responsive_layout.py   visual do AtivaLICITEI
+dados_base/            municípios brasileiros
+kit/                   Google Maps Scraper Kit 2.3.2, sem alterações
+data/                  banco, backups, exportações e registros (fora do Git)
+```
+
+O motor escuta apenas em `127.0.0.1`, na porta 8791, e é encerrado ao fechar o programa. Se uma busca falhar, veja `data/logs/ultima_busca.log`.
+
+## Testes
+
+```bat
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m pytest tests
+```
+
+Os testes usam um motor falso e não acessam o Google.
+
+## Créditos
+
+- [Google Maps Scraper Kit](https://github.com/Mahanaicoach/google-maps-scraper-kit) 2.3.2, de Mahan, sob licença MIT (`kit/LICENSE`). As versões posteriores usam outra licença (AGPL-3.0 ou comercial): não atualize a pasta `kit` sem avaliar isso.
+- Municípios: IBGE. Coordenadas: [GeoNames](https://www.geonames.org/), CC BY 4.0.
+- Contorno das cidades: © colaboradores do OpenStreetMap.
