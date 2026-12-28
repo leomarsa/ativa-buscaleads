@@ -174,7 +174,7 @@ class ListaLeads(ttk.Frame):
         self.lb_total.pack(side="left", padx=6)
         self.bt_verificar = ttk.Button(barra, text="Verificar WhatsApp", command=self.verificar_whatsapp)
         self.bt_verificar.pack(side="right", before=self.lb_total)       # o texto é o que encolhe, não os botões
-        self.bt_lista = ttk.Button(barra, text="Adicionar à lista", command=self.adicionar_a_lista)
+        self.bt_lista = ttk.Button(barra, text="Importar para lista", command=self.adicionar_a_lista)
         self.bt_lista.pack(side="right", padx=4, before=self.lb_total)
         self._timer = None
         self.v_texto.trace_add("write", self._digitou)
@@ -277,7 +277,7 @@ class ListaLeads(ttk.Frame):
             self.lb_total.configure(text=f"{n} selecionados" if n > 1 else "")
         for botao, ativo in ((self.bt_site, n == 1 and sel[0]["site"]), (self.bt_maps, n == 1),
                              (self.bt_fone, any(r["telefone"] for r in sel)), (self.bt_excluir, n),
-                             (self.bt_zap, n == 1 and sel[0]["telefone"]), (self.bt_lista, any(r["_numero"] for r in sel)),
+                             (self.bt_zap, n == 1 and sel[0]["telefone"]), (self.bt_lista, any(r["_numero"] for r in sel or self.visiveis)),
                              (self.bt_verificar, self.verificacao or any(r["_numero"] for r in self.visiveis)),
                              (self.bt_csv, self.visiveis), (self.bt_xlsx, self.visiveis)):
             botao.state(["!disabled" if ativo else "disabled"])
@@ -350,8 +350,10 @@ class ListaLeads(ttk.Frame):
             self._com_whatsapp("Enviar WhatsApp", lambda: self._abrir_mensagem(sel[0]))
 
     def adicionar_a_lista(self):
+        """Leva os selecionados ou, sem seleção, todos os da tela."""
         from campanhas import JanelaEscolherLista      # campanhas usa este módulo
-        JanelaEscolherLista(self, self.app, [r["id"] for r in self.selecionados()])
+        busca = "" if self.rotulo == "leads" else self.rotulo
+        JanelaEscolherLista(self, self.app, self.selecionados() or self.visiveis, busca)
 
     def _abrir_mensagem(self, lead):
         from whatsapp import JanelaMensagem      # whatsapp usa este módulo

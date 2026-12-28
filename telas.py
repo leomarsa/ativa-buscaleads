@@ -289,6 +289,7 @@ class TelaHistorico(ttk.Frame):
         acoes.grid(row=2, column=0, sticky="ew", pady=6)
         self.botoes = [ttk.Button(acoes, text="Ver resultados", style="Accent.TButton", command=self.ver),
                        ttk.Button(acoes, text="Repetir busca", command=self.repetir),
+                       ttk.Button(acoes, text="Importar para lista", command=self.importar),
                        ttk.Button(acoes, text="Excluir do histórico", style="Perigo.TButton", command=self.excluir)]
         for b in self.botoes:
             b.pack(side="left", padx=(0, 4))
@@ -308,8 +309,11 @@ class TelaHistorico(ttk.Frame):
         return self.buscas.get(sel[0]) if sel else None
 
     def _estado(self):
+        atual = self._atual()
         for b in self.botoes:
-            b.state(["!disabled" if self._atual() else "disabled"])
+            b.state(["!disabled" if atual else "disabled"])
+        if atual and not atual["encontrados"]:
+            self.botoes[2].state(["disabled"])
 
     def _dados(self, b):
         try:
@@ -335,6 +339,12 @@ class TelaHistorico(ttk.Frame):
         tela.lista.definir(leads.listar(b["id"]), f"{b['tipo']} {b['cidade']} {b['uf']}")
         tela.lb_status.configure(text=f"Resultados salvos da busca de {data_br(b['criada_em'])}.")
         self.app.mostrar("buscar")
+
+    def importar(self):
+        b = self._atual()
+        if b and b["encontrados"]:
+            from campanhas import JanelaEscolherLista
+            JanelaEscolherLista(self, self.app, leads.listar(b["id"]), f"{b['tipo']} {b['cidade']} {b['uf']}")
 
     def repetir(self):
         b = self._atual()

@@ -18,6 +18,17 @@ def qtd(n: int, um: str, varios: str) -> str:
     return f"{n} {um if n == 1 else varios}"
 
 
+def frase_entram(separadas: dict) -> str:
+    n = len(separadas["entram"])
+    return qtd(n, "empresa com telefone", "empresas com telefone") if n else "Nenhuma empresa com telefone nesta seleção"
+
+
+def frase_fora(separadas: dict) -> str:
+    fora = [qtd(len(separadas[c]), um, varios) for c, um, varios in (
+        ("sem_telefone", "sem telefone", "sem telefone"), ("bloqueados", "não quer receber", "não querem receber")) if separadas[c]]
+    return "Ficam de fora: " + " e ".join(fora) if fora else " "
+
+
 def frase_adicao(r: dict) -> str:
     """Resultado de campanhas_dados.adicionar em uma frase para a tela."""
     partes = [qtd(r["novas"], "empresa adicionada", "empresas adicionadas")]
@@ -65,7 +76,7 @@ class EmpresasDaLista(ListaLeads):
     def abrir(self, lista):
         """lista: registro de campanhas_dados.listas(), ou None."""
         self.lista_id = lista["id"] if lista else None
-        self.vazio = "Nenhuma empresa nesta lista. Use Adicionar empresas." if lista else "Crie uma lista para começar."
+        self.vazio = "Nenhuma empresa nesta lista. Use Importar busca." if lista else "Crie uma lista para começar."
         self.definir(C.empresas(lista["id"]) if lista else [], lista["nome"] if lista else "lista")
 
     def recarregar(self):
@@ -183,7 +194,7 @@ class TelaCampanhas(ttk.Frame):
         self.cb.pack(side="left")
         self.cb.bind("<<ComboboxSelected>>", lambda e: self._abrir(self.listas[self.cb.current()]["id"]))
         ttk.Button(barra, text="Nova lista", style="Accent.TButton", command=self.nova).pack(side="left", padx=(6, 4))
-        self.botoes = [ttk.Button(barra, text="Adicionar empresas", command=self.adicionar),
+        self.botoes = [ttk.Button(barra, text="Importar busca", command=self.adicionar),
                        ttk.Button(barra, text="Renomear", command=self.renomear),
                        ttk.Button(barra, text="Excluir lista", style="Perigo.TButton", command=self.excluir)]
         for b in self.botoes:
@@ -194,6 +205,11 @@ class TelaCampanhas(ttk.Frame):
     def ao_mostrar(self):
         self._abrir(self._atual)
         self._listar_permissoes()
+
+    def abrir_lista(self, lista_id):
+        self._atual = lista_id
+        self.nb.select(0)
+        self.app.mostrar("campanhas")
 
     def _mudou(self):
         """Totais e permissões, sem reabrir a lista."""
@@ -335,30 +351,31 @@ class Janela(tk.Toplevel):
 class JanelaEmpresas(Janela):
     """Cria uma lista, ou completa uma existente, a partir de uma busca e de filtros. lista_id fica None se nada foi feito."""
 
-    TODOS = "Todos os leads"
+    VAZIA, TODOS = "Nenhuma por enquanto (lista vazia)", "Todos os leads"
     SITES = {"Tanto faz": "", "Com site": "com", "Sem site": "sem"}
     NOTAS = {"Qualquer nota": None, "3,0 ou mais": 3.0, "4,0 ou mais": 4.0, "4,5 ou mais": 4.5}
 
     def __init__(self, pai, app, lista=None):
-        super().__init__(pai, "Adicionar empresas" if lista else "Nova lista", "Adicionar" if lista else "Criar lista")
+        super().__init__(pai, "Importar busca" if lista else "Nova lista", "Importar" if lista else "Criar lista")
         self.app, self.lista, self.lista_id, self.registros = app, lista, None, []
         if lista:
             ttk.Label(self.corpo, text=lista["nome"], style="Titulo.TLabel", wraplength=460).grid(
                 row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
         else:
             self.en_nome = self.campo(0, "Nome da lista", ttk.Entry(self.corpo, width=48))
-        self.origens = {self.TODOS: None}
+        self.origens = {} if lista else {self.VAZIA: None}
         for b in leads.buscas():
             if b["encontrados"]:
                 local = ", ".join(t for t in (b["bairro"], b["cidade"]) if t)
                 self.origens[f"{b['tipo']} em {local} - {b['uf']} · {data_br(b['criada_em'])} · nº {b['id']}"] = b["id"]
+        self.origens[self.TODOS] = None
         self.cb = {}
         for n, (chave, rotulo, valores) in enumerate((("origem", "Busca", list(self.origens)), ("cidade", "Cidade", []),
                                                       ("categoria", "Categoria", []), ("nota", "Nota", list(self.NOTAS)),
                                                       ("site", "Site", list(self.SITES))), start=1):
             cb = self.cb[chave] = self.campo(n, rotulo, ttk.Combobox(self.corpo, values=valores, state="readonly", width=60))
             cb.bind("<<ComboboxSelected>>", lambda e, c=chave: self._carregar() if c == "origem" else self._contar())
-        for chave, valor in (("origem", self.TODOS), ("nota", "Qualquer nota"), ("site", "Tanto faz")):
+        for chave, valor in (("origem", next(iter(self.origens))), ("nota", "Qualquer nota"), ("site", "Tanto faz")):
             self.cb[chave].set(valor)
         self.lb = ttk.Label(self.corpo, font=E.F_NEGRITO, wraplength=520)
         self.lb.grid(row=6, column=0, columnspan=2, sticky="w", pady=(10, 0))
@@ -368,7 +385,8 @@ class JanelaEmpresas(Janela):
         self.abrir(self.cb["origem"] if lista else self.en_nome)
 
     def _carregar(self):
-        self.registros = leads.listar(self.origens[self.cb["origem"].get()])
+        origem = self.cb["origem"].get()
+        self.registros = [] if origem == self.VAZIA else leads.listar(self.origens[origem])
         for chave, todas, valores in (("cidade", "Todas as cidades", {f"{r['cidade']} - {r['uf']}" for r in self.registros}),
                                       ("categoria", "Todas as categorias", {r["categoria"] for r in self.registros} - {""})):
             self.cb[chave].configure(values=[todas, *sorted(valores, key=str.casefold)])
@@ -381,37 +399,37 @@ class JanelaEmpresas(Janela):
                                    self.SITES[self.cb["site"].get()]))
 
     def _contar(self):
-        s = self._escolhidas()
-        n = len(s["entram"])
-        self.lb.configure(text=qtd(n, "empresa com telefone", "empresas com telefone") if n else "Nenhuma empresa com telefone nesta seleção")
-        fora = [qtd(len(s[c]), um, varios) for c, um, varios in (
-            ("sem_telefone", "sem telefone", "sem telefone"), ("bloqueados", "não quer receber", "não querem receber")) if s[c]]
-        self.lb_fora.configure(text="Ficam de fora: " + " e ".join(fora) if fora else " ")
-        self.bt.state(["!disabled" if n else "disabled"])
+        s, vazia = self._escolhidas(), self.cb["origem"].get() == self.VAZIA
+        self.lb.configure(text="A lista começa vazia. Importe as buscas depois." if vazia else frase_entram(s))
+        self.lb_fora.configure(text=frase_fora(s))
+        self.bt.state(["!disabled" if s["entram"] or vazia else "disabled"])
 
     def confirmar(self):
         try:
             lista_id = self.lista["id"] if self.lista else C.criar(self.en_nome.get())
         except ValueError as exc:
             return E.erro(self, str(exc), self.title())
-        self.app.avisar(frase_adicao(C.adicionar(lista_id, [r["id"] for r in self._escolhidas()["entram"]])))
+        entram = [r["id"] for r in self._escolhidas()["entram"]]
+        self.app.avisar(frase_adicao(C.adicionar(lista_id, entram)) if entram else "Lista criada")
         self.lista_id = lista_id
         self.destroy()
 
 
 class JanelaEscolherLista(Janela):
-    """Leva os leads selecionados para uma lista existente ou nova. Digitar um nome novo cria a lista."""
+    """Leva empresas para uma lista existente ou nova. Digitar um nome novo cria a lista. sugestao: nome proposto."""
 
-    def __init__(self, pai, app, ids):
-        super().__init__(pai, "Adicionar à lista", "Adicionar")
-        self.app, self.ids, self.listas = app, ids, {l["nome"]: l["id"] for l in C.listas()}
-        ttk.Label(self.corpo, text=qtd(len(ids), "lead selecionado", "leads selecionados"), style="Titulo.TLabel").grid(
-            row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
-        self.cb = self.campo(1, "Lista", ttk.Combobox(self.corpo, values=list(self.listas), width=44))
-        if self.listas:
-            self.cb.current(0)
-        ttk.Label(self.corpo, text="Escolha uma lista ou digite um nome para criar outra.", style="Suave.TLabel").grid(
-            row=2, column=0, columnspan=2, sticky="w")
+    def __init__(self, pai, app, registros, sugestao=""):
+        super().__init__(pai, "Importar para lista de campanha", "Importar")
+        self.app, self.listas = app, {l["nome"]: l["id"] for l in C.listas()}
+        s = C.separar(registros)
+        self.ids = [r["id"] for r in s["entram"]]
+        ttk.Label(self.corpo, text=frase_entram(s), style="Titulo.TLabel").grid(row=0, column=0, columnspan=2, sticky="w")
+        ttk.Label(self.corpo, text=frase_fora(s), style="Suave.TLabel").grid(row=1, column=0, columnspan=2, sticky="w", pady=(0, 6))
+        self.cb = self.campo(2, "Lista", ttk.Combobox(self.corpo, values=list(self.listas), width=48))
+        self.cb.set((sugestao[:1].upper() + sugestao[1:80]) or next(iter(self.listas), ""))
+        ttk.Label(self.corpo, text="Use este nome, digite outro ou escolha uma lista que já existe.", style="Suave.TLabel").grid(
+            row=3, column=0, columnspan=2, sticky="w")
+        self.bt.state(["!disabled" if self.ids else "disabled"])
         self.abrir(self.cb)
 
     def confirmar(self):
@@ -421,8 +439,12 @@ class JanelaEscolherLista(Janela):
             lista_id = lista_id or C.criar(nome)
         except ValueError as exc:
             return E.erro(self, str(exc), self.title())
-        self.app.avisar(frase_adicao(C.adicionar(lista_id, self.ids)))
+        frase = frase_adicao(C.adicionar(lista_id, self.ids))
+        app = self.app
+        app.avisar(frase)
         self.destroy()
+        if E.messagebox.askyesno("Importar para lista de campanha", f"{frase}.\n\nAbrir a lista \"{nome}\" agora?", parent=app):
+            app.tela("campanhas").abrir_lista(lista_id)
 
 
 class JanelaAutorizacao(Janela):
