@@ -15,13 +15,13 @@ if not exist "%ISCC%" (
 )
 
 echo [1/3] Instalando dependencias...
-if not exist "%PY%" call instalar.bat /silencioso
+if not exist "%PY%" call "%~dp0instalar.bat" /silencioso
 if not exist "%PY%" goto :falha
 "%PY%" -m pip install --disable-pip-version-check -q -r requirements.txt -r requirements-build.txt
 if errorlevel 1 goto :falha
 
 echo [2/3] Gerando executavel...
-call build_exe.bat
+call "%~dp0build_exe.bat"
 if errorlevel 1 goto :falha
 
 echo [3/3] Gerando instalador...
