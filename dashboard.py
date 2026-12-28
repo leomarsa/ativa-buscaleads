@@ -145,6 +145,9 @@ class TelaDashboard(ttk.Frame):
         bt = ttk.Button(topo, width=3, command=lambda: self.app.configurar("dashboard"))
         UI.botao(bt, "config", E.TEXTO)
         bt.pack(side="right", padx=6)
+        bt = ttk.Button(topo, command=lambda: self.app.mostrar("info"))
+        UI.botao(bt, "apoio", E.TEXTO, " Apoie o projeto")
+        bt.pack(side="right")
 
     def _montar_cards(self, corpo):
         f = ttk.Frame(corpo)

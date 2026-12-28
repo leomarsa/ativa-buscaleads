@@ -58,7 +58,7 @@ class ListaLeads(ttk.Frame):
 
     COLUNAS = (("nome", "Nome", 250, "w"), ("telefone", "Telefone", 135, "w"), ("email", "E-mail", 210, "w"),
                ("site", "Site", 200, "w"), ("categoria", "Categoria", 150, "w"), ("endereco", "Endereço", 330, "w"),
-               ("cidade", "Cidade", 120, "w"), ("nota", "Nota", 55, "center"), ("avaliacoes", "Avaliações", 80, "center"),
+               ("cidade", "Cidade", 120, "w"), ("nota", "Nota", 75, "center"), ("avaliacoes", "Avaliações", 110, "center"),
                ("instagram", "Instagram", 190, "w"), ("facebook", "Facebook", 190, "w"))
     FILTROS = {"Todos": lambda r: True, "Com telefone": lambda r: r["telefone"], "Com e-mail": lambda r: r["email"],
                "Com site": lambda r: r["site"], "Sem site": lambda r: not r["site"],

@@ -8,23 +8,25 @@ from tkinter import messagebox, ttk
 
 import busca
 import configuracoes
+import creditos
 import dashboard
 import database
 import estilo as E
 import leads
 import paths
+import sobre
 import telas
 import ui_icons as UI
 import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.1.0"
+VERSAO = "1.2.0"
 LATERAL, LATERAL_ATIVO, LATERAL_HOVER = "#102B49", "#1D4961", "#193B56"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
-        ("info", "Sobre", telas.TelaSobre))
+        ("info", "Sobre", sobre.TelaSobre))
 
 
 class App(tk.Tk):
@@ -157,16 +159,17 @@ class App(tk.Tk):
         self.lb_dados.pack(side="right", padx=14)
         credito = tk.Frame(r, bg=E.BRANCO)
         credito.pack(expand=True)
-        for texto, cor, fonte in (("Desenvolvido por", E.TEXTO_SUAVE, E.F_PEQUENA),
-                                  ("Leomar Soares de Almeida", "#102B49", (E.FONTE, 9, "bold"))):
-            tk.Label(credito, text=texto, fg=cor, bg=E.BRANCO, font=fonte).pack(side="left", padx=2, pady=4)
+        tk.Label(credito, text="Desenvolvido por", fg=E.TEXTO_SUAVE, bg=E.BRANCO, font=E.F_PEQUENA).pack(side="left", padx=2, pady=4)
+        sobre.Link(credito, creditos.DESENVOLVEDOR, lambda: self.mostrar("info"), "#102B49", (E.FONTE, 9, "bold")).pack(
+            side="left", padx=2, pady=4)
         self._partes_rodape = ()
         r.bind("<Configure>", lambda e: self._ajustar_rodape(e.width))
         self._rodape_padrao()
 
     def _ajustar_rodape(self, largura):
-        """Em janela estreita, o caminho do banco sai do rodapé."""
-        self.lb_dados.configure(text="  ·  ".join(self._partes_rodape[0 if largura > 1250 else 1:]))
+        """Em janela estreita, saem do rodapé o caminho e depois o tamanho do banco."""
+        partes = self._partes_rodape[0 if largura > 1250 else 1:]
+        self.lb_dados.configure(text="  ·  ".join(partes if largura > 900 else partes[:1] + partes[-1:]))
 
     def _rodape_padrao(self):
         self._aviso = None

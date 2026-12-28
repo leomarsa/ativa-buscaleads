@@ -267,7 +267,7 @@ class AbaDashboard(ttk.Frame):
 
 class AbaBackup(ttk.Frame):
     COLUNAS = (("arquivo", "Arquivo", 340, "w"), ("tipo", "Tipo", 190, "w"), ("data", "Data", 130, "center"),
-               ("tamanho", "Tamanho", 80, "e"), ("pasta", "Pasta", 380, "w"))
+               ("tamanho", "Tamanho", 100, "e"), ("pasta", "Pasta", 380, "w"))
 
     def __init__(self, pai, app):
         super().__init__(pai, padding=10)

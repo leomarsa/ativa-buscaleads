@@ -53,7 +53,8 @@ Se a instância também for usada por outro sistema, reiniciar, desconectar ou e
 main.py                janela principal, menu e rodapé
 carregamento.py        tela de carregamento
 dashboard.py           tela inicial; indicadores.py consulta clima e dólar
-telas.py               busca, leads, histórico e sobre
+telas.py               busca, leads e histórico
+sobre.py, creditos.py  tela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 whatsapp.py            telas do WhatsApp; whatsapp_api.py e whatsapp_dados.py fazem a conexão e o histórico

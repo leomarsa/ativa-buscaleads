@@ -1,4 +1,4 @@
-"""Telas do programa: busca, leads, histórico e sobre."""
+"""Telas do programa: busca, leads e histórico."""
 import json
 import time
 import tkinter as tk
@@ -329,29 +329,3 @@ class TelaHistorico(ttk.Frame):
             leads.excluir_busca(b["id"])
             self.ao_mostrar()
             self.app.dados_alterados()
-
-
-class TelaSobre(ttk.Frame):
-    TEXTO = (
-        "O AtivaBuscaLEADs encontra empresas no Google Maps pelo tipo de negócio e pela cidade. A busca roda neste "
-        "computador, e os leads ficam no banco de dados local.",
-        "Uso responsável: muitas buscas grandes em sequência podem fazer o Google limitar sua conexão por algumas horas. "
-        "Telefones e e-mails podem ser dados pessoais. Siga a LGPD: tenha uma finalidade legítima, identifique-se no contato "
-        "e pare quando a pessoa pedir.",
-        "Clima: Open-Meteo. Dólar: AwesomeAPI e Banco Central. CNPJ: BrasilAPI. CEP: ViaCEP. O WhatsApp usa a Evolution API "
-        "configurada por você.",
-        "Motor de busca: Google Maps Scraper Kit 2.3.2, de Mahan (github.com/Mahanaicoach), licença MIT, em kit\\LICENSE.",
-        "Municípios e população: IBGE. Coordenadas: GeoNames, licença CC BY 4.0. Municípios sem coordenadas: "
-        "© colaboradores do OpenStreetMap.")
-
-    def __init__(self, pai, app):
-        super().__init__(pai)
-        self.columnconfigure(0, weight=1)
-        cabecalho(self, "Sobre o AtivaBuscaLEADs", f"Versão {app.versao} · Ativa Soluções Tech").grid(
-            row=0, column=0, sticky="ew", pady=(0, 6))
-        c = painel(self)
-        c.grid(row=1, column=0, sticky="ew")
-        for t in self.TEXTO:
-            lb = tk.Label(c, text=t, bg=E.BRANCO, fg=E.TEXTO, font=E.F_NORMAL, justify="left", anchor="w", wraplength=700)
-            lb.pack(fill="x", padx=14, pady=8)
-            lb.bind("<Configure>", lambda e, w=lb: w.configure(wraplength=max(200, e.width - 8)))
