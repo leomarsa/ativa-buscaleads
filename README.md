@@ -60,7 +60,7 @@ A tabela mostra uma página por vez, com as setas para mudar de página no rodap
 4. Dois cliques no cartão abrem a **ficha**, com os dados da negociação, o histórico e as mensagens de WhatsApp. O botão direito mostra todas as ações.
 5. Encerre com **Marcar como ganho** ou **Marcar como perdido**. Em **Funil > Encerradas**, veja os resultados, mude a data de retorno ou traga a empresa de volta.
 
-Quem é perdido por **Pediu para não receber** tem o número bloqueado também nas campanhas e não volta ao funil. Uma empresa com histórico no funil não pode ser excluída; se entrou por engano, use antes **Retirar do funil**. A lista de serviços é editada em **Funil > Serviços**.
+Quem é perdido por **Pediu para não receber** tem o número bloqueado também nas campanhas e não volta ao funil. Uma empresa com histórico no funil não pode ser excluída; se entrou por engano, use antes **Retirar do funil**. A lista de serviços vem da tela **Serviços**.
 
 ## Clientes
 
@@ -72,6 +72,16 @@ Quem é perdido por **Pediu para não receber** tem o número bloqueado também 
 6. Com várias empresas selecionadas, todas entram de uma vez com os dados do Google. Depois, **Completar dados**, na ficha de cada uma, procura o resto.
 
 Os dados ficam só no banco local e entram no backup. As consultas enviam só o CEP, o CNPJ e o domínio do site.
+
+## Produtos e serviços
+
+**Produtos** reúne equipamentos e materiais para venda, locação ou os dois. **Serviços** reúne o que a empresa oferece. As duas telas têm filtro por categoria e situação, ordenação pelo título da coluna, **Duplicar**, **Inativar** e exportação em CSV e Excel.
+
+- O código em branco é numerado sozinho (P0001, S0001). Código e nome não se repetem.
+- Preço em branco quer dizer que ainda não foi definido, e o filtro **Sem preço** mostra quem falta completar. Com custo e preço, a ficha mostra a margem sobre o preço de venda.
+- Quantidade em branco quer dizer que o estoque não é controlado. Com quantidade igual ou menor que o mínimo, o produto aparece em **Estoque baixo**. A quantidade é ajustada à mão: vendas e locações não dão baixa.
+- O serviço com **Oferecer no Funil de vendas** marcado aparece ao adicionar empresas ao funil e ao fechar uma venda. Trocar o nome também muda as negociações abertas; as encerradas guardam o nome da época.
+- Na atualização, a lista que ficava em **Funil > Serviços** passa para este cadastro, junto com os serviços do portal da Ativa, sem preço.
 
 ## Marketing
 
@@ -127,6 +137,7 @@ configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes
 clientes.py            tela Clientes, ficha e importação; regras em clientes_dados.py
+catalogo.py            telas Produtos e Serviços e suas fichas; regras em catalogo_dados.py
 funil.py               quadro e negociações encerradas; janelas em funil_janelas.py e regras em funil_dados.py
 campanhas.py           listas de empresas e permissões; dados em campanhas_dados.py e permissoes.py
 disparos.py            campanhas: mensagem, público, regras de disparo e respostas; telas em disparos_tela.py

@@ -1,4 +1,4 @@
-"""Exportação de leads e clientes para CSV e Excel."""
+"""Exportação das tabelas para CSV e Excel."""
 import csv
 import re
 import unicodedata
@@ -64,6 +64,8 @@ def _excel(registros, destino, colunas, titulo):
                 cel.data_type = "s"          # texto, mesmo começando com "="
             if campo == "nota":
                 cel.number_format = "0.0"
+            elif isinstance(valor, float):
+                cel.number_format = "#,##0.00"
             if n % 2:
                 cel.fill = par
     for c, (_, _, largura) in enumerate(colunas, start=1):

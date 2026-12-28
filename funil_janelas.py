@@ -258,16 +258,6 @@ class JanelaDados(JanelaFunil):
                  **{k: self.ler(k) for k in ("contato", "decisor", "servico", "necessidade", "prazo")})
 
 
-class JanelaServicos(JanelaFunil):
-    def __init__(self, pai):
-        super().__init__(pai, "Serviços", "Salvar", detalhe="Um serviço por linha. Eles aparecem ao adicionar empresas e ao fechar vendas.")
-        self.area("texto", "Serviços", 8).insert("1.0", "\n".join(F.servicos()))
-        self.abrir(self.w["texto"])
-
-    def gravar(self):
-        F.salvar_servicos(self.ler("texto"))
-
-
 class JanelaAdicionar(JanelaFunil):
     """Leva os leads escolhidos para A contatar e distribui os primeiros contatos pelos dias úteis."""
 
@@ -276,7 +266,7 @@ class JanelaAdicionar(JanelaFunil):
         self.app, self.ids = app, [r["id"] for r in registros]
         self.lb = self.texto(" ", "Titulo.TLabel")
         self.lb_fora = self.texto(" ")
-        self.entrada("servico", "Serviço a oferecer", F.servicos()[0], F.servicos(), livre=True)
+        self.entrada("servico", "Serviço a oferecer", F.servico_sugerido(), F.servicos(), livre=True)
         self.entrada("inicio", "Começar em", F.mostrar_data(F.daqui_a(0)))
         self.entrada("por_dia", "Contatos por dia útil", str(F.POR_DIA))
         self.lb_dias = self.texto(" ")
@@ -307,6 +297,8 @@ class JanelaAdicionar(JanelaFunil):
         self.ajustar()
 
     def gravar(self):
+        if not self.ler("servico"):
+            raise F.ErroFunil("Escolha o serviço a oferecer.")
         self.entraram = len(F.adicionar(self.ids, self.ler("servico"), *self._dados())["entram"])
 
     def confirmar(self):

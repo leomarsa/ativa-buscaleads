@@ -5,7 +5,6 @@ Cada empresa tem no máximo uma negociação aberta. Toda negociação aberta te
 import re
 from datetime import date, datetime, timedelta
 
-import database
 import leads
 import permissoes
 import whatsapp_dados
@@ -29,7 +28,6 @@ RESULTADOS = ("Demonstrou interesse", "Sem resposta", "Pediu para falar depois",
               "Mensagem enviada")
 DIAS_RETORNO_PERDIDO, DIAS_RETORNO_GANHO, DIAS_VALIDADE = 90, 30, 15
 POR_DIA, MAX_POR_DIA = 5, 50
-SERVICOS = ("Site", "Perfil no Google", "Site e perfil no Google")
 DADOS = ("servico", "valor", "validade", "contato", "decisor", "necessidade", "prazo")
 
 
@@ -105,15 +103,14 @@ def quando(o: dict) -> str:
 
 # ------------------------------------------------------------ serviços
 def servicos() -> list:
-    texto = database.obter_config("funil_servicos")
-    return texto.split("\n") if texto else list(SERVICOS)
+    """Os serviços ativos do cadastro (tela Serviços) marcados para o funil."""
+    return [r[0] for r in conexao().execute("SELECT nome FROM servicos WHERE ativo = 1 AND no_funil = 1 ORDER BY nome COLLATE NOCASE")]
 
 
-def salvar_servicos(texto: str):
-    nomes = list(dict.fromkeys(" ".join(l.split())[:80] for l in texto.splitlines() if l.strip()))
-    if not nomes:
-        raise ErroFunil("Informe pelo menos um serviço.")
-    database.salvar_config("funil_servicos", "\n".join(nomes))
+def servico_sugerido() -> str:
+    """O último serviço levado ao funil, se ele ainda está na lista."""
+    r, nomes = conexao().execute("SELECT servico FROM oportunidades ORDER BY id DESC LIMIT 1").fetchone(), servicos()
+    return r[0] if r and r[0] in nomes else ""
 
 
 # ------------------------------------------------------------ consultas
