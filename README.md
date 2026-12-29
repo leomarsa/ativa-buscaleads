@@ -18,8 +18,7 @@ Programa **gratuito** para Windows que consulta as empresas cadastradas no Googl
 2. Execute o arquivo. O Windows pede permissão de administrador.
 3. Abra pelo ícone **AtivaBuscaLEADs**.
 
-> [!NOTE]
-> O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações > Executar assim mesmo**.
+> **Aviso do Windows:** o instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações > Executar assim mesmo**.
 
 | Arquivo | `AtivaBuscaLEADs-Setup-x64.exe` |
 | --- | --- |
