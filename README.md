@@ -38,11 +38,11 @@ Programa **gratuito** para Windows que consulta as empresas cadastradas no Googl
 | **Vendas** | Orçamento em PDF, pedido, parcelas, recebimentos e comissão |
 | **Clientes, produtos e serviços** | Cadastro com busca de CEP e CNPJ, preços, margem e estoque |
 | **Copiloto IA** | Faz buscas no horário marcado e prepara as boas-vindas para você aprovar |
-| **Marketing e campanhas** | Artes com a sua marca e WhatsApp para quem autorizou receber |
+| **Marketing e campanhas** | Artes de divulgação com o seu contato e WhatsApp para quem autorizou receber |
 | **Relatórios** | Resultados de captação, funil, vendas e campanhas, em PDF, Excel ou CSV |
 | **Usuários e perfis** | Administrador, gerente, vendedor e operador, cada um com as suas permissões |
 
-O WhatsApp é opcional e usa um servidor Evolution API v2 seu. O passo a passo de cada tela está no [manual](MANUAL.md).
+Os PDFs e as artes saem com o logotipo da Ativa, e o programa já vem com serviços e materiais dela como exemplo. O WhatsApp é opcional e usa um servidor Evolution API v2 seu. O passo a passo de cada tela está no [manual](MANUAL.md).
 
 ## Telas
 
