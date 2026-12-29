@@ -24,6 +24,7 @@ import leads
 import marketing
 import mascote
 import paths
+import relatorios
 import sobre
 import telas
 import ui_icons as UI
@@ -33,6 +34,7 @@ from responsive_layout import ResponsiveLayoutManager, tooltip
 
 VERSAO = "1.16.0"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("agente", "Copiloto IA", agente_tela.TelaAgente),
+        ("relatorios", "Relatórios", relatorios.TelaRelatorios),
         ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
         ("clientes", "Clientes", clientes.TelaClientes),
@@ -42,7 +44,7 @@ MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("agente", "Copilot
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
         ("info", "Sobre", None))              # abre em uma janela, sem trocar de tela
 # Ordem do menu, seguindo o trabalho. O último grupo fica no pé do menu.
-GRUPOS = (("", ("dashboard", "agente")), ("Captar", ("buscar", "fornecedores", "historico")), ("Vender", ("funil", "clientes", "produtos", "servicos")),
+GRUPOS = (("", ("dashboard", "agente", "relatorios")), ("Captar", ("buscar", "fornecedores", "historico")), ("Vender", ("funil", "clientes", "produtos", "servicos")),
           ("Divulgar", ("campanhas", "marketing")), ("Sistema", ("whatsapp", "config", "info", "sair")))
 
 
@@ -307,7 +309,7 @@ class App(tk.Tk):
         self._partes_rodape = (str(banco), f"{t['leads']} leads · {funil_dados.total_abertas()} no funil", f"{banco.stat().st_size // 1024} KB",
                                f"atualizado às {datetime.now():%H:%M:%S}")
         self._ajustar_rodape(self.lb_dados.master.winfo_width())
-        for chave in ("dashboard", "agente", "fornecedores", "funil", "clientes", "produtos", "servicos", "campanhas", "historico"):
+        for chave in ("dashboard", "agente", "relatorios", "fornecedores", "funil", "clientes", "produtos", "servicos", "campanhas", "historico"):
             aberta = self._telas.get(chave)
             if aberta is not None and aberta.winfo_ismapped():
                 aberta.ao_mostrar()
