@@ -1,25 +1,32 @@
 # AtivaBuscaLEADs
 
-Programa para Windows que busca empresas no Google Maps pelo tipo de negócio e pela cidade e monta uma lista de leads com nome, telefone, e-mail, site, categoria, endereço, nota e redes sociais. Uso interno da Ativa Soluções Tech.
+Programa para Windows que busca empresas no Google Maps pelo tipo de negócio e pela cidade e monta uma lista de leads com nome, telefone, e-mail, site, categoria, endereço, nota e redes sociais. Gratuito, desenvolvido por Leomar Soares de Almeida para a Ativa Soluções Tech.
 
 A busca roda no próprio computador, sem chave de API, e os leads ficam em um banco SQLite local. O WhatsApp é opcional e usa um servidor Evolution API da empresa.
 
-## Instalar e abrir
+## Baixar, instalar e abrir
 
-1. Instale o [Python](https://www.python.org/downloads/) 3.10 ou superior, com a opção tcl/tk marcada, e o Google Chrome.
-2. Execute `instalar.bat` uma vez.
-3. Abra pelo `iniciar.bat`.
+1. Baixe o [AtivaBuscaLEADs-Setup-x64.exe](https://github.com/leomarsa/ativa-buscaleads/releases/latest/download/AtivaBuscaLEADs-Setup-x64.exe), para Windows 64 bits.
+2. Execute o arquivo. A instalação pede senha de administrador e não precisa de Python.
+3. Abra pelo ícone do AtivaBuscaLEADs.
+
+O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações > Executar assim mesmo**.
 
 Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um navegador próprio, de cerca de 100 MB.
 
-## Instalar em outros computadores
+## Executar pelo código-fonte
 
-Para gerar o instalador, em um Windows 64 bits com Python e [Inno Setup](https://jrsoftware.org/isdl.php) 6 ou 7, execute `gerar_instalador.bat`. O arquivo sai em `dist\installer\AtivaBuscaLEADs-Setup-x64.exe`. Copie só esse arquivo para o outro computador e execute. Lá não é preciso ter Python, mas a instalação pede senha de administrador.
+1. Clique em **Code > Download ZIP** e extraia a pasta.
+2. Instale o [Python](https://www.python.org/downloads/) 3.10 ou superior, com a opção tcl/tk marcada.
+3. Execute `instalar.bat` uma vez e abra pelo `iniciar.bat`.
+
+## Gerar o instalador
+
+Em um Windows 64 bits com Python e [Inno Setup](https://jrsoftware.org/isdl.php) 6 ou 7, execute `gerar_instalador.bat`. O arquivo sai em `dist\installer\AtivaBuscaLEADs-Setup-x64.exe`. Copie só esse arquivo para o outro computador e execute. Lá não é preciso ter Python, mas a instalação pede senha de administrador.
 
 - O instalador não leva leads, funil, dados do emitente nem chaves. Cada computador começa vazio e tem os próprios dados, em `%LOCALAPPDATA%\AtivaBuscaLEADs\data`.
 - Para levar os dados, use **Configurações > Backup e migração**: exporte em um computador e importe no outro.
 - Para atualizar, feche o programa e execute o instalador novo por cima. Os dados ficam. Desinstalar também não apaga os dados.
-- O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações > Executar assim mesmo**.
 - A versão do instalador é a de `VERSAO`, em `main.py`.
 
 ## Como usar
