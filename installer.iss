@@ -42,6 +42,7 @@ Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 Source: "dist\AtivaBuscaLEADs\*"; DestDir: "{app}"; Excludes: "*.db,*.db-wal,*.db-shm,*.sqlite3,.env,.engine"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENCA-AtivaBuscaLEADs.txt"; Flags: ignoreversion
 Source: "kit\LICENSE"; DestDir: "{app}"; DestName: "LICENCA-Google-Maps-Scraper-Kit.txt"; Flags: ignoreversion
 
 [Icons]
