@@ -82,6 +82,24 @@ def trilha(parent, largura, altura, parte, cor, fundo):
         d.rounded_rectangle((0,0,x*3-1,altura*3-1),altura*1.5,fill=c)
     return ImageTk.PhotoImage(img.resize((largura,altura), Image.Resampling.LANCZOS),master=parent)
 
+def selo(parent, nome, cor, fundo, bg, lado=34):
+    """Rótulo com o ícone dentro de um quadrado arredondado."""
+    from PIL import Image, ImageDraw, ImageTk
+    lado = round(lado*escala(parent))
+    raiz = parent._root()
+    guardados = raiz.__dict__.setdefault('_icones_ui',{})
+    chave = 'selo',nome,cor,fundo,lado
+    if chave not in guardados:
+        icone_ = round(lado*.54)
+        img = Image.new('RGBA',(lado*4,lado*4))
+        ImageDraw.Draw(img).rounded_rectangle((0,0,lado*4-1,lado*4-1),lado*4*.26,fill=fundo)
+        img = img.resize((lado,lado), Image.Resampling.LANCZOS)
+        desenho = ImageTk.getimage(imagem(parent,nome,cor,icone_))
+        canto = (lado-icone_)//2
+        img.alpha_composite(desenho.convert('RGBA'),(canto,canto))
+        guardados[chave] = ImageTk.PhotoImage(img,master=raiz)
+    return tk.Label(parent,image=guardados[chave],bg=bg,bd=0)
+
 def marca(parent, lado):
     """Símbolo da Ativa. lado em pixels da tela."""
     from PIL import Image, ImageTk
@@ -155,6 +173,7 @@ TRACOS.update({
     "pergunta": [("o",2,2,22,22),("l",9,9.4,9.6,7.8,11,6.8,13,6.8,14.4,7.8,15,9.4,14.2,11.2,12,12.6,12,13.6),("p",10.8,16,13.2,18.4)],
     "celular": [("r",6,2,18,22),("l",11,19,13,19)],
     "lista": [("l",9,6,21,6),("l",9,12,21,12),("l",9,18,21,18),("p",3,4.8,5.4,7.2),("p",3,10.8,5.4,13.2),("p",3,16.8,5.4,19.2)],
+    "alvo": [("o",2,2,22,22),("o",7,7,17,17),("p",10.4,10.4,13.6,13.6)],
     "ok": [("o",2,2,22,22),("l",7.5,12.5,10.8,15.6,16.8,8.8)],
     "fechar": [("l",5,5,19,19),("l",19,5,5,19)],
     "config": [("l",3,7,13,7),("l",19,7,21,7),("o",13.5,4.5,18.5,9.5),("l",3,17,5,17),("l",11,17,21,17),("o",5.5,14.5,10.5,19.5)],

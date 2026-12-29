@@ -19,7 +19,9 @@ APOIO_RODAPE = "Contribuição voluntária, de qualquer valor."
 USO = (("Buscas", "Muitas buscas grandes em sequência podem fazer o Google limitar sua conexão por algumas horas."),
        ("LGPD", "Telefones e e-mails podem ser dados pessoais. Tenha uma finalidade legítima, identifique-se no contato e "
                 "pare quando a pessoa pedir."))
-LICENCAS = (("Motor de busca", "Google Maps Scraper Kit 2.3.2, de Mahan (github.com/Mahanaicoach), licença MIT (arquivo LICENSE da pasta kit)."),
+LICENCAS = (("Este programa", "GNU AGPL versão 3: pode usar, copiar e modificar. Quem distribuir uma versão modificada precisa abrir o código dela. "
+                             "Sem garantia. Código: github.com/leomarsa/ativa-buscaleads."),
+            ("Motor de busca", "Google Maps Scraper Kit 2.3.2, de Mahan (github.com/Mahanaicoach), licença MIT (arquivo LICENSE da pasta kit)."),
             ("Municípios", "População: IBGE. Coordenadas: GeoNames, licença CC BY 4.0. Municípios sem coordenadas: "
                            "© colaboradores do OpenStreetMap."),
             ("Consultas", "Clima: Open-Meteo. Dólar: AwesomeAPI e Banco Central. CNPJ: BrasilAPI. CEP: ViaCEP."),

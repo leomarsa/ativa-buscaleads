@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>AtivaBuscaLEADs</title>
+<meta name="claude:search" content="Página do AtivaBuscaLEADs, programa gratuito da Ativa Soluções Tech, com contato do desenvolvedor, que consulta empresas no Google Maps e acompanha contato, funil, vendas e recebimentos. Mostra telas do programa com dados fictícios, o robô Copiloto e as artes de divulgação, em marfim, laranja e azul-noite. Landing page, site de produto.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Programa gratuito para Windows, da Ativa Soluções Tech, para encontrar empresas, organizar o contato e acompanhar cada venda até o recebimento.">
+<meta name="theme-color" content="#F7F5F0">
+<link rel="icon" href="img/icone.png">
+<style>
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fontes/Barlow-Regular.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fontes/Barlow-SemiBold.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:400;font-display:swap;src:url(fontes/SourceSans3-Regular.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:700;font-display:swap;src:url(fontes/SourceSans3-Bold.woff2) format("woff2")}
+:root{--marfim:#F7F5F0;--areia:#EEECE7;--noite:#192532;--suave:#4A5560;--terracota:#AA3E17;--laranja:#F96B1E;--ambar:#F9AF31;--linha:#DFDDD6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:var(--marfim);color:var(--noite);color-scheme:light;font:17px/1.55 "Source Sans 3","Segoe UI",sans-serif;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3{font-family:Barlow,"Segoe UI",sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(36px,4vw,54px)}
+h2{font-size:clamp(30px,3.6vw,44px)}
+h3{font-size:21px;line-height:1.2}
+p{margin:0;max-width:62ch}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--laranja);outline-offset:3px;border-radius:4px}
+.faixa{padding:clamp(56px,7vw,104px) max(5vw,20px,calc((100vw - 1240px)/2))}
+.marca{display:flex;align-items:center;gap:10px;font:400 23px/1 Barlow,sans-serif;color:#13284A;text-decoration:none;margin-right:auto;min-height:44px}
+.marca b{font-weight:600}
+.barra{position:sticky;top:0;z-index:10;height:0;font-weight:400}
+.barra .dentro{position:relative;top:14px;display:flex;align-items:center;gap:8px;width:calc(100% - 24px);max-width:1272px;height:64px;margin-inline:auto;padding:0 10px 0 16px;border-radius:14px;transition:background .3s,box-shadow .3s,max-width .5s cubic-bezier(.2,.8,.2,1)}
+.barra.solta .dentro{max-width:1120px;background:rgb(255 255 255/.96);box-shadow:0 0 0 1px rgb(25 37 50/.08),0 14px 34px -16px rgb(25 37 50/.4)}
+.barra ul{list-style:none;margin:0;padding:0}
+.barra nav a{color:inherit;text-decoration:none}
+.itens{position:relative;display:flex;align-items:center}
+.itens>li{display:flex;align-items:center;position:relative;z-index:1}
+.itens>li.tem{position:static}
+.itens>li>a{padding:10px 13px;position:relative;z-index:1}
+.itens .tem>a{padding-right:2px}
+.itens [aria-current]{font-weight:700}
+.itens>.realce{position:absolute;z-index:0;left:0;top:0;height:100%;border-radius:9px;background:#F3E2D8;opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),width .3s,opacity .2s;pointer-events:none}
+.abrir{position:relative;z-index:1;width:30px;height:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+.abrir::before{content:"";display:block;width:7px;height:7px;margin:-4px auto 0;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}
+.aberto>.abrir::before{transform:translateY(4px) rotate(225deg)}
+.lista{position:absolute;top:calc(100% + 16px);left:-14px;width:600px;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:10px!important;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgb(25 37 50/.08),0 28px 60px -20px rgb(25 37 50/.45);visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .25s,visibility .2s}
+.lista::before{content:"";position:absolute;inset:-24px 0 auto;height:24px}
+.aberto>.lista{visibility:visible;opacity:1;transform:none}
+.lista a{display:block;padding:11px 14px;border-radius:9px;font-size:15px;line-height:1.35;color:var(--suave)!important}
+.lista b{display:block;font-size:17px;color:var(--noite)}
+.lista a:hover,.lista a:focus-visible{background:#FBE9DF}
+.barra .botao{min-height:44px;padding-inline:18px;white-space:nowrap;margin-left:8px}
+.risco{display:none;position:relative;width:44px;height:44px;border:0;background:none;color:inherit;cursor:pointer}
+.risco i{position:absolute;left:11px;right:11px;top:50%;height:2px;border-radius:2px;background:currentColor;transition:transform .25s}
+.risco i:first-child{transform:translateY(-5px)}.risco i:last-child{transform:translateY(4px)}
+.risco[aria-expanded=true] i{transform:rotate(45deg)}.risco[aria-expanded=true] i:last-child{transform:rotate(-45deg)}
+button:focus-visible{outline:3px solid var(--laranja);outline-offset:1px;border-radius:6px}
+.abre{position:relative;overflow:hidden;padding-top:104px;padding-bottom:0;display:grid;grid-template-columns:minmax(0,6fr) minmax(0,8fr);gap:clamp(28px,4vw,56px);align-items:center}
+.abre>div:first-child{position:relative;z-index:1}
+.abre p{font-size:20px;line-height:1.5;color:var(--suave);margin:22px 0 30px}
+.botao{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:8px;background:var(--terracota);color:#fff;font-weight:700;text-decoration:none}
+.botao:hover{background:#8C3212}
+.abre strong{color:var(--noite)}
+.abre p.nota{font-size:16px;margin:16px 0 0}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+.cena{position:relative;padding:clamp(40px,6vw,88px) 0 clamp(56px,6vw,88px)}
+.cena>.a{position:absolute;width:min(86%,640px);max-width:none;left:14%;top:50%;transform:translateY(-52%)}
+.tela{position:relative;border-radius:10px;border:1px solid var(--linha);box-shadow:0 24px 60px -18px rgba(25,37,50,.42);background:#fff}
+.cena .tela{width:118%;max-width:none}
+.cena .robo{position:absolute;width:22%;left:-7%;bottom:3%}
+.nota{font-size:14px;color:var(--suave)}
+.caminho{background:var(--laranja);padding-block:clamp(28px,3vw,40px)}
+.caminho ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
+.caminho li{border-top:3px solid var(--noite);padding-top:14px;position:relative;line-height:1.35}
+.caminho li::before{content:"";position:absolute;top:-9px;left:0;width:15px;height:15px;border-radius:50%;background:var(--noite)}
+.caminho b{display:block;font:600 24px/1.2 Barlow,sans-serif;margin-bottom:4px}
+.duas{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,80px);align-items:center}
+.lead{font-size:19px;color:var(--suave);margin-top:18px}
+dl{margin:28px 0 0}
+dt{font-weight:700;padding-top:14px;border-top:1px solid var(--linha)}
+dd{margin:2px 0 14px;color:var(--suave)}
+.busca{background:#fff;border:1px solid var(--linha);border-radius:10px;overflow:hidden;box-shadow:0 18px 44px -20px rgba(25,37,50,.35)}
+.campos{display:grid;grid-template-columns:3fr 2fr auto;gap:14px;padding:20px;align-items:end;font-size:15px}
+.campos span{font-weight:700;display:block;margin-bottom:4px}
+.campos i{font-style:normal;display:block;border:1px solid #BFC6CD;border-radius:6px;padding:8px 12px}
+.campos em{font-style:normal;font-weight:700;background:var(--terracota);color:#fff;border-radius:6px;padding:9px 16px}
+.fonte{display:flex;align-items:center;gap:14px;max-width:none;padding:14px 20px;background:#FBE9DF;color:var(--terracota)}
+.fonte svg{flex:none}
+.fonte span{color:var(--suave);font-size:15px;line-height:1.35}
+.fonte b{display:block;color:var(--noite);font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--areia);text-align:left;padding:9px 8px}
+td{padding:11px 8px;border-top:1px solid #F1EFEA}
+th:first-child,td:first-child{padding-left:20px}
+td:nth-child(2){white-space:nowrap}
+.cheio .tela{margin-top:clamp(28px,4vw,48px)}
+.cheio .tela img,.rel .tela img,.cop .tela img,.cena .tela img{border-radius:9px;width:100%}
+.areia{background:var(--areia)}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px);margin-top:36px}
+.tres p{color:var(--suave);margin-top:8px}
+.cop{background:var(--noite);color:#fff;position:relative;overflow:hidden}
+.cop .lead,.cop dd,.cop .nota{color:#C6CFD8}
+.cop .cab{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,5vw,80px);align-items:center}
+.cop .cab>img{width:min(100%,360px);justify-self:center}
+.cop dt{border-color:#3A4957;color:var(--ambar)}
+.cop .tela{margin-top:clamp(36px,5vw,64px);border:0}
+.galeria{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;margin-top:clamp(28px,4vw,48px);padding-bottom:14px}
+.galeria img{flex:1 0 230px;width:230px;border-radius:8px;scroll-snap-align:start;border:1px solid var(--linha)}
+.barro{background:var(--terracota);color:#fff}
+.barro .tres{margin-top:32px}.barro .tres p{color:#FCE9DF}
+.instalar{background:var(--laranja);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(36px,6vw,96px);align-items:center}
+.instalar>div>p{font-size:19px;margin:18px 0 28px;max-width:44ch}
+.instalar>div>.botao{background:var(--noite);min-height:56px;padding-inline:28px;font-size:19px}.instalar>div>.botao:hover{background:#0F1822}
+.instalar>div>p.end{font-size:16px;margin:14px 0 0}
+.instalar a:focus-visible{outline-color:var(--noite)}
+.instalar ol{list-style:none;counter-reset:p;margin:0;padding:8px 30px;background:#fff;border-radius:14px}
+.instalar li{counter-increment:p;display:flex;gap:20px;padding:22px 0}
+.instalar li+li{border-top:1px solid var(--linha)}
+.instalar li::before{content:counter(p);flex:none;width:28px;font:600 34px/1 Barlow,sans-serif;color:var(--terracota)}
+.instalar li p{color:var(--suave);margin-top:4px}
+.instalar li b{color:var(--noite);overflow-wrap:anywhere}
+.instalar .end a{color:inherit}
+footer .marcas{max-width:none;font-size:14px;margin-top:10px}
+.contato{background:var(--noite);color:#fff;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(40px,6vw,96px);align-items:end}
+.contato>div>p{font-size:19px;margin-top:16px;color:#C6CFD8;max-width:48ch}
+.quem{margin-top:32px}
+.quem h3{font-size:24px}
+.quem p{color:#C6CFD8;margin-top:4px}
+.vias{list-style:none;margin:28px 0 0;padding:0;border:1px solid #3A4957;border-radius:14px;overflow:hidden}
+.vias li+li{border-top:1px solid #3A4957}
+.vias a{display:flex;align-items:center;gap:18px;min-height:76px;padding:14px 22px;text-decoration:none;transition:background .2s}
+.vias i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:10px;background:#263544;color:var(--ambar)}
+.vias li:first-child i{background:var(--terracota);color:#fff}
+.vias span{font-size:15px;line-height:1.3;color:#C6CFD8}
+.vias b{display:block;font:600 20px/1.3 Barlow,sans-serif;color:#fff;overflow-wrap:anywhere}
+.vias a::after{content:"";flex:none;width:9px;height:9px;margin-left:auto;border:solid #C6CFD8;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.vias a:hover{background:#22313F}
+.vias a:focus-visible{outline-offset:-3px}
+.anfitriao{position:relative;padding-top:150px}
+.espia{position:absolute;top:0;left:50%;width:220px;margin-left:-110px}
+.cartao{position:relative;color:var(--noite);background:#fff;border-radius:14px;padding:28px 30px 30px;box-shadow:0 24px 50px -24px rgb(25 37 50/.6)}
+.cartao h3{font-size:25px}
+.cartao p{color:var(--suave);margin-top:8px}
+.cartao>div+div{margin-top:26px;padding-top:26px;border-top:1px solid var(--linha)}
+.cartao .botao{min-height:46px;padding-inline:18px;margin-top:16px}
+.vazado{background:none;color:var(--terracota);box-shadow:inset 0 0 0 1.5px var(--terracota)}.vazado:hover{background:#FBE9DF}
+footer{border-top:1px solid #3A4957;background:var(--noite);color:#C6CFD8;font-size:16px;padding-block:44px 28px!important}
+footer .marca{color:#fff;margin:0}
+footer a{color:inherit;text-decoration:none}
+footer nav a:hover,footer .fim a:hover{color:#fff;text-decoration:underline;text-underline-offset:5px}
+footer .linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 40px}
+footer .linha:first-child{align-items:flex-start}
+footer .sobre p{max-width:44ch;margin-top:8px}
+footer nav{display:flex;flex-wrap:wrap;gap:0 28px}
+footer nav a,footer .fim a{display:flex;align-items:center;min-height:44px}
+footer .fim{margin-top:24px;padding-top:16px;border-top:1px solid #3A4957;font-size:15px}
+.rel{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,5vw,80px);align-items:center}
+.nota.sob{margin-top:16px}
+@media(max-width:900px){
+.abre,.duas,.rel,.instalar,.contato,.cop .cab{grid-template-columns:minmax(0,1fr)}
+.cena{padding-top:24px}.cena .tela{width:100%}.cena .robo{left:auto;right:-3%;width:24%;bottom:-1%}.cena>.a{left:12%;width:88%;top:56%}.abre{padding-top:120px}
+.caminho ol{grid-template-columns:minmax(0,1fr);gap:0}
+.caminho li{border-top:0;border-left:3px solid var(--noite);padding:0 0 20px 22px}.caminho li:last-child{padding-bottom:0}
+.caminho li::before{top:7px;left:-9px}
+.tres{grid-template-columns:minmax(0,1fr)}
+.rel .tela{order:2}
+.cop .cab>img{width:210px;justify-self:start}
+}
+@media(max-width:1020px){
+.risco{display:block}
+.barra.menu .dentro{background:#fff;box-shadow:0 0 0 1px rgb(25 37 50/.08)}
+#menu{position:absolute;inset:calc(100% + 8px) 0 auto;max-height:calc(100svh - 100px);overflow:auto;padding:10px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgb(25 37 50/.08),0 28px 60px -20px rgb(25 37 50/.5);visibility:hidden;opacity:0;transform:translateY(-10px);transition:opacity .2s,transform .3s,visibility .2s}
+.menu #menu{visibility:visible;opacity:1;transform:none}
+.itens{display:block}.itens>li{flex-wrap:wrap}.itens>li+li{border-top:1px solid var(--linha)}
+.itens>li>a{flex:1;padding:13px 14px!important;font:600 20px/1.3 Barlow,sans-serif}
+.itens>.realce{display:none}.abrir{width:52px;height:52px}
+.lista{position:static;display:none;width:100%;box-shadow:none;padding:0 0 10px!important;transform:none}
+.lista::before{display:none}.aberto>.lista{display:grid}
+}
+@media(max-width:600px){
+.lista{grid-template-columns:minmax(0,1fr)}
+.barra .botao{display:none}
+body{font-size:16px}.lead,.abre p{font-size:18px}
+.campos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.campos em{grid-column:1/-1;text-align:center}
+.c4{display:none}
+.instalar ol{padding:4px 20px}
+.vias a{padding-inline:14px;gap:14px}.vias b{font-size:18px}
+.cartao{padding:24px 20px}.cartao h3{font-size:23px}
+.rola{overflow-x:auto}.rola .tela{width:820px}
+}
+@media(prefers-reduced-motion:no-preference){.robo{animation:flutua 5s ease-in-out infinite}@keyframes flutua{50%{transform:translateY(-10px)}}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.barra *,.barra *::before{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="barra" id="barra">
+ <div class="dentro">
+  <a class="marca" href="#inicio"><img src="img/marca.webp" width="36" height="36" alt=""><span><b>ativa</b>BuscaLEADs</span></a>
+  <nav id="menu" aria-label="Principal">
+   <ul class="itens">
+    <li class="tem"><a href="#captar">Módulos</a><button type="button" class="abrir" aria-expanded="false" aria-controls="lista" aria-label="Mostrar a lista de módulos"></button>
+     <ul class="lista" id="lista">
+      <li><a href="#captar"><b>Buscar leads</b>Empresas cadastradas no Google Maps</a></li>
+      <li><a href="#vender"><b>Funil de vendas</b>Etapas e próxima ação de cada empresa</a></li>
+      <li><a href="#vendas"><b>Vendas</b>Orçamento, pedido e recebimentos</a></li>
+      <li><a href="#clientes"><b>Clientes</b>Ficha com CEP e dados do CNPJ</a></li>
+      <li><a href="#copiloto"><b>Copiloto</b>Busca programada, com a sua aprovação</a></li>
+      <li><a href="#respeito"><b>Campanhas</b>Só para quem autorizou receber</a></li>
+      <li><a href="#divulgar"><b>Marketing</b>Artes e textos com a marca</a></li>
+      <li><a href="#relatorios"><b>Relatórios</b>PDF, Excel e CSV</a></li>
+      <li><a href="#perfis"><b>Usuários e perfis</b>Cada pessoa vê o que precisa</a></li>
+      <li><a href="#dados"><b>Dados e backup</b>Tudo no próprio computador</a></li>
+     </ul></li>
+    <li><a href="#etapas">Como funciona</a></li>
+    <li><a href="#copiloto">Copiloto</a></li>
+    <li><a href="#divulgar">Marketing</a></li>
+    <li><a href="#relatorios">Relatórios</a></li>
+    <li><a href="#contato">Contato</a></li>
+   </ul>
+  </nav>
+  <a class="botao" href="#instalar">Baixar grátis</a>
+  <button type="button" class="risco" aria-expanded="false" aria-controls="menu" aria-label="Abrir o menu"><i></i><i></i></button>
+ </div>
+</header>
+<main id="inicio">
+<section class="faixa abre">
+  <div>
+    <h1>Encontre a empresa, faça o contato e acompanhe a venda</h1>
+    <p>O AtivaBuscaLEADs é <strong>gratuito</strong>. Ele consulta as empresas cadastradas no <strong>Google Maps</strong> e acompanha cada cliente, do primeiro contato até a última parcela recebida.</p>
+    <div class="acoes"><a class="botao" href="#instalar">Baixar grátis</a><a class="botao vazado" href="#etapas">Ver como funciona</a></div>
+    <p class="nota">Para Windows. Sem mensalidade e sem cadastro.</p>
+  </div>
+  <div class="cena">
+    <img class="a" src="img/marca.webp" width="400" height="400" alt="">
+    <picture class="tela" style="display:block"><source media="(max-width:600px)" srcset="img/inicio-celular.webp" width="736" height="324"><img src="img/inicio.webp" width="1366" height="738" alt="Tela Início do programa, com as pendências do dia, as vendas do mês e o caminho do lead à venda. Dados fictícios."></picture>
+    <img class="robo" src="img/copiloto.webp" width="430" height="480" alt="">
+  </div>
+</section>
+<section class="faixa caminho" id="etapas" aria-label="Etapas">
+  <ol>
+    <li><b>Buscar</b>Empresas do Google Maps, por tipo de negócio e cidade</li>
+    <li><b>Contatar</b>Uma mensagem curta, uma empresa por vez</li>
+    <li><b>Negociar</b>Cada empresa com a próxima ação marcada</li>
+    <li><b>Vender</b>Orçamento em PDF que vira pedido</li>
+    <li><b>Receber</b>Parcelas a vencer e em atraso à vista</li>
+  </ol>
+</section>
+<section class="faixa duas" id="captar">
+  <div>
+    <h2>As empresas do Google Maps, prontas para o seu contato</h2>
+    <p class="lead">O Google Maps permite consultar as empresas cadastradas em cada cidade. O AtivaBuscaLEADs faz essa consulta por você e organiza o resultado em uma lista.</p>
+    <dl>
+      <dt>Do Google Maps</dt><dd>Nome, categoria, telefone, endereço, site, nota e avaliações.</dd>
+      <dt>Do site da empresa</dt><dd>E-mail e redes sociais, quando ela os publica.</dd>
+      <dt>Sem repetição</dt><dd>A empresa que já apareceu em outra busca não entra duas vezes.</dd>
+      <dt>Pronta para usar</dt><dd>A lista segue para o funil, para uma campanha ou para o Excel.</dd>
+    </dl>
+  </div>
+  <div>
+    <div class="busca">
+      <div class="campos"><div><span>Tipo de negócio</span><i>Clínicas</i></div><div><span>Cidade</span><i>Cuiabá</i></div><em>Buscar leads</em></div>
+      <p class="fonte"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c4.6-5 7-8.7 7-11.5a7 7 0 1 0-14 0c0 2.8 2.4 6.5 7 11.5z"/><circle cx="12" cy="10" r="2.6"/></svg><span><b>Consulta no Google Maps</b>Clínicas em Cuiabá</span></p>
+      <table><thead><tr><th>Nome</th><th>Telefone</th><th class="c4">Cidade</th><th>Nota</th></tr></thead><tbody>
+      <tr><td>Clínica Amostra Leste</td><td>(65) 90000-0113</td><td class="c4">Cuiabá</td><td>4,8</td></tr>
+      <tr><td>Clínica Bucal Amostra</td><td>(65) 90000-0107</td><td class="c4">Cuiabá</td><td>4,6</td></tr>
+      <tr><td>Clínica Fictícia Norte</td><td>(65) 90000-0110</td><td class="c4">Cuiabá</td><td>4,9</td></tr>
+      <tr><td>Dental Exemplo Porto</td><td>(65) 90000-0115</td><td class="c4">Cuiabá</td><td>4,3</td></tr>
+      <tr><td>Dentistas Modelo</td><td>(65) 90000-0109</td><td class="c4">Cuiabá</td><td>4,7</td></tr>
+      <tr><td>Odonto Teste Jardim</td><td>(65) 90000-0111</td><td class="c4">Cuiabá</td><td>4,5</td></tr>
+      </tbody></table>
+    </div>
+    <p class="nota sob">Ilustração da busca. Empresas, telefones e valores desta página são fictícios.</p>
+  </div>
+</section>
+<section class="faixa cheio areia" id="vender">
+  <h2>Nenhuma negociação fica sem próximo passo</h2>
+  <p class="lead">No funil, cada empresa ocupa uma etapa e mostra o que falta fazer e quando.</p>
+  <div class="rola"><div class="tela"><img src="img/funil.webp" loading="lazy" width="1135" height="450" alt="Quadro do funil com as etapas A contatar, Contatado, Em conversa, Diagnóstico e Proposta. Dados fictícios."></div></div>
+  <div class="tres">
+    <div id="vendas"><h3>Orçamento e pedido</h3><p>Produtos, locações e serviços no mesmo orçamento, com desconto, parcelas e PDF com a marca da Ativa.</p></div>
+    <div><h3>Recebimentos</h3><p>O que venceu e o que está por vencer aparece na tela Início, ao lado do botão para registrar.</p></div>
+    <div id="clientes"><h3>Clientes</h3><p>Ficha de pessoa ou empresa, com endereço pelo CEP e dados públicos pelo CNPJ.</p></div>
+  </div>
+</section>
+<section class="faixa cop" id="copiloto">
+  <div class="cab">
+    <img src="img/copiloto.webp" width="430" height="480" alt="Robô do Copiloto acenando">
+    <div>
+      <h2>O Copiloto adianta o trabalho e espera a sua aprovação</h2>
+      <dl>
+        <dt>No dia e na hora marcados</dt><dd>Faz a busca programada e separa só as empresas novas.</dd>
+        <dt>Antes de enviar</dt><dd>Deixa as boas-vindas prontas. Uma pessoa confere, edita ou recusa cada uma.</dd>
+        <dt>Depois de aprovado</dt><dd>Envia no máximo 10 por dia, de segunda a sexta, com intervalo entre elas.</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="rola"><div class="tela"><img src="img/aprovar.webp" loading="lazy" width="1127" height="596" alt="Lista de mensagens para aprovar, ao lado do texto que será enviado. Dados fictícios."></div></div>
+</section>
+<section class="faixa" id="divulgar">
+  <h2>Campanhas com a cara da Ativa</h2>
+  <p class="lead">O programa cria a arte com a marca, o texto e o contato, e a mesma peça segue para a campanha.</p>
+  <div class="galeria" tabindex="0" aria-label="Artes de divulgação">
+    <img src="img/arte-led.webp" loading="lazy" width="528" height="528" alt="Arte Painel de LED: Sua marca em grande formato">
+    <img src="img/arte-totens.webp" loading="lazy" width="528" height="528" alt="Arte Totens interativos: Atendimento ao alcance do toque">
+    <img src="img/arte-cracha.webp" loading="lazy" width="528" height="528" alt="Arte Sistema AtivaSGE: Credenciamento sem complicação">
+    <img src="img/arte-luz.webp" loading="lazy" width="528" height="528" alt="Arte Iluminação cênica: Luz que transforma o palco">
+    <img src="img/arte-filas.webp" loading="lazy" width="528" height="528" alt="Arte Sistema AtivaSGA: Filas organizadas do início ao fim">
+  </div>
+</section>
+<section class="faixa barro" id="respeito">
+  <h2>Quem não quer receber, não recebe</h2>
+  <div class="tres">
+    <div><h3>Permissão primeiro</h3><p>Campanha com imagem vai só para quem autorizou.</p></div>
+    <div><h3>SAIR funciona</h3><p>Quem responde SAIR tem o número bloqueado para novas mensagens.</p></div>
+    <div><h3>Pausa automática</h3><p>O envio para se a conexão cair ou se muitas pessoas pedirem para sair.</p></div>
+  </div>
+</section>
+<section class="faixa rel" id="relatorios">
+  <div class="tela"><img src="img/relatorios.webp" loading="lazy" width="917" height="580" alt="Relatório de vendas por cliente, com gráfico de barras e tabela. Dados fictícios."></div>
+  <div>
+    <h2>Relatórios prontos para conferir ou enviar</h2>
+    <dl>
+      <dt>Do lead ao recebimento</dt><dd>Buscas, conversão do funil, vendas, itens, parcelas, clientes e campanhas.</dd>
+      <dt>PDF, Excel e CSV</dt><dd>O documento sai com os dados da empresa e a planilha, com números que somam.</dd>
+      <dt id="perfis">Cada pessoa no seu perfil</dt><dd>Gerente, vendedor e operador veem só o que o perfil permite.</dd>
+      <dt id="dados">Dados no computador</dt><dd>Leads, clientes e vendas ficam no banco local, com backup que pode levar senha.</dd>
+    </dl>
+  </div>
+</section>
+<section class="faixa instalar" id="instalar">
+  <div>
+    <h2>Gratuito para baixar e instalar</h2>
+    <p>O instalador está disponível na página do projeto no GitHub, sem mensalidade e sem cadastro.</p>
+    <a class="botao" href="https://github.com/leomarsa/ativa-buscaleads/releases/latest/download/AtivaBuscaLEADs-Setup-x64.exe">Baixar instalador</a>
+    <p class="end">Para Windows 64 bits, em <a href="https://github.com/leomarsa/ativa-buscaleads">github.com/leomarsa/<wbr>ativa-buscaleads</a></p>
+  </div>
+  <ol>
+    <li><div><h3>Baixe o instalador</h3><p>O arquivo é o <b>AtivaBuscaLEADs-Setup-x64.exe</b>.</p></div></li>
+    <li><div><h3>Execute e avance</h3><p>O Windows pede a senha de administrador. Se aparecer "O Windows protegeu o computador", clique em <b>Mais informações</b> e em <b>Executar assim mesmo</b>.</p></div></li>
+    <li><div><h3>Abra e faça a primeira busca</h3><p>Use o ícone do <b>AtivaBuscaLEADs</b> na Área de Trabalho. Não é preciso instalar o Python.</p></div></li>
+  </ol>
+</section>
+<section class="faixa contato" id="contato">
+  <div>
+    <h2>Fale com o desenvolvedor</h2>
+    <p>Dúvidas, demonstração ou ajuda com o sistema: o atendimento é feito por quem desenvolve.</p>
+    <div class="quem"><h3>Leomar Soares de Almeida</h3><p>DevOps Engineer · Eletrotécnico · CRT 01</p><p>LSA Tecnologia &amp; Telecom · Cuiabá/MT</p></div>
+    <ul class="vias">
+      <li><a href="https://wa.me/5565996760062?text=Ol%C3%A1%2C%20Leomar!%20Vi%20a%20p%C3%A1gina%20do%20AtivaBuscaLEADs%20e%20quero%20saber%20mais."><i><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></i><span>WhatsApp<b>+55 65 99676-0062</b></span></a></li>
+      <li><a href="mailto:leomarsa@gmail.com?subject=AtivaBuscaLEADs"><i><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></i><span>E-mail<b>leomarsa@gmail.com</b></span></a></li>
+      <li><a href="https://github.com/leomarsa/ativa-buscaleads"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></i><span>GitHub<b>github.com/leomarsa/<wbr>ativa-buscaleads</b></span></a></li>
+    </ul>
+  </div>
+  <div class="anfitriao">
+    <img class="espia" src="img/copiloto.webp" loading="lazy" width="430" height="480" alt="">
+    <div class="cartao">
+      <div>
+        <h3>Novas funcionalidades</h3>
+        <p>Falta uma tela, um relatório ou uma integração? Conte o que você precisa e como faz hoje, para avaliarmos o desenvolvimento.</p>
+        <a class="botao" href="https://wa.me/5565996760062?text=Ol%C3%A1%2C%20Leomar%21%20Quero%20sugerir%20uma%20nova%20funcionalidade%20para%20o%20AtivaBuscaLEADs.">Pedir uma funcionalidade</a>
+      </div>
+      <div>
+        <h3>Suporte técnico para instalação</h3>
+        <p>Ajuda para instalar no Windows, conectar o WhatsApp, atualizar a versão ou levar os dados para outro computador.</p>
+        <a class="botao vazado" href="https://wa.me/5565996760062?text=Ol%C3%A1%2C%20Leomar%21%20Preciso%20de%20suporte%20para%20instalar%20o%20AtivaBuscaLEADs.">Pedir suporte</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="faixa">
+  <div class="linha">
+    <div class="sobre">
+      <a class="marca" href="#inicio"><img src="img/marca.webp" width="36" height="36" alt=""><span><b>ativa</b>BuscaLEADs</span></a>
+      <p>Encontra empresas no Google Maps e organiza o contato, o funil e as vendas em um só lugar.</p>
+    </div>
+    <nav aria-label="Rodapé"><a href="#instalar">Baixar grátis</a><a href="#etapas">Como funciona</a><a href="#copiloto">Copiloto</a><a href="#relatorios">Relatórios</a><a href="#contato">Contato</a><a href="https://ativasolucoestech.com.br/">Site da Ativa</a></nav>
+  </div>
+  <div class="linha fim">
+    <span>Programa gratuito para Windows</span>
+    <span>Desenvolvido por Leomar Soares de Almeida © 2026</span>
+    <a href="#inicio">Voltar ao topo</a>
+  </div>
+  <p class="marcas">Google Maps é marca da Google LLC. O AtivaBuscaLEADs é independente, sem vínculo com o Google.</p>
+</footer>
+<script>
+{
+  const barra=document.getElementById('barra'),risco=barra.querySelector('.risco'),tem=barra.querySelector('.tem'),abrir=barra.querySelector('.abrir');
+  const itens=barra.querySelector('.itens'),lis=[...itens.children],mouse=matchMedia('(hover: hover) and (min-width: 1021px)');
+  const lista=v=>{tem.classList.toggle('aberto',v);abrir.setAttribute('aria-expanded',v)};
+  const menu=v=>{barra.classList.toggle('menu',v);risco.setAttribute('aria-expanded',v);risco.setAttribute('aria-label',v?'Fechar o menu':'Abrir o menu');if(!v)lista(false)};
+  const comMouse=e=>mouse.matches&&e.pointerType==='mouse';
+  risco.addEventListener('click',()=>menu(!barra.classList.contains('menu')));
+  // e.detail é 0 quando o clique vem do teclado; com o mouse, a lista já abriu ao passar por cima.
+  abrir.addEventListener('click',e=>lista(mouse.matches&&e.detail?true:!tem.classList.contains('aberto')));
+  tem.addEventListener('pointerenter',e=>{if(comMouse(e))lista(true)});
+  tem.addEventListener('pointerleave',e=>{if(comMouse(e))lista(false)});
+  tem.addEventListener('focusout',e=>{if(mouse.matches&&e.relatedTarget&&!tem.contains(e.relatedTarget))lista(false)});
+  barra.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu(false)));
+  document.addEventListener('click',e=>{if(!barra.contains(e.target))menu(false)});
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if(barra.classList.contains('menu'))risco.focus();else if(tem.classList.contains('aberto'))abrir.focus();
+    menu(false);
+  });
+  // O realce segue o ponteiro e descansa na seção que está sendo lida.
+  const realce=itens.appendChild(Object.assign(document.createElement('li'),{className:'realce',ariaHidden:'true'}));
+  let lendo=null;
+  const pousar=li=>{realce.style.opacity=li?1:0;if(li){realce.style.width=li.offsetWidth+'px';realce.style.transform=`translateX(${li.offsetLeft}px)`}};
+  lis.forEach(li=>li.addEventListener('pointerenter',()=>pousar(li)));
+  itens.addEventListener('pointerleave',()=>pousar(lendo));
+  addEventListener('resize',()=>pousar(lendo));
+  const secoes=lis.map(li=>[document.querySelector(li.querySelector('a').hash),li]);
+  const rolar=()=>{
+    barra.classList.toggle('solta',scrollY>24);
+    const agora=(secoes.find(([s])=>{const c=s.getBoundingClientRect();return c.top<innerHeight*.4&&c.bottom>innerHeight*.4})||[])[1]||null;
+    if(agora===lendo)return;
+    lendo?.querySelector('a').removeAttribute('aria-current');
+    lendo=agora;
+    lendo?.querySelector('a').setAttribute('aria-current','true');
+    if(!itens.matches(':hover'))pousar(lendo);
+  };
+  addEventListener('scroll',rolar,{passive:true});rolar();
+}
+</script>
+</body>
+</html>
