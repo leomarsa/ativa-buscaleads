@@ -201,7 +201,7 @@ class App(tk.Tk):
         self.after_idle(self._ajustar_titulos)
 
     def _ajustar_titulos(self):
-        """Nomes dos grupos no menu aberto; linhas no menu recolhido ou quando a janela é baixa demais para os nomes."""
+        """Nomes dos grupos no menu aberto; linhas no menu recolhido ou quando a janela é baixa demais para os nomes e o robô."""
         altura = self._lateral.winfo_height()
         if altura <= 1 or self.layout is None:
             return
@@ -210,7 +210,8 @@ class App(tk.Tk):
         botoes = sum(b.winfo_reqheight() + 2 for b in self.nav.values())
         nomes = sum(t.winfo_reqheight() + topo + base for t, _ in self._titulos)
         marca = self._marca.master.winfo_reqheight() + 30       # com as margens do topo e do pé
-        com_titulos = not self._lateral_recolhida and marca + botoes + nomes <= altura
+        robo = round(40 * escala) if self.mascote.visivel() else 0             # sem este espaço ele não aparece
+        com_titulos = not self._lateral_recolhida and marca + botoes + nomes + robo <= altura
         vao = 6 if marca + botoes + len(self._titulos) * 13 * escala <= altura else 1
         if (com_titulos, vao) == self._com_titulos:
             return
