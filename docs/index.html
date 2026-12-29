@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>AtivaBuscaLEADs</title>
-<meta name="claude:search" content="Página do AtivaBuscaLEADs, programa gratuito da Ativa Soluções Tech, com contato do desenvolvedor, que encontra empresas no mapa e acompanha contato, funil, vendas e recebimentos. Mostra telas do programa com dados fictícios, o robô Copiloto e as artes de divulgação, em marfim, laranja e azul-noite. Landing page, site de produto.">
+<meta name="claude:search" content="Página do AtivaBuscaLEADs, programa gratuito da Ativa Soluções Tech, com contato do desenvolvedor, que consulta empresas no Google Maps e acompanha contato, funil, vendas e recebimentos. Mostra telas do programa com dados fictícios, o robô Copiloto e as artes de divulgação, em marfim, laranja e azul-noite. Landing page, site de produto.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Programa gratuito para Windows, da Ativa Soluções Tech, para encontrar empresas, organizar o contato e acompanhar cada venda até o recebimento.">
 <meta name="theme-color" content="#F7F5F0">
@@ -84,6 +84,10 @@ dd{margin:2px 0 14px;color:var(--suave)}
 .campos span{font-weight:700;display:block;margin-bottom:4px}
 .campos i{font-style:normal;display:block;border:1px solid #BFC6CD;border-radius:6px;padding:8px 12px}
 .campos em{font-style:normal;font-weight:700;background:var(--terracota);color:#fff;border-radius:6px;padding:9px 16px}
+.fonte{display:flex;align-items:center;gap:14px;max-width:none;padding:14px 20px;background:#FBE9DF;color:var(--terracota)}
+.fonte svg{flex:none}
+.fonte span{color:var(--suave);font-size:15px;line-height:1.35}
+.fonte b{display:block;color:var(--noite);font-size:17px}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{background:var(--areia);text-align:left;padding:9px 8px}
 td{padding:11px 8px;border-top:1px solid #F1EFEA}
@@ -115,6 +119,7 @@ td:nth-child(2){white-space:nowrap}
 .instalar li::before{content:counter(p);flex:none;width:28px;font:600 34px/1 Barlow,sans-serif;color:var(--terracota)}
 .instalar li p{color:var(--suave);margin-top:4px}
 .instalar li b{color:var(--noite)}
+footer .marcas{max-width:none;font-size:14px;margin-top:10px}
 .contato{background:var(--noite);color:#fff;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(40px,6vw,96px);align-items:end}
 .contato>div>p{font-size:19px;margin-top:16px;color:#C6CFD8;max-width:48ch}
 .quem{margin-top:32px}
@@ -194,7 +199,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
    <ul class="itens">
     <li class="tem"><a href="#captar">Módulos</a><button type="button" class="abrir" aria-expanded="false" aria-controls="lista" aria-label="Mostrar a lista de módulos"></button>
      <ul class="lista" id="lista">
-      <li><a href="#captar"><b>Buscar leads</b>Empresas por tipo de negócio e cidade</a></li>
+      <li><a href="#captar"><b>Buscar leads</b>Empresas cadastradas no Google Maps</a></li>
       <li><a href="#vender"><b>Funil de vendas</b>Etapas e próxima ação de cada empresa</a></li>
       <li><a href="#vendas"><b>Vendas</b>Orçamento, pedido e recebimentos</a></li>
       <li><a href="#clientes"><b>Clientes</b>Ficha com CEP e dados do CNPJ</a></li>
@@ -220,7 +225,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
 <section class="faixa abre">
   <div>
     <h1>Encontre a empresa, faça o contato e acompanhe a venda</h1>
-    <p>O AtivaBuscaLEADs é <strong>gratuito</strong>. Baixe, instale no seu computador e cuide de cada cliente, do primeiro telefone encontrado no mapa até a última parcela recebida.</p>
+    <p>O AtivaBuscaLEADs é <strong>gratuito</strong>. Ele consulta as empresas cadastradas no <strong>Google Maps</strong> e acompanha cada cliente, do primeiro contato até a última parcela recebida.</p>
     <div class="acoes"><a class="botao" href="#instalar">Baixar grátis</a><a class="botao vazado" href="#etapas">Ver como funciona</a></div>
     <p class="nota">Para Windows. Sem mensalidade e sem cadastro.</p>
   </div>
@@ -232,7 +237,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
 </section>
 <section class="faixa caminho" id="etapas" aria-label="Etapas">
   <ol>
-    <li><b>Buscar</b>Empresas por tipo de negócio e cidade</li>
+    <li><b>Buscar</b>Empresas do Google Maps, por tipo de negócio e cidade</li>
     <li><b>Contatar</b>Uma mensagem curta, uma empresa por vez</li>
     <li><b>Negociar</b>Cada empresa com a próxima ação marcada</li>
     <li><b>Vender</b>Orçamento em PDF que vira pedido</li>
@@ -241,10 +246,11 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
 </section>
 <section class="faixa duas" id="captar">
   <div>
-    <h2>Uma busca vira uma lista de empresas</h2>
-    <p class="lead">Escolha o tipo de negócio e a cidade. O programa reúne o que as empresas publicam no Google Maps e nos próprios sites.</p>
+    <h2>As empresas do Google Maps, prontas para o seu contato</h2>
+    <p class="lead">O Google Maps permite consultar as empresas cadastradas em cada cidade. O AtivaBuscaLEADs faz essa consulta por você e organiza o resultado em uma lista.</p>
     <dl>
-      <dt>Contato completo</dt><dd>Telefone, site, endereço, nota e, quando publicados, e-mail e redes sociais.</dd>
+      <dt>Do Google Maps</dt><dd>Nome, categoria, telefone, endereço, site, nota e avaliações.</dd>
+      <dt>Do site da empresa</dt><dd>E-mail e redes sociais, quando ela os publica.</dd>
       <dt>Sem repetição</dt><dd>A empresa que já apareceu em outra busca não entra duas vezes.</dd>
       <dt>Pronta para usar</dt><dd>A lista segue para o funil, para uma campanha ou para o Excel.</dd>
     </dl>
@@ -252,6 +258,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
   <div>
     <div class="busca">
       <div class="campos"><div><span>Tipo de negócio</span><i>Clínicas</i></div><div><span>Cidade</span><i>Cuiabá</i></div><em>Buscar leads</em></div>
+      <p class="fonte"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c4.6-5 7-8.7 7-11.5a7 7 0 1 0-14 0c0 2.8 2.4 6.5 7 11.5z"/><circle cx="12" cy="10" r="2.6"/></svg><span><b>Consulta no Google Maps</b>Clínicas em Cuiabá</span></p>
       <table><thead><tr><th>Nome</th><th>Telefone</th><th class="c4">Cidade</th><th>Nota</th></tr></thead><tbody>
       <tr><td>Clínica Amostra Leste</td><td>(65) 90000-0113</td><td class="c4">Cuiabá</td><td>4,8</td></tr>
       <tr><td>Clínica Bucal Amostra</td><td>(65) 90000-0107</td><td class="c4">Cuiabá</td><td>4,6</td></tr>
@@ -373,6 +380,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
     <span>Desenvolvido por Leomar Soares de Almeida © 2026</span>
     <a href="#inicio">Voltar ao topo</a>
   </div>
+  <p class="marcas">Google Maps é marca da Google LLC. O AtivaBuscaLEADs é independente, sem vínculo com o Google.</p>
 </footer>
 <script>
 {
