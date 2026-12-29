@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>AtivaBuscaLEADs</title>
-<meta name="claude:search" content="Página de apresentação do AtivaBuscaLEADs, programa da Ativa Soluções Tech que encontra empresas no mapa e acompanha contato, funil, vendas e recebimentos. Mostra telas do programa com dados fictícios, o robô Copiloto e as artes de divulgação, em marfim, laranja e azul-noite. Landing page, site de produto.">
+<meta name="claude:search" content="Página de apresentação do AtivaBuscaLEADs, programa da Ativa Soluções Tech, com contato do desenvolvedor, que encontra empresas no mapa e acompanha contato, funil, vendas e recebimentos. Mostra telas do programa com dados fictícios, o robô Copiloto e as artes de divulgação, em marfim, laranja e azul-noite. Landing page, site de produto.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="O programa que a Ativa Soluções Tech usa para encontrar empresas, organizar o contato e acompanhar cada venda até o recebimento.">
 <meta name="theme-color" content="#F7F5F0">
@@ -101,6 +101,26 @@ td:nth-child(2){white-space:nowrap}
 .galeria img{flex:1 0 230px;width:230px;border-radius:8px;scroll-snap-align:start;border:1px solid var(--linha)}
 .barro{background:var(--terracota);color:#fff}
 .barro .tres{margin-top:32px}.barro .tres p{color:#FCE9DF}
+.contato{background:var(--laranja);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(40px,6vw,96px);align-items:end}
+.contato>div>p{font-size:19px;margin-top:18px}
+.vias{list-style:none;margin:32px 0 0;padding:0}
+.vias a{display:flex;align-items:center;gap:8px 20px;min-height:68px;padding:12px 20px;border-bottom:1px solid var(--noite);text-decoration:none}
+.vias span{width:92px;flex:none}
+.vias b{font:600 22px/1.2 Barlow,sans-serif;overflow-wrap:anywhere}
+.vias a::after{content:"";flex:none;width:9px;height:9px;margin-left:auto;border:solid;border-width:2px 2px 0 0;transform:rotate(45deg);transition:margin .2s}
+.vias a:hover::after{margin-right:-6px}
+.vias a:hover{background:rgb(25 37 50/.1)}
+.vias a.forte{background:var(--noite);color:#fff}.vias a.forte:hover{background:#0F1822}
+.contato a:focus-visible{outline-color:var(--noite)}
+.anfitriao{position:relative;padding-top:150px}
+.espia{position:absolute;top:0;left:50%;width:220px;margin-left:-110px}
+.cartao{position:relative;background:#fff;border-radius:14px;padding:28px 30px 30px;box-shadow:0 24px 50px -24px rgb(25 37 50/.6)}
+.cartao h3{font-size:25px}
+.cartao p{color:var(--suave);margin-top:8px}
+.salvar{display:flex;align-items:center;gap:24px;margin-top:22px;padding-top:24px;border-top:1px solid var(--linha)}
+.salvar img{flex:none;width:140px}
+.salvar p{margin:0 0 14px}
+.salvar .botao{min-height:44px;padding-inline:18px;white-space:nowrap}
 footer{background:var(--noite);color:#C6CFD8;font-size:16px;padding-block:44px 28px!important}
 footer .marca{color:#fff;margin:0}
 footer a{color:inherit;text-decoration:none}
@@ -114,7 +134,7 @@ footer .fim{margin-top:24px;padding-top:16px;border-top:1px solid #3A4957;font-s
 .rel{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,5vw,80px);align-items:center}
 .nota.sob{margin-top:16px}
 @media(max-width:900px){
-.abre,.duas,.rel,.cop .cab{grid-template-columns:minmax(0,1fr)}
+.abre,.duas,.rel,.contato,.cop .cab{grid-template-columns:minmax(0,1fr)}
 .cena{padding-top:24px}.cena .tela{width:100%}.cena .robo{left:auto;right:-3%;width:24%;bottom:-1%}.cena>.a{left:12%;width:88%;top:56%}.abre{padding-top:120px}
 .caminho ol{grid-template-columns:minmax(0,1fr);gap:0}
 .caminho li{border-top:0;border-left:3px solid var(--noite);padding:0 0 20px 22px}.caminho li:last-child{padding-bottom:0}
@@ -140,6 +160,8 @@ footer .fim{margin-top:24px;padding-top:16px;border-top:1px solid #3A4957;font-s
 body{font-size:16px}.lead,.abre p{font-size:18px}
 .campos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.campos em{grid-column:1/-1;text-align:center}
 .c4{display:none}
+.vias a{flex-wrap:wrap;padding-inline:14px;position:relative}.vias span{width:100%;margin-bottom:-6px;font-size:15px}.vias b{font-size:20px}.vias a::after{position:absolute;right:18px;top:50%;margin-top:-5px}
+.cartao{padding:24px 20px}.cartao h3{font-size:23px}.salvar{gap:16px}.salvar img{width:116px}
 .rola{overflow-x:auto}.rola .tela{width:820px}
 }
 @media(prefers-reduced-motion:no-preference){.robo{animation:flutua 5s ease-in-out infinite}@keyframes flutua{50%{transform:translateY(-10px)}}}
@@ -169,6 +191,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
     <li><a href="#copiloto">Copiloto</a></li>
     <li><a href="#divulgar">Marketing</a></li>
     <li><a href="#relatorios">Relatórios</a></li>
+    <li><a href="#contato">Contato</a></li>
    </ul>
   </nav>
   <a class="botao" href="https://ativasolucoestech.com.br/">Site da Ativa</a>
@@ -277,6 +300,26 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
     </dl>
   </div>
 </section>
+<section class="faixa contato" id="contato">
+  <div>
+    <h2>Fale com quem desenvolve o sistema</h2>
+    <p>Tire dúvidas ou peça uma demonstração. Você fala direto com o responsável pelo projeto.</p>
+    <ul class="vias">
+      <li><a class="forte" href="https://wa.me/5565996760062?text=Ol%C3%A1%2C%20Leomar!%20Vi%20a%20p%C3%A1gina%20do%20AtivaBuscaLEADs%20e%20quero%20saber%20mais."><span>WhatsApp</span><b>+55 65 99676-0062</b></a></li>
+      <li><a href="mailto:leomarsa@gmail.com?subject=AtivaBuscaLEADs"><span>E-mail</span><b>leomarsa@gmail.com</b></a></li>
+      <li><a href="https://github.com/leomarsa"><span>GitHub</span><b>github.com/leomarsa</b></a></li>
+    </ul>
+  </div>
+  <div class="anfitriao">
+    <img class="espia" src="img/copiloto.webp" loading="lazy" width="430" height="480" alt="">
+    <div class="cartao">
+      <h3>Leomar Soares de Almeida</h3>
+      <p>DevOps Engineer · Eletrotécnico · CRT 01</p>
+      <p>LSA Tecnologia &amp; Telecom<br>Cuiabá/MT, Brasil</p>
+      <div class="salvar"><img src="img/contato-qr.svg" loading="lazy" width="140" height="140" alt="QR Code com o contato de Leomar Soares de Almeida"><div><p>Aponte a câmera do celular para salvar o contato.</p><a class="botao" href="leomar-soares.vcf" download>Salvar contato</a></div></div>
+    </div>
+  </div>
+</section>
 </main>
 <footer class="faixa">
   <div class="linha">
@@ -284,7 +327,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
       <a class="marca" href="#inicio"><img src="img/marca.webp" width="36" height="36" alt=""><span><b>ativa</b>BuscaLEADs</span></a>
       <p>Encontra empresas no Google Maps e organiza o contato, o funil e as vendas em um só lugar.</p>
     </div>
-    <nav aria-label="Rodapé"><a href="#etapas">Como funciona</a><a href="#copiloto">Copiloto</a><a href="#relatorios">Relatórios</a><a href="https://ativasolucoestech.com.br/">Site da Ativa</a></nav>
+    <nav aria-label="Rodapé"><a href="#etapas">Como funciona</a><a href="#copiloto">Copiloto</a><a href="#relatorios">Relatórios</a><a href="#contato">Contato</a><a href="https://ativasolucoestech.com.br/">Site da Ativa</a></nav>
   </div>
   <div class="linha fim">
     <span>Programa de uso interno da Ativa Soluções Tech</span>
