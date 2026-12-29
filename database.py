@@ -414,6 +414,88 @@ MIGRACOES = {
     ALTER TABLE agente_tarefas ADD COLUMN saudacao_id INTEGER REFERENCES modelos(id) ON DELETE SET NULL;
     ALTER TABLE agente_execucoes ADD COLUMN boas_vindas INTEGER NOT NULL DEFAULT 0;
     """,
+    12: """
+    CREATE TABLE usuarios (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, login TEXT NOT NULL DEFAULT '', perfil TEXT NOT NULL DEFAULT '', ativo INTEGER NOT NULL DEFAULT 1);
+    """,
+    13: """
+    CREATE TABLE pedidos (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        cliente_id      INTEGER NOT NULL REFERENCES clientes(id) ON DELETE RESTRICT,
+        vendedor_id     INTEGER REFERENCES usuarios(id) ON DELETE RESTRICT,
+        oportunidade_id INTEGER REFERENCES oportunidades(id) ON DELETE SET NULL,
+        situacao        TEXT NOT NULL DEFAULT 'orcamento'
+                        CHECK (situacao IN ('orcamento', 'confirmado', 'andamento', 'concluido', 'cancelado')),
+        referencia      TEXT NOT NULL DEFAULT '',
+        data            TEXT NOT NULL,
+        validade        TEXT NOT NULL DEFAULT '',
+        entrega         TEXT NOT NULL DEFAULT '',
+        devolucao       TEXT NOT NULL DEFAULT '',
+        local_entrega   TEXT NOT NULL DEFAULT '',
+        desconto        INTEGER NOT NULL DEFAULT 0 CHECK (desconto >= 0),
+        desconto_pct    INTEGER CHECK (desconto_pct BETWEEN 0 AND 10000),
+        frete           INTEGER NOT NULL DEFAULT 0 CHECK (frete >= 0),
+        outras          INTEGER NOT NULL DEFAULT 0 CHECK (outras >= 0),
+        total           INTEGER NOT NULL CHECK (total >= 0),
+        custo           INTEGER,
+        condicoes       TEXT NOT NULL DEFAULT '',
+        interna         TEXT NOT NULL DEFAULT '',
+        motivo          TEXT NOT NULL DEFAULT '',
+        criado_em       TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        atualizado_em   TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        confirmado_em   TEXT NOT NULL DEFAULT '',
+        concluido_em    TEXT NOT NULL DEFAULT '',
+        cancelado_em    TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX idx_pedidos_cliente ON pedidos (cliente_id);
+    CREATE INDEX idx_pedidos_oportunidade ON pedidos (oportunidade_id);
+    CREATE TABLE pedido_itens (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        pedido_id    INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+        ordem        INTEGER NOT NULL,
+        tipo         TEXT NOT NULL CHECK (tipo IN ('produto', 'locacao', 'servico')),
+        produto_id   INTEGER REFERENCES produtos(id) ON DELETE SET NULL,
+        servico_id   INTEGER REFERENCES servicos(id) ON DELETE SET NULL,
+        codigo       TEXT NOT NULL DEFAULT '',
+        descricao    TEXT NOT NULL,
+        detalhe      TEXT NOT NULL DEFAULT '',
+        unidade      TEXT NOT NULL DEFAULT '',
+        quantidade   INTEGER NOT NULL CHECK (quantidade > 0),
+        periodos     INTEGER NOT NULL DEFAULT 1 CHECK (periodos > 0),
+        periodo      TEXT NOT NULL DEFAULT '',
+        preco        INTEGER NOT NULL CHECK (preco >= 0),
+        desconto     INTEGER NOT NULL DEFAULT 0 CHECK (desconto >= 0),
+        desconto_pct INTEGER CHECK (desconto_pct BETWEEN 0 AND 10000),
+        total        INTEGER NOT NULL CHECK (total >= 0),
+        custo        INTEGER CHECK (custo >= 0),
+        baixa        INTEGER NOT NULL DEFAULT 0 CHECK (baixa >= 0)
+    );
+    CREATE INDEX idx_pedido_itens_pedido ON pedido_itens (pedido_id, ordem);
+    CREATE INDEX idx_pedido_itens_produto ON pedido_itens (produto_id);
+    CREATE TABLE pedido_parcelas (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        pedido_id   INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+        numero      INTEGER NOT NULL,
+        vencimento  TEXT NOT NULL,
+        valor       INTEGER NOT NULL CHECK (valor > 0),
+        forma       TEXT NOT NULL DEFAULT '',
+        recebida_em TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX idx_pedido_parcelas_pedido ON pedido_parcelas (pedido_id, numero);
+    CREATE TABLE pedido_eventos (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        pedido_id INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+        usuario   TEXT NOT NULL DEFAULT '',
+        titulo    TEXT NOT NULL,
+        texto     TEXT NOT NULL DEFAULT '',
+        criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE INDEX idx_pedido_eventos_pedido ON pedido_eventos (pedido_id, id);
+    CREATE TABLE vendedor_metas (
+        usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+        meta       INTEGER CHECK (meta >= 0),
+        comissao   INTEGER CHECK (comissao BETWEEN 0 AND 10000)
+    );
+    """,
 }
 VERSAO = max(MIGRACOES)
 

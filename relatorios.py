@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 from tkinter import font as tkfont
 
+import acesso
 import database
 import estilo as E
 import exportacao
@@ -11,7 +12,7 @@ import relatorios_dados as R
 import relatorios_saida
 import ui_icons as UI
 from busca import simplificar
-from componentes import Card, cabecalho, painel
+from componentes import Card, cabecalho, painel, quebrar
 from funil import encurtar
 from responsive_layout import tooltip
 
@@ -57,7 +58,8 @@ class TelaRelatorios(ttk.Frame):
         super().__init__(pai)
         self.app, self.res, self.intervalo = app, None, (None, None)
         self._ordem, self._desc, self._colunas = None, False, None
-        self.rel = next((r for r in R.RELATORIOS if r.chave == database.obter_config("relatorio_aberto")), R.RELATORIOS[0])
+        self.relatorios = R.disponiveis()
+        self.rel = next((r for r in self.relatorios if r.chave == database.obter_config("relatorio_aberto")), self.relatorios[0])
         self.columnconfigure(1, weight=1)
         self.rowconfigure(1, weight=1)
         self._montar_topo()
@@ -81,7 +83,7 @@ class TelaRelatorios(ttk.Frame):
         lista = tk.Frame(self, bg=E.FUNDO)
         lista.grid(row=1, column=0, sticky="ns", padx=(0, 14))
         self.itens, grupo = {}, ""
-        for r in R.RELATORIOS:
+        for r in self.relatorios:
             if r.grupo != grupo:
                 tk.Label(lista, text=r.grupo, bg=E.FUNDO, fg=E.TEXTO_SUAVE, font=E.fonte_titulo(10), anchor="w").pack(
                     fill="x", padx=10, pady=(0 if not grupo else 12, 3))
@@ -102,9 +104,9 @@ class TelaRelatorios(ttk.Frame):
         self.v_de, self.v_ate, self.v_agrupar = (tk.StringVar(self) for _ in range(3))
         self.f_periodo, self.f_datas, self.f_agrupar = (ttk.Frame(barra) for _ in range(3))
         ttk.Label(self.f_periodo, text="Período").pack(side="left", padx=(0, 6))
-        cb = ttk.Combobox(self.f_periodo, textvariable=self.v_periodo, values=R.PERIODOS, state="readonly", width=16)
-        cb.pack(side="left")
-        cb.bind("<<ComboboxSelected>>", lambda e: self._mudou_periodo())
+        self.cb_periodo = ttk.Combobox(self.f_periodo, textvariable=self.v_periodo, state="readonly", width=16)
+        self.cb_periodo.pack(side="left")
+        self.cb_periodo.bind("<<ComboboxSelected>>", lambda e: self._mudou_periodo())
         for texto, v in (("de", self.v_de), ("até", self.v_ate)):
             ttk.Label(self.f_datas, text=texto).pack(side="left", padx=6)
             campo = ttk.Entry(self.f_datas, textvariable=v, width=11)
@@ -133,9 +135,8 @@ class TelaRelatorios(ttk.Frame):
         self.f_tabela.grid(row=3, column=0, sticky="nsew")
         self.f_tabela.columnconfigure(0, weight=1)
         self.f_tabela.rowconfigure(0, weight=1)
-        self.lb_nota = ttk.Label(corpo, style="Suave.TLabel")
+        self.lb_nota = quebrar(ttk.Label(corpo, style="Suave.TLabel"))
         self.lb_nota.grid(row=4, column=0, sticky="ew", pady=(4, 6))
-        self.lb_nota.bind("<Configure>", lambda e: self.lb_nota.configure(wraplength=max(200, e.width - 4)))
         corpo.bind("<Configure>", lambda e: self._ajustar_grafico(e.height))
 
     # ------------------------------------------------------------ escolhas
@@ -151,12 +152,15 @@ class TelaRelatorios(ttk.Frame):
             b.state(["selected" if chave == self.rel.chave else "!selected"])
         self.cb_agrupar.configure(values=self.rel.agrupar)
         self.v_agrupar.set(self.rel.agrupar[0] if self.rel.agrupar else "")
+        self.cb_periodo.configure(values=self.rel.periodos)
+        if self.rel.periodos and self.v_periodo.get() not in self.rel.periodos:
+            self.v_periodo.set("Últimos 30 dias" if self.rel.periodos is R.PERIODOS else self.rel.periodos[0])
         self._mostrar_filtros()
 
     def _mostrar_filtros(self):
         for f in (self.f_periodo, self.f_datas, self.f_agrupar):
             f.pack_forget()
-        if self.rel.por_periodo:
+        if self.rel.periodos:
             self.f_periodo.pack(side="left", padx=(0, 14))
             if self.v_periodo.get() == R.PERSONALIZADO:
                 self.f_periodo.pack_configure(padx=0)
@@ -195,10 +199,10 @@ class TelaRelatorios(ttk.Frame):
         self._mostrar_tabela()
         self.lb_nota.configure(text=self.res.nota)
         for b in self.botoes.values():
-            b.state(["!disabled" if self.res.linhas else "disabled"])
+            b.state(["!disabled" if self.res.linhas and acesso.pode("relatorios.exportar") else "disabled"])
 
     def texto_periodo(self) -> str:
-        return R.texto_periodo(*self.intervalo) if self.rel.por_periodo else "Situação de hoje"
+        return R.texto_periodo(*self.intervalo) if self.rel.periodos else "Situação de hoje"
 
     def _mostrar_cards(self):
         for c in self.cards:
@@ -215,7 +219,7 @@ class TelaRelatorios(ttk.Frame):
         """Em janela baixa o gráfico mostra menos barras, para a tabela continuar visível."""
         if self.res is None or altura < 50:
             return
-        cabem = max(3, min(self.MAX_BARRAS, int((altura / UI.escala(self) - 330) // Grafico.LINHA)))
+        cabem = max(3, min(self.MAX_BARRAS, int((altura / UI.escala(self) - 375) // Grafico.LINHA)))
         if len(self.res.barras) <= 6:                   # etapas do funil: nenhuma pode faltar
             cabem = 6
         if cabem == getattr(self, "_altura", None):
@@ -233,12 +237,12 @@ class TelaRelatorios(ttk.Frame):
             for w in self.f_tabela.winfo_children():
                 w.destroy()
             self._colunas = colunas
-            q, self.tv = E.tabela_com_rolagem(self.f_tabela, colunas, 4, selectmode="browse")
+            q, self.tv = E.tabela_com_rolagem(self.f_tabela, colunas, 4, [c.chave for c in reversed(self.res.colunas) if c.ocultavel], selectmode="browse")
             q.grid(row=0, column=0, sticky="nsew")
             self.tv.tag_configure("total", background=E.MARFIM_ESCURO, font=E.F_NEGRITO)
             for c in self.res.colunas:
                 self.tv.heading(c.chave, command=lambda c=c: self._ordenar(c))
-            self.lb_vazio = tk.Label(self.tv, text="Nada registrado neste período. Escolha um período maior." if self.rel.por_periodo else
+            self.lb_vazio = tk.Label(self.tv, text="Nada registrado neste período. Escolha um período maior." if self.rel.periodos else
                                      "Nenhum item ativo no cadastro.", bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_NORMAL)
         linhas = self.linhas()
         self.tv.delete(*self.tv.get_children())
@@ -267,6 +271,7 @@ class TelaRelatorios(ttk.Frame):
 
     # ------------------------------------------------------------ exportação
     def exportar(self, extensao):
+        acesso.exigir("relatorios.exportar")
         titulo, pasta = "Exportar relatório", database.obter_config("pasta_exportacao")
         if not pasta or not paths.Path(pasta).is_dir():
             pasta = str(paths.subpasta("exports"))

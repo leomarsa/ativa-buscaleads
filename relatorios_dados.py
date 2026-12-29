@@ -8,15 +8,18 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
+import acesso
 import catalogo_dados
 import clientes_dados
 import funil_dados as F
+import vendas_dados
 from database import conexao
 
 TEXTO, INTEIRO, REAIS, PERCENTUAL, DIAS, DATA = "texto", "inteiro", "reais", "percentual", "dias", "data"
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 PERSONALIZADO, TUDO = "Personalizado", "Todo o período"
 PERIODOS = ("Este mês", "Mês passado", "Últimos 7 dias", "Últimos 30 dias", "Últimos 90 dias", "Este ano", TUDO, PERSONALIZADO)
+A_VENCER = ("Próximos 30 dias", "Próximos 90 dias", "Este mês inteiro", "Mês passado", "Este ano inteiro", TUDO, PERSONALIZADO)
 VAZIO = "Não informado"
 
 
@@ -29,7 +32,8 @@ class Coluna:
     chave: str
     titulo: str
     tipo: str = INTEIRO
-    largura: int = 100
+    largura: int = 90
+    ocultavel: bool = False         # some da tela quando falta largura; nos arquivos aparece sempre
 
 
 @dataclass
@@ -51,7 +55,8 @@ class Relatorio:
     descricao: str
     gerar: object                   # (início, fim, agrupar) -> Resultado
     agrupar: tuple = ()
-    por_periodo: bool = True
+    periodos: tuple = PERIODOS      # vazio: situação de hoje
+    permissao: str = ""
 
 
 # ------------------------------------------------------------ período
@@ -68,6 +73,12 @@ def periodo(nome: str, hoje: date = None) -> tuple:
         return fim.replace(day=1), fim
     if nome == "Este ano":
         return hoje.replace(month=1, day=1), hoje
+    if nome == "Este mês inteiro":
+        return primeiro, hoje.replace(day=monthrange(hoje.year, hoje.month)[1])
+    if nome == "Este ano inteiro":
+        return hoje.replace(month=1, day=1), hoje.replace(month=12, day=31)
+    if nome in ("Próximos 30 dias", "Próximos 90 dias"):
+        return hoje, hoje + timedelta(days=int(nome.split()[1]) - 1)
     dias = {"Últimos 7 dias": 7, "Últimos 30 dias": 30, "Últimos 90 dias": 90}[nome]
     return hoje - timedelta(days=dias - 1), hoje
 
@@ -113,7 +124,7 @@ def _um(sql, args=()):
 
 def _comparado(contar, de, ate) -> str:
     """Observação com o total do período anterior. contar(condição de datas) devolve o número."""
-    return "" if de is None else f"{mostrar(contar(*anterior(de, ate)), INTEIRO)} no período anterior"
+    return "" if de is None else f"Período anterior: {mostrar(contar(*anterior(de, ate)), INTEIRO)}"
 
 
 # ------------------------------------------------------------ formatos
@@ -182,7 +193,7 @@ def leads_captados(de, ate, agrupar) -> Resultado:
         [("Leads captados", "fornecedores", t["leads"], INTEIRO, _comparado(contar, de, ate)),
          ("Com telefone", "telefone", t["telefone"], INTEIRO, fatia(t["telefone"])), ("Sem site", "site", t["sem_site"], INTEIRO, fatia(t["sem_site"])),
          ("Foram para o funil", "funil", t["funil"], INTEIRO, fatia(t["funil"]))],
-        [Coluna("nome", agrupar, TEXTO, 240), Coluna("leads", "Leads"), Coluna("telefone", "Com telefone"), Coluna("email", "Com e-mail"),
+        [Coluna("nome", agrupar, TEXTO, 210), Coluna("leads", "Leads"), Coluna("telefone", "Com telefone", INTEIRO, 105), Coluna("email", "Com e-mail", INTEIRO, 90, True),
          Coluna("sem_site", "Sem site"), Coluna("funil", "No funil"), Coluna("clientes", "Clientes")],
         linhas, t, f"Leads por {agrupar.lower()}", _barras(linhas, "nome", "leads"),
         "Cada empresa conta uma vez, no dia em que foi encontrada pela primeira vez.")
@@ -205,8 +216,8 @@ def buscas_realizadas(de, ate, agrupar) -> Resultado:
         return _um(f"SELECT COUNT(*) FROM buscas WHERE {c}", a)
     return Resultado(
         [("Buscas", "buscar", t["buscas"], INTEIRO, _comparado(contar, de, ate)), ("Empresas encontradas", "fornecedores", t["encontrados"], INTEIRO, ""),
-         ("Leads novos", "novo", t["novos"], INTEIRO, ""), ("Aproveitamento", "relatorios", t["aproveitamento"], PERCENTUAL, "novos entre os encontrados")],
-        [Coluna("nome", agrupar, TEXTO, 240), Coluna("buscas", "Buscas"), Coluna("encontrados", "Encontradas"), Coluna("novos", "Leads novos"),
+         ("Leads novos", "novo", t["novos"], INTEIRO, ""), ("Aproveitamento", "relatorios", t["aproveitamento"], PERCENTUAL, "das encontradas")],
+        [Coluna("nome", agrupar, TEXTO, 210), Coluna("buscas", "Buscas"), Coluna("encontrados", "Encontradas"), Coluna("novos", "Leads novos"),
          Coluna("aproveitamento", "Aproveitamento", PERCENTUAL, 120), Coluna("ultima", "Última busca", DATA, 110)],
         linhas, t, f"Leads novos por {agrupar.lower()}", _barras(sorted(linhas, key=lambda l: -l["novos"]) if agrupar != "Mês" else linhas, "nome", "novos"),
         "Aproveitamento: quantas das empresas encontradas ainda não estavam nos seus leads. Buscas apagadas do Histórico não entram.")
@@ -292,18 +303,17 @@ def negociacoes_encerradas(de, ate, agrupar) -> Resultado:
              ("Valor médio", "dolar", valor // len(ganhas) if ganhas else None, REAIS, "por venda")]
     if de:
         c, a = _entre("encerrada_em", *anterior(de, ate))
-        cards[0] = (*cards[0][:4], mostrar(_um(f"SELECT COALESCE(SUM(valor), 0) FROM oportunidades WHERE desfecho = 'ganho' AND {c}", a), REAIS)
-                    + " no período anterior")
-    nota = "Vendas registradas no Funil, pela data do encerramento."
+        cards[0] = (*cards[0][:4], "Anterior: " + mostrar(_um(f"SELECT COALESCE(SUM(valor), 0) FROM oportunidades WHERE desfecho = 'ganho' AND {c}", a), REAIS))
+    nota = "Negociações do Funil, pela data do encerramento. Os pedidos de venda estão no relatório Vendas."
     if por_motivo:
         return Resultado(cards, [Coluna("nome", agrupar, TEXTO, 260), Coluna("perdidas", "Perdidas"), Coluna("fatia", "Parte das perdas", PERCENTUAL, 140),
                                  Coluna("proposta", "Já tinham proposta", INTEIRO, 150)], linhas,
                          {"perdidas": perdidas, "fatia": parte(perdidas, perdidas), "proposta": sum(l["proposta"] for l in linhas)},
                          "Motivos de perda", _barras(linhas, "nome", "perdidas"), nota)
     por_valor = linhas if agrupar == "Mês" else sorted(linhas, key=lambda l: -l["valor"])
-    return Resultado(cards, [Coluna("nome", agrupar, TEXTO, 240), Coluna("encerradas", "Encerradas"), Coluna("ganhas", "Ganhas"), Coluna("perdidas", "Perdidas"),
+    return Resultado(cards, [Coluna("nome", agrupar, TEXTO, 210), Coluna("encerradas", "Encerradas"), Coluna("ganhas", "Ganhas"), Coluna("perdidas", "Perdidas"),
                              Coluna("taxa", "Taxa de ganho", PERCENTUAL, 120), Coluna("valor", "Valor fechado", REAIS, 130),
-                             Coluna("media", "Valor médio", REAIS, 120)], linhas,
+                             Coluna("media", "Valor médio", REAIS, 115, True)], linhas,
                      {"encerradas": len(rs), "ganhas": len(ganhas), "perdidas": perdidas, "taxa": parte(len(ganhas), len(rs)), "valor": valor,
                       "media": valor // len(ganhas) if ganhas else None},
                      f"Valor fechado por {agrupar.lower()}", _barras(por_valor, "nome", "valor", REAIS), nota)
@@ -328,9 +338,102 @@ def clientes_cadastrados(de, ate, agrupar) -> Resultado:
     return Resultado(
         [("Clientes cadastrados", "clientes", len(rs), INTEIRO, _comparado(contar, de, ate)), ("Ativos", "ok", t["ativos"], INTEIRO, ""),
          ("Pessoa jurídica", "servicos", t["empresas"], INTEIRO, ""), ("Sem CPF ou CNPJ", "alerta", t["sem_documento"], INTEIRO, "para completar" if t["sem_documento"] else "")],
-        [Coluna("nome", agrupar, TEXTO, 240), Coluna("clientes", "Clientes"), Coluna("fatia", "Parte do total", PERCENTUAL, 120), Coluna("ativos", "Ativos"),
-         Coluna("inativos", "Inativos"), Coluna("empresas", "Pessoa jurídica", INTEIRO, 120), Coluna("sem_documento", "Sem CPF ou CNPJ", INTEIRO, 130)],
+        [Coluna("nome", agrupar, TEXTO, 210), Coluna("clientes", "Clientes"), Coluna("fatia", "Parte do total", PERCENTUAL, 120), Coluna("ativos", "Ativos"),
+         Coluna("inativos", "Inativos", INTEIRO, 90, True), Coluna("empresas", "Pessoa jurídica", INTEIRO, 120), Coluna("sem_documento", "Sem CPF ou CNPJ", INTEIRO, 130)],
         linhas, t, f"Clientes por {agrupar.lower()}", _barras(linhas, "nome", "clientes"), "Pela data em que o cliente foi cadastrado.")
+
+
+# ------------------------------------------------------------ pedidos de venda
+def _pedidos(de, ate) -> list:
+    """Pedidos vendidos que o usuário pode ver, pela data da confirmação."""
+    onde, args = _entre("p.confirmado_em", de, ate)
+    regra, valores = vendas_dados.visiveis()
+    return _todos(f"""SELECT p.*, c.nome AS cliente, c.municipio, c.uf, COALESCE(u.nome, '') AS vendedor FROM pedidos p JOIN clientes c ON c.id = p.cliente_id
+                      LEFT JOIN usuarios u ON u.id = p.vendedor_id WHERE p.situacao IN ('confirmado', 'andamento', 'concluido') AND {onde} AND {regra}
+                      ORDER BY p.id""", (*args, *valores))
+
+
+def _resumir_pedidos(g) -> dict:
+    """A margem usa só os pedidos com custo completo, sobre o valor sem frete nem outras despesas."""
+    com_custo = [p for p in g if p["custo"] is not None]
+    receita = sum(p["total"] - p["frete"] - p["outras"] for p in com_custo)
+    lucro = receita - sum(p["custo"] for p in com_custo)
+    valor = sum(p["total"] for p in g)
+    return {"pedidos": len(g), "valor": valor, "media": valor // len(g) if g else None, "lucro": lucro if com_custo else None, "margem": parte(lucro, receita)}
+
+
+def vendas(de, ate, agrupar) -> Resultado:
+    ps, com_custo = _pedidos(de, ate), acesso.pode("valores.custo")
+    linhas = [{"nome": nome, **_resumir_pedidos(g)} for nome, g in _agrupar(ps, agrupar, {
+        "Mês": lambda p: p["confirmado_em"][:7], "Cliente": lambda p: p["cliente"], "Vendedor": lambda p: p["vendedor"],
+        "Cidade": lambda p: " - ".join(v for v in (p["municipio"], p["uf"]) if v)})]
+    t = _resumir_pedidos(ps)
+    for l in linhas:
+        l["fatia"] = parte(l["valor"], t["valor"])
+    if agrupar != "Mês":
+        linhas.sort(key=lambda l: -l["valor"])
+    t["fatia"] = parte(t["valor"], t["valor"])
+    clientes = len({p["cliente_id"] for p in ps})
+    sem_custo = sum(p["custo"] is None for p in ps)
+    ultimo = ("Margem", "relatorios", t["margem"], PERCENTUAL, f"sem {sem_custo} de {len(ps)} pedidos" if sem_custo else "") if com_custo else (
+        "Clientes", "clientes", clientes, INTEIRO, "")
+    colunas = [Coluna("nome", agrupar, TEXTO, 200), Coluna("pedidos", "Pedidos", INTEIRO, 80), Coluna("valor", "Valor vendido", REAIS, 125),
+               Coluna("fatia", "Parte do total", PERCENTUAL, 110), Coluna("media", "Valor médio", REAIS, 115, True)]
+    if com_custo:
+        colunas += [Coluna("lucro", "Lucro bruto", REAIS, 115), Coluna("margem", "Margem", PERCENTUAL, 80)]
+    return Resultado(
+        [("Valor vendido", "moedas", t["valor"], REAIS, "" if de is None else "Anterior: " + mostrar(sum(p["total"] for p in _pedidos(*anterior(de, ate))), REAIS)),
+         ("Pedidos", "vendas", len(ps), INTEIRO, "de " + (f"{clientes} clientes" if clientes != 1 else "1 cliente") if ps else ""),
+         ("Valor médio", "dolar", t["media"], REAIS, "por pedido"), ultimo],
+        colunas, linhas, t, f"Valor vendido por {agrupar.lower()}", _barras(linhas, "nome", "valor", REAIS),
+        "Pedidos confirmados, em andamento e concluídos, pela data da confirmação, com frete e outras despesas."
+        + (" Lucro e margem não incluem frete nem os pedidos sem custo completo." if com_custo else ""))
+
+
+def itens_vendidos(de, ate, agrupar) -> Resultado:
+    ps = {p["id"]: p for p in _pedidos(de, ate)}
+    itens = [i for i in _todos("""SELECT i.*, COALESCE(p.categoria, s.categoria, '') AS categoria FROM pedido_itens i LEFT JOIN produtos p ON p.id = i.produto_id
+                                  LEFT JOIN servicos s ON s.id = i.servico_id""") if i["pedido_id"] in ps]
+    linhas = []
+    total = sum(i["total"] for i in itens)
+    for nome, g in _agrupar(itens, agrupar, {"Item": lambda i: i["descricao"], "Categoria": lambda i: i["categoria"],
+                                            "Tipo": lambda i: vendas_dados.TIPOS[i["tipo"]]}):
+        unidades = {i["unidade"] for i in g}            # unidades diferentes não se somam
+        unidade = "" if unidades == {"Unidade"} else next(iter(unidades))
+        linhas.append({"nome": nome, "pedidos": len({i["pedido_id"] for i in g}), "valor": sum(i["total"] for i in g), "fatia": parte(sum(i["total"] for i in g), total),
+                       "desconto": sum(i["desconto"] for i in g),
+                       "quantidade": f"{catalogo_dados.quantidade(sum(i['quantidade'] for i in g))} {unidade}".strip() if len(unidades) == 1 else ""})
+    linhas.sort(key=lambda l: -l["valor"])
+    por_tipo = {t: sum(i["total"] for i in itens if i["tipo"] == t) for t in vendas_dados.TIPOS}
+    return Resultado(
+        [("Valor dos itens", "moedas", total, REAIS, ""), *((nome, icone, por_tipo[t], REAIS, f"{mostrar(parte(por_tipo[t], total), PERCENTUAL)} do valor" if total else "")
+         for nome, icone, t in (("Produtos vendidos", "produtos", vendas_dados.PRODUTO), ("Locações", "prazos", vendas_dados.LOCACAO), ("Serviços", "servicos", vendas_dados.SERVICO)))],
+        [Coluna("nome", agrupar, TEXTO, 230), Coluna("quantidade", "Quantidade", TEXTO, 120), Coluna("pedidos", "Pedidos", INTEIRO, 80),
+         Coluna("desconto", "Desconto", REAIS, 110, True), Coluna("valor", "Valor", REAIS, 125), Coluna("fatia", "Parte do total", PERCENTUAL, 110)],
+        linhas, {"pedidos": len({i["pedido_id"] for i in itens}), "desconto": sum(i["desconto"] for i in itens), "valor": total, "fatia": parte(total, total)},
+        f"Valor por {agrupar.lower()}", _barras(linhas, "nome", "valor", REAIS),
+        "Itens dos pedidos vendidos. O valor já tem o desconto do item, mas não o desconto geral do pedido nem o frete, por isso pode diferir do relatório Vendas.")
+
+
+def recebimentos(de, ate, agrupar) -> Resultado:
+    ps = [p for p in vendas_dados.parcelas() if de is None or de.isoformat() <= p["vencimento"] <= ate.isoformat()]
+
+    def resumir(g):
+        recebido, vencido = sum(p["valor"] for p in g if p["recebida_em"]), sum(p["valor"] for p in g if p["atrasada"])
+        valor = sum(p["valor"] for p in g)
+        return {"parcelas": len(g), "valor": valor, "recebido": recebido, "vencido": vencido, "a_vencer": valor - recebido - vencido}
+    linhas = [{"nome": nome, **resumir(g)} for nome, g in _agrupar(ps, agrupar, {
+        "Mês": lambda p: p["vencimento"][:7], "Cliente": lambda p: p["cliente"], "Forma de pagamento": lambda p: p["forma"], "Vendedor": lambda p: p["vendedor"]})]
+    if agrupar != "Mês":
+        linhas.sort(key=lambda l: -l["valor"])
+    t, atrasadas = resumir(ps), sum(p["atrasada"] for p in ps)
+    return Resultado(
+        [("Total das parcelas", "moedas", t["valor"], REAIS, f"{len(ps)} parcelas" if len(ps) != 1 else "1 parcela"), ("Recebido", "ok", t["recebido"], REAIS, ""),
+         ("A vencer", "prazos", t["a_vencer"], REAIS, ""),
+         ("Vencido", "alerta", t["vencido"], REAIS, (f"{atrasadas} parcelas" if atrasadas != 1 else "1 parcela") if atrasadas else "")],
+        [Coluna("nome", agrupar, TEXTO, 220), Coluna("parcelas", "Parcelas", INTEIRO, 80), Coluna("valor", "Total", REAIS, 120), Coluna("recebido", "Recebido", REAIS, 120),
+         Coluna("a_vencer", "A vencer", REAIS, 120), Coluna("vencido", "Vencido", REAIS, 120)],
+        linhas, t, f"Parcelas por {agrupar.lower()}", _barras(linhas, "nome", "valor", REAIS), "Parcelas dos pedidos vendidos, pela data de vencimento.")
 
 
 # ------------------------------------------------------------ divulgar
@@ -346,9 +449,9 @@ def campanhas(de, ate, _=None) -> Resultado:
             linhas.append({**r, "tipo": "Campanha" if tabela == "campanha_destinatarios" else "Boas-vindas"})
     linhas.sort(key=lambda l: l["inicio"], reverse=True)
     for l in linhas:
-        l.update(taxa=parte(l["respostas"], l["enviadas"]), taxa_saida=parte(l["saidas"], l["enviadas"]))
+        l["taxa"] = parte(l["respostas"], l["enviadas"])
     t = _somar(linhas, ("enviadas", "respostas", "saidas"))
-    t.update(taxa=parte(t["respostas"], t["enviadas"]), taxa_saida=parte(t["saidas"], t["enviadas"]))
+    t["taxa"] = parte(t["respostas"], t["enviadas"])
 
     def contar(*p):
         n = 0
@@ -358,18 +461,19 @@ def campanhas(de, ate, _=None) -> Resultado:
         return n
     return Resultado(
         [("Mensagens enviadas", "campanhas", t["enviadas"], INTEIRO, _comparado(contar, de, ate)), ("Responderam", "whatsapp", t["respostas"], INTEIRO, ""),
-         ("Taxa de resposta", "relatorios", t["taxa"], PERCENTUAL, "respostas entre as enviadas"),
-         ("Pediram para sair", "fechar", t["saidas"], INTEIRO, f"{mostrar(t['taxa_saida'], PERCENTUAL)} das enviadas" if t["enviadas"] else "")],
-        [Coluna("nome", "Campanha", TEXTO, 230), Coluna("tipo", "Tipo", TEXTO, 110), Coluna("inicio", "Primeiro envio", DATA, 110), Coluna("fim", "Último envio", DATA, 110),
-         Coluna("enviadas", "Enviadas"), Coluna("respostas", "Respostas"), Coluna("taxa", "Taxa de resposta", PERCENTUAL, 130),
-         Coluna("saidas", "Saíram"), Coluna("taxa_saida", "Taxa de saída", PERCENTUAL, 110)],
+         ("Taxa de resposta", "relatorios", t["taxa"], PERCENTUAL, "das enviadas"),
+         ("Pediram para sair", "fechar", t["saidas"], INTEIRO, f"{mostrar(parte(t['saidas'], t['enviadas']), PERCENTUAL)} das enviadas" if t["enviadas"] else "")],
+        [Coluna("nome", "Campanha", TEXTO, 200), Coluna("tipo", "Tipo", TEXTO, 105, True), Coluna("inicio", "Primeiro envio", DATA, 105, True),
+         Coluna("fim", "Último envio", DATA, 105), Coluna("enviadas", "Enviadas", INTEIRO, 80), Coluna("respostas", "Respostas", INTEIRO, 85),
+         Coluna("taxa", "Taxa de resposta", PERCENTUAL, 125), Coluna("saidas", "Saíram", INTEIRO, 70)],
         linhas, t, "Taxa de resposta", [(l["nome"], l["taxa"], mostrar(l["taxa"], PERCENTUAL)) for l in
                                         sorted(linhas, key=lambda l: -l["taxa"])[:8]],
         "Campanhas e boas-vindas do Copiloto IA, pela data do envio. Mensagens de teste e com falha não entram.")
 
 
 # ------------------------------------------------------------ catálogo
-def catalogo(_de, _ate, agrupar, com_custo: bool = True) -> Resultado:
+def catalogo(_de, _ate, agrupar, com_custo: bool = None) -> Resultado:
+    com_custo = acesso.pode("valores.custo") if com_custo is None else com_custo
     itens = [{**r, "tipo": "Produto", "minimo": r["estoque_baixo"]} for r in catalogo_dados.PRODUTOS.listar() if r["ativo"]]
     itens += [{**r, "tipo": "Serviço", "minimo": False, "estoque": None} for r in catalogo_dados.SERVICOS.listar() if r["ativo"]]
     linhas = []
@@ -383,8 +487,8 @@ def catalogo(_de, _ate, agrupar, com_custo: bool = True) -> Resultado:
     for nome, g in _agrupar(itens, agrupar, {"Categoria": lambda r: r["categoria"], "Tipo": lambda r: r["tipo"]}):
         linhas.append({"nome": nome, **resumir(g)})
     t = resumir(itens)
-    ultimo = ("Estoque a preço de custo", "moedas", t["estoque"], REAIS, "") if com_custo else ("Serviços", "servicos", t["servicos"], INTEIRO, "")
-    colunas = [Coluna("nome", agrupar, TEXTO, 230), Coluna("itens", "Itens ativos"), Coluna("produtos", "Produtos"), Coluna("servicos", "Serviços"),
+    ultimo = ("Estoque a custo", "moedas", t["estoque"], REAIS, "") if com_custo else ("Serviços", "servicos", t["servicos"], INTEIRO, "")
+    colunas = [Coluna("nome", agrupar, TEXTO, 190), Coluna("itens", "Itens ativos"), Coluna("produtos", "Produtos", INTEIRO, 90, True), Coluna("servicos", "Serviços", INTEIRO, 90, True),
                Coluna("sem_preco", "Sem preço"), Coluna("minimo", "Estoque baixo", INTEIRO, 110)]
     if com_custo:
         colunas += [Coluna("margem", "Margem média", PERCENTUAL, 120), Coluna("estoque", "Estoque a custo", REAIS, 130)]
@@ -402,8 +506,18 @@ RELATORIOS = (
     Relatorio("funil", "Vender", "Conversão do funil", "Em que etapa as empresas param e quanto tempo ficam em cada uma.", funil_conversao),
     Relatorio("negociacoes", "Vender", "Ganhos e perdas", "O que foi vendido, o que foi perdido e por quê.", negociacoes_encerradas,
               ("Serviço", "Motivo da perda", "Cidade", "Mês")),
+    Relatorio("vendas", "Vender", "Vendas", "Quanto foi vendido, para quem, por quem e com que margem.", vendas, ("Mês", "Cliente", "Vendedor", "Cidade"), permissao="pedidos.ver"),
+    Relatorio("itens", "Vender", "Itens vendidos", "Quais produtos, locações e serviços trazem mais receita.", itens_vendidos, ("Item", "Categoria", "Tipo"),
+              permissao="pedidos.ver"),
+    Relatorio("recebimentos", "Vender", "Recebimentos", "O que já entrou, o que vai vencer e o que está atrasado.", recebimentos,
+              ("Mês", "Cliente", "Forma de pagamento", "Vendedor"), A_VENCER, "pedidos.ver"),
     Relatorio("clientes", "Vender", "Clientes", "De onde vêm os clientes e quais cadastros estão incompletos.", clientes_cadastrados,
               ("Origem", "Cidade", "Atividade", "Tipo", "Mês")),
-    Relatorio("catalogo", "Vender", "Produtos e serviços", "Preços que faltam, estoque baixo e margem por categoria.", catalogo, ("Categoria", "Tipo"), False),
-    Relatorio("campanhas", "Divulgar", "Mensagens e campanhas", "Quantas pessoas receberam, responderam ou pediram para sair.", campanhas),
+    Relatorio("catalogo", "Vender", "Produtos e serviços", "Preços que faltam, estoque baixo e margem por categoria.", catalogo, ("Categoria", "Tipo"), ()),
+    Relatorio("campanhas", "Divulgar", "Campanhas", "Quantas pessoas receberam, responderam ou pediram para sair.", campanhas),
 )
+
+
+def disponiveis() -> list:
+    """Os relatórios que o perfil do usuário pode abrir."""
+    return [r for r in RELATORIOS if not r.permissao or acesso.pode(r.permissao)]

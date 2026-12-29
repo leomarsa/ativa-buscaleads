@@ -460,9 +460,10 @@ class TelaClientes(ttk.Frame):
         self.bt_editar = ttk.Button(acoes, text="Abrir cadastro", command=self.editar)
         self.bt_fone = ttk.Button(acoes, text="Copiar telefone", command=lambda: self.copiar("fone"))
         self.bt_doc = ttk.Button(acoes, text="Copiar CPF/CNPJ", command=lambda: self.copiar("documento_formatado"))
+        self.bt_pedido = ttk.Button(acoes, text="Novo orçamento", command=self.novo_pedido)
         self.bt_situacao = ttk.Button(acoes, text="Inativar", width=10, command=self.mudar_situacao)
         self.bt_excluir = ttk.Button(acoes, text="Excluir", style="Perigo.TButton", command=self.excluir)
-        for b in (self.bt_editar, self.bt_fone, self.bt_doc, self.bt_situacao, self.bt_excluir):
+        for b in (self.bt_editar, self.bt_pedido, self.bt_fone, self.bt_doc, self.bt_situacao, self.bt_excluir):
             b.pack(side="left", padx=(0, 4))
         self.bt_xlsx = ttk.Button(acoes, text="Exportar Excel", command=lambda: self.exportar("xlsx"))
         self.bt_csv = ttk.Button(acoes, text="Exportar CSV", command=lambda: self.exportar("csv"))
@@ -516,7 +517,7 @@ class TelaClientes(ttk.Frame):
 
     def _estado(self):
         r = self.atual()
-        for b, ativo in ((self.bt_editar, r), (self.bt_fone, r and r["fone"]), (self.bt_doc, r and r["documento"]), (self.bt_situacao, r), (self.bt_excluir, r),
+        for b, ativo in ((self.bt_editar, r), (self.bt_pedido, r and r["ativo"]), (self.bt_fone, r and r["fone"]), (self.bt_doc, r and r["documento"]), (self.bt_situacao, r), (self.bt_excluir, r),
                          (self.bt_csv, self.visiveis), (self.bt_xlsx, self.visiveis)):
             b.state(["!disabled" if ativo else "disabled"])
         self.bt_situacao.configure(text="Reativar" if r and not r["ativo"] else "Inativar")
@@ -545,6 +546,12 @@ class TelaClientes(ttk.Frame):
         if self.atual():
             self._abrir(self.atual())
 
+    def novo_pedido(self):
+        r = self.atual()
+        if r:
+            self.app.mostrar("vendas")
+            self.app.tela("vendas").novo(r["id"])
+
     def copiar(self, campo):
         r = self.atual()
         if r and r[campo]:
@@ -563,7 +570,10 @@ class TelaClientes(ttk.Frame):
         r = self.atual()
         if r and E.confirmar(self, "Excluir cliente", f"Excluir o cadastro de {r['nome']}?\n\nEsta ação não pode ser desfeita. "
                                                       "Para só tirar da lista, use Inativar."):
-            C.excluir(r["id"])
+            try:
+                C.excluir(r["id"])
+            except ValueError as exc:
+                return E.erro(self, str(exc), "Excluir cliente")
             self.app.avisar("Cliente excluído")
             self.ao_mostrar()
 
@@ -575,6 +585,7 @@ class TelaClientes(ttk.Frame):
         r = self.atual()
         m = tk.Menu(self, tearoff=0)
         m.add_command(label="Abrir cadastro…", command=self.editar)
+        m.add_command(label="Novo orçamento…", command=self.novo_pedido, state="normal" if r["ativo"] else "disabled")
         for campo, nome in (("documento_formatado", "CPF/CNPJ"), ("fone", "telefone"), ("email", "e-mail")):
             m.add_command(label=f"Copiar {nome}", command=lambda c=campo: self.copiar(c), state="normal" if r[campo] else "disabled")
         m.add_separator()
