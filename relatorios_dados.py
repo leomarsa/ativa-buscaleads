@@ -215,7 +215,7 @@ def buscas_realizadas(de, ate, agrupar) -> Resultado:
         c, a = _entre("criada_em", *p)
         return _um(f"SELECT COUNT(*) FROM buscas WHERE {c}", a)
     return Resultado(
-        [("Buscas", "buscar", t["buscas"], INTEIRO, _comparado(contar, de, ate)), ("Empresas encontradas", "fornecedores", t["encontrados"], INTEIRO, ""),
+        [("Buscas", "buscar", t["buscas"], INTEIRO, _comparado(contar, de, ate)), ("Encontradas", "fornecedores", t["encontrados"], INTEIRO, ""),
          ("Leads novos", "novo", t["novos"], INTEIRO, ""), ("Aproveitamento", "relatorios", t["aproveitamento"], PERCENTUAL, "das encontradas")],
         [Coluna("nome", agrupar, TEXTO, 210), Coluna("buscas", "Buscas"), Coluna("encontrados", "Encontradas"), Coluna("novos", "Leads novos"),
          Coluna("aproveitamento", "Aproveitamento", PERCENTUAL, 120), Coluna("ultima", "Última busca", DATA, 110)],
@@ -276,8 +276,8 @@ def funil_conversao(de, ate, _=None) -> Resultado:
          ("Viraram venda", "ok", len(vendas), INTEIRO, f"{mostrar(parte(len(vendas), len(rs)), PERCENTUAL)} das que entraram" if rs else ""),
          ("Perdidas", "fechar", perdidas, INTEIRO, f"{mostrar(parte(perdidas, len(rs)), PERCENTUAL)} das que entraram" if rs else ""),
          ("Em aberto", "prazos", len(abertas), INTEIRO, f"{atrasadas} com ação atrasada" if atrasadas else "")],
-        [Coluna("nome", "Etapa", TEXTO, 200), Coluna("chegaram", "Chegaram", INTEIRO, 110), Coluna("seguiram", "Seguiram", PERCENTUAL, 110),
-         Coluna("agora", "Estão agora", INTEIRO, 110), Coluna("valor", "Valor em aberto", REAIS, 140), Coluna("tempo", "Tempo médio", DIAS, 120)],
+        [Coluna("nome", "Etapa", TEXTO, 200), Coluna("chegaram", "Chegaram", INTEIRO, 95), Coluna("seguiram", "Seguiram", PERCENTUAL, 95),
+         Coluna("agora", "Estão agora", INTEIRO, 105), Coluna("valor", "Valor em aberto", REAIS, 130), Coluna("tempo", "Tempo médio", DIAS, 110)],
         linhas, None, "Quantas empresas chegaram a cada etapa",
         [(l["nome"], l["chegaram"], mostrar(l["chegaram"], INTEIRO) + (f" · {mostrar(l['seguiram'], PERCENTUAL)}" if l["seguiram"] is not None else ""))
          for l in linhas] if rs else [],
@@ -336,7 +336,7 @@ def clientes_cadastrados(de, ate, agrupar) -> Resultado:
         c, a = _entre("criado_em", *p)
         return _um(f"SELECT COUNT(*) FROM clientes WHERE {c}", a)
     return Resultado(
-        [("Clientes cadastrados", "clientes", len(rs), INTEIRO, _comparado(contar, de, ate)), ("Ativos", "ok", t["ativos"], INTEIRO, ""),
+        [("Cadastrados", "clientes", len(rs), INTEIRO, _comparado(contar, de, ate)), ("Ativos", "ok", t["ativos"], INTEIRO, ""),
          ("Pessoa jurídica", "servicos", t["empresas"], INTEIRO, ""), ("Sem CPF ou CNPJ", "alerta", t["sem_documento"], INTEIRO, "para completar" if t["sem_documento"] else "")],
         [Coluna("nome", agrupar, TEXTO, 210), Coluna("clientes", "Clientes"), Coluna("fatia", "Parte do total", PERCENTUAL, 120), Coluna("ativos", "Ativos"),
          Coluna("inativos", "Inativos", INTEIRO, 90, True), Coluna("empresas", "Pessoa jurídica", INTEIRO, 120), Coluna("sem_documento", "Sem CPF ou CNPJ", INTEIRO, 130)],
@@ -399,7 +399,7 @@ def itens_vendidos(de, ate, agrupar) -> Resultado:
     for nome, g in _agrupar(itens, agrupar, {"Item": lambda i: i["descricao"], "Categoria": lambda i: i["categoria"],
                                             "Tipo": lambda i: vendas_dados.TIPOS[i["tipo"]]}):
         unidades = {i["unidade"] for i in g}            # unidades diferentes não se somam
-        unidade = "" if unidades == {"Unidade"} else next(iter(unidades))
+        unidade = "" if unidades <= {"Unidade", "Valor fechado"} else next(iter(unidades))
         linhas.append({"nome": nome, "pedidos": len({i["pedido_id"] for i in g}), "valor": sum(i["total"] for i in g), "fatia": parte(sum(i["total"] for i in g), total),
                        "desconto": sum(i["desconto"] for i in g),
                        "quantidade": f"{catalogo_dados.quantidade(sum(i['quantidade'] for i in g))} {unidade}".strip() if len(unidades) == 1 else ""})
@@ -407,7 +407,7 @@ def itens_vendidos(de, ate, agrupar) -> Resultado:
     por_tipo = {t: sum(i["total"] for i in itens if i["tipo"] == t) for t in vendas_dados.TIPOS}
     return Resultado(
         [("Valor dos itens", "moedas", total, REAIS, ""), *((nome, icone, por_tipo[t], REAIS, f"{mostrar(parte(por_tipo[t], total), PERCENTUAL)} do valor" if total else "")
-         for nome, icone, t in (("Produtos vendidos", "produtos", vendas_dados.PRODUTO), ("Locações", "prazos", vendas_dados.LOCACAO), ("Serviços", "servicos", vendas_dados.SERVICO)))],
+         for nome, icone, t in (("Produtos", "produtos", vendas_dados.PRODUTO), ("Locações", "prazos", vendas_dados.LOCACAO), ("Serviços", "servicos", vendas_dados.SERVICO)))],
         [Coluna("nome", agrupar, TEXTO, 230), Coluna("quantidade", "Quantidade", TEXTO, 120), Coluna("pedidos", "Pedidos", INTEIRO, 80),
          Coluna("desconto", "Desconto", REAIS, 110, True), Coluna("valor", "Valor", REAIS, 125), Coluna("fatia", "Parte do total", PERCENTUAL, 110)],
         linhas, {"pedidos": len({i["pedido_id"] for i in itens}), "desconto": sum(i["desconto"] for i in itens), "valor": total, "fatia": parte(total, total)},
@@ -460,7 +460,7 @@ def campanhas(de, ate, _=None) -> Resultado:
             n += _um(f"SELECT COUNT(*) FROM {tabela} d {junta} WHERE d.situacao = 'enviada' AND {c}", a)
         return n
     return Resultado(
-        [("Mensagens enviadas", "campanhas", t["enviadas"], INTEIRO, _comparado(contar, de, ate)), ("Responderam", "whatsapp", t["respostas"], INTEIRO, ""),
+        [("Enviadas", "campanhas", t["enviadas"], INTEIRO, _comparado(contar, de, ate)), ("Responderam", "whatsapp", t["respostas"], INTEIRO, ""),
          ("Taxa de resposta", "relatorios", t["taxa"], PERCENTUAL, "das enviadas"),
          ("Pediram para sair", "fechar", t["saidas"], INTEIRO, f"{mostrar(parte(t['saidas'], t['enviadas']), PERCENTUAL)} das enviadas" if t["enviadas"] else "")],
         [Coluna("nome", "Campanha", TEXTO, 200), Coluna("tipo", "Tipo", TEXTO, 105, True), Coluna("inicio", "Primeiro envio", DATA, 105, True),

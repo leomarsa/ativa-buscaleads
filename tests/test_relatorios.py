@@ -229,6 +229,11 @@ def test_itens_e_recebimentos(pedidos):
     assert R.recebimentos(*DEZ, "Cliente").total["valor"] == 1000
 
 
+def test_unidade_de_valor_fechado_nao_aparece(pedidos):
+    pedido(1, 50000, itens=(("servico", "Logotipo", "Valor fechado", 1000, 50000),))
+    assert next(l for l in R.itens_vendidos(*DEZ, "Item").linhas if l["nome"] == "Logotipo")["quantidade"] == "1"
+
+
 @pytest.mark.parametrize("cheio", (False, True))
 def test_todos_geram_e_exportam(tmp_path, cheio, request):
     if cheio:
