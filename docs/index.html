@@ -118,7 +118,8 @@ td:nth-child(2){white-space:nowrap}
 .instalar li+li{border-top:1px solid var(--linha)}
 .instalar li::before{content:counter(p);flex:none;width:28px;font:600 34px/1 Barlow,sans-serif;color:var(--terracota)}
 .instalar li p{color:var(--suave);margin-top:4px}
-.instalar li b{color:var(--noite)}
+.instalar li b{color:var(--noite);overflow-wrap:anywhere}
+.instalar .end a{color:inherit}
 footer .marcas{max-width:none;font-size:14px;margin-top:10px}
 .contato{background:var(--noite);color:#fff;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(40px,6vw,96px);align-items:end}
 .contato>div>p{font-size:19px;margin-top:16px;color:#C6CFD8;max-width:48ch}
@@ -329,14 +330,14 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
 <section class="faixa instalar" id="instalar">
   <div>
     <h2>Gratuito para baixar e instalar</h2>
-    <p>O programa inteiro está disponível na página do projeto no GitHub, sem mensalidade e sem cadastro.</p>
-    <a class="botao" href="https://github.com/leomarsa/ativa-buscaleads">Baixar no GitHub</a>
-    <p class="end">github.com/leomarsa/<wbr>ativa-buscaleads</p>
+    <p>O instalador está disponível na página do projeto no GitHub, sem mensalidade e sem cadastro.</p>
+    <a class="botao" href="https://github.com/leomarsa/ativa-buscaleads/releases/latest/download/AtivaBuscaLEADs-Setup-x64.exe">Baixar instalador</a>
+    <p class="end">Para Windows 64 bits, em <a href="https://github.com/leomarsa/ativa-buscaleads">github.com/leomarsa/<wbr>ativa-buscaleads</a></p>
   </div>
   <ol>
-    <li><div><h3>Baixe o programa</h3><p>Na página do GitHub, clique em <b>Code</b> e em <b>Download ZIP</b>. Depois, extraia a pasta.</p></div></li>
-    <li><div><h3>Prepare o computador</h3><p>Tenha o Windows, o Google Chrome e o <a href="https://www.python.org/downloads/">Python</a> 3.10 ou mais novo.</p></div></li>
-    <li><div><h3>Instale e abra</h3><p>Execute <b>instalar.bat</b> uma vez. Para usar, abra pelo <b>iniciar.bat</b>.</p></div></li>
+    <li><div><h3>Baixe o instalador</h3><p>O arquivo é o <b>AtivaBuscaLEADs-Setup-x64.exe</b>.</p></div></li>
+    <li><div><h3>Execute e avance</h3><p>O Windows pede a senha de administrador. Se aparecer "O Windows protegeu o computador", clique em <b>Mais informações</b> e em <b>Executar assim mesmo</b>.</p></div></li>
+    <li><div><h3>Abra e faça a primeira busca</h3><p>Use o ícone do <b>AtivaBuscaLEADs</b> na Área de Trabalho. Não é preciso instalar o Python.</p></div></li>
   </ol>
 </section>
 <section class="faixa contato" id="contato">
