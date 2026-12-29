@@ -15,6 +15,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import acesso  # noqa: E402
 import busca  # noqa: E402
+import conexao  # noqa: E402
 import database  # noqa: E402
 
 EMPRESAS = [
@@ -33,6 +34,14 @@ EMPRESAS = [
 class MotorFalso:
     def __init__(self):
         self.jobs, self.pedidos, self.modo = {}, [], "ok"
+
+
+@pytest.fixture(autouse=True)
+def internet(monkeypatch):
+    """Nenhum teste consulta a internet de verdade. internet[0] é o que o programa encontra."""
+    estado = [conexao.CONECTADA]
+    monkeypatch.setattr(conexao, "verificar", lambda: estado[0])
+    return estado
 
 
 @pytest.fixture

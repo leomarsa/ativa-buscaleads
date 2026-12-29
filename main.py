@@ -14,6 +14,7 @@ import busca
 import campanhas
 import catalogo
 import clientes
+import conexao
 import configuracoes
 import creditos
 import dashboard
@@ -36,7 +37,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.21.1"
+VERSAO = "1.22.0"
 MENU = (("dashboard", "Início", dashboard.TelaDashboard), ("agente", "Copiloto IA", agente_tela.TelaAgente),
         ("relatorios", "Relatórios", relatorios.TelaRelatorios),
         ("buscar", "Buscar leads", telas.TelaBusca),
@@ -71,6 +72,7 @@ class App(tk.Tk):
         database.inicializar()
         self.fila = fila.Fila(self)
         self.agente = agente.Agente(self)
+        self.internet = conexao.Monitor(self)
         self._lateral_recolhida = database.obter_config("menu_recolhido") == "1"
         carregando.etapa("Montando a interface…", 30)
         self.columnconfigure(1, weight=1)

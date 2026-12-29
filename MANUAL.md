@@ -8,6 +8,8 @@ Como usar cada tela do programa. Para baixar e instalar, veja a [página inicial
 2. Escolha a abrangência e clique em **Buscar leads**. Dá para cancelar: o que já foi encontrado fica salvo.
 3. Exporte em CSV ou Excel. Com mais de um lead selecionado, a exportação leva só os selecionados.
 
+A busca precisa de internet. O indicador no alto da tela mostra **Internet conectada** (verde), **Sem internet** (vermelho) ou **Internet conectada, mas o Google não responde** (amarelo). Ele se atualiza sozinho a cada 30 segundos, ou a cada 10 sem internet, e um clique verifica na hora. Sem internet, a busca não começa e o programa avisa.
+
 | Abrangência | O que faz |
 | --- | --- |
 | Rápida | Até cerca de 40 empresas |
