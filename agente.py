@@ -62,7 +62,7 @@ class Agente:
         E.agendar(self.app, PASSO_MS, self._ciclo)
 
     def passo(self, agora: datetime = None):
-        if not self._assumir() or self.executando or not A.ligado() or self.app.tela("buscar").buscando:
+        if not self._assumir() or self.executando or not A.ligado() or self.app.tela_buscando():
             return
         agora = agora or datetime.now()
         t = A.vencida(agora)
@@ -76,7 +76,7 @@ class Agente:
             raise ValueError("O programa está aberto em outra janela, e é nela que o Copiloto trabalha.")
         if self.executando:
             raise ValueError(f"O Copiloto está executando a tarefa \"{self.executando['nome']}\". Espere ela terminar.")
-        if self.app.tela("buscar").buscando:
+        if self.app.tela_buscando():
             raise ValueError("Há uma busca em andamento. Espere terminar ou cancele antes.")
         self._executar(A.obter(tarefa_id), True, datetime.now())
 

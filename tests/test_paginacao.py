@@ -74,7 +74,7 @@ def test_sobre_abre_por_cima_sem_trocar_de_tela(app):
 def test_menu_em_grupos(app):
     import main
     no_menu = [chave for _, chaves in main.GRUPOS for chave in chaves]
-    assert sorted(no_menu) == sorted([chave for chave, _, _ in main.MENU] + ["sair"])       # nenhuma tela fica fora do menu
+    assert sorted(no_menu) == sorted([chave for chave, _, _ in main.MENU] + ["conta", "sair"])       # nenhuma tela fica fora do menu
     app._lateral_recolhida = False
     app._atualizar_lateral()
     app.update()

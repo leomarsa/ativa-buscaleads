@@ -14,7 +14,7 @@ import ui_icons as UI
 import vendas_dados as V
 from busca import simplificar
 from campanhas import qtd
-from componentes import CampoFiltro, Card, cabecalho
+from componentes import CampoFiltro, Card, cabecalho, restringir
 from funil_janelas import protegido
 from vendas_janelas import JanelaCancelar, JanelaMeta, JanelaPedido, JanelaReceber
 
@@ -199,10 +199,12 @@ class Aba(ttk.Frame):
         m.add_command(label="Arquivo CSV…", command=lambda: self.exportar("csv"))
         b.configure(menu=m)
         b.pack(side="right")
+        restringir("dados.exportar", b)
         return b
 
     def exportar(self, extensao):
         """Leva o que está no filtro, na ordem da tela."""
+        acesso.exigir("dados.exportar")
         colunas, nome = self.exportacao()
         destino = salvar_como(self, f"Exportar {nome}", exportacao.nome_sugerido(nome, extensao), extensao)
         if destino and gravar_arquivo(self, f"Exportar {nome}", lambda: exportacao.exportar(self.visiveis, destino, colunas, nome.capitalize())):

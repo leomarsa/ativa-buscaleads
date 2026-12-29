@@ -159,10 +159,23 @@ def pedido(cliente, total, dia="2026-12-10", situacao="confirmado", vendedor=Non
     return pid
 
 
+SENHA = "segredo-123"
+
+
+def usuario(nome, perfil_id):
+    """Com a senha definitiva já criada. Volta para a sessão do administrador."""
+    uid = acesso.salvar({"nome": nome, "login": nome.lower(), "perfil_id": perfil_id}, senha="provisoria1", confirmacao="provisoria1")
+    acesso.entrar(nome.lower(), "provisoria1")
+    acesso.trocar_senha("provisoria1", SENHA, SENHA)
+    acesso.entrar("chefe", SENHA)
+    return uid
+
+
 @pytest.fixture
-def pedidos():
+def pedidos(banco):
+    acesso.criar_administrador({"nome": "Chefe", "login": "chefe"}, SENHA, SENHA)
     a, b = (sql("INSERT INTO clientes (tipo, nome) VALUES ('J', ?)", n) for n in ("Alfa", "Beta"))
-    ana, rui = (sql("INSERT INTO usuarios (nome, login, perfil) VALUES (?, ?, 'vendedor')", n, n) for n in ("Ana", "Rui"))
+    ana, rui = usuario("Ana", 3), usuario("Rui", 3)
     pedido(a, 11000, vendedor=ana, custo=6000, frete=1000, itens=(("produto", "Cabo", "Metro", 2500, 4000), ("servico", "Site", "Visita", 1000, 6000)))
     pedido(b, 20000, "2026-12-31", "concluido", rui, itens=(("produto", "Cabo", "Metro", 1000, 1500), ("locacao", "Painel", "Conjunto", 1000, 18500)))
     pedido(b, 900000, situacao="cancelado", vendedor=rui, itens=(("produto", "Cabo", "Metro", 1000, 1500),))
@@ -170,15 +183,15 @@ def pedidos():
     p = pedido(a, 5000, "2026-11-10", vendedor=ana)
     for n, (dia, recebida) in enumerate((("2026-12-05", "2026-12-06"), ("2020-01-01", ""), ("2099-01-01", ""))):
         sql("INSERT INTO pedido_parcelas (pedido_id, numero, vencimento, valor, forma, recebida_em) VALUES (?, ?, ?, ?, 'Pix', ?)", p, n, dia, 1000 * (n + 1), recebida)
-    return {"ana": ana}
+    yield {"ana": ana}
+    acesso.sair()
 
 
 def test_vendas_margem_e_permissoes(pedidos, monkeypatch):
     r = R.vendas(*DEZ, "Cliente")
     assert [(l["nome"], l["valor"], l["lucro"], l["margem"]) for l in r.linhas] == [("Beta", 20000, None, None), ("Alfa", 11000, 4000, 40.0)]
     assert r.total["valor"] == 31000 and r.total["margem"] == 40 and r.cards[0][4] == "Anterior: R$ 50,00" and r.cards[3][4] == "sem 1 de 2 pedidos"
-    monkeypatch.setattr(acesso, "usuario", lambda: {"id": pedidos["ana"], "nome": "Ana"})
-    monkeypatch.setattr(acesso, "pode", lambda c: c == "pedidos.ver")
+    acesso.entrar("ana", SENHA)
     r = R.vendas(*DEZ, "Vendedor")
     assert [l["nome"] for l in r.linhas] == ["Ana"] and not {"lucro", "margem"} & {c.chave for c in r.colunas}
     assert "Margem" not in cards(r) and R.itens_vendidos(*DEZ, "Item").total["valor"] == 10000
@@ -186,6 +199,25 @@ def test_vendas_margem_e_permissoes(pedidos, monkeypatch):
     assert R.disponiveis() == []
     monkeypatch.setattr(acesso, "pode", lambda c: c == "funil.usar")
     assert [r.chave for r in R.disponiveis()] == ["funil", "negociacoes"]
+
+
+def test_perfis_iniciais(pedidos):
+    todos = {r.chave for r in R.RELATORIOS}
+    usuario("Gil", 2), usuario("Olga", 4)
+    for login, ve, custo, exporta in (("chefe", todos, True, True), ("gil", todos, True, True), ("ana", todos - {"campanhas"}, False, False),
+                                      ("olga", todos - {"funil", "negociacoes"}, False, False)):
+        acesso.entrar(login, SENHA)
+        assert acesso.pode_tela("relatorios") and {r.chave for r in R.disponiveis()} == ve
+        assert acesso.pode("relatorios.exportar") is exporta
+        assert ("estoque" in {c.chave for c in R.catalogo(None, None, "Tipo").colunas}) is custo
+        assert R.vendas(*DEZ, "Mês").total["valor"] == (11000 if login == "ana" else 31000)
+    acesso.entrar("chefe", SENHA)
+    p = acesso.salvar_perfil("Só exporta", "", {"relatorios.exportar"})
+    assert "relatorios.ver" in acesso.obter_perfil(p)["permissoes"]
+    q = acesso.salvar_perfil("Sem relatórios", "", {"leads.usar"})
+    usuario("Zeca", q)
+    acesso.entrar("zeca", SENHA)
+    assert not acesso.pode_tela("relatorios")
 
 
 def test_itens_e_recebimentos(pedidos):

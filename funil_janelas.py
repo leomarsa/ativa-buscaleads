@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 
+import acesso
 import clientes_dados
 import estilo as E
 import funil_dados as F
@@ -9,7 +10,7 @@ import permissoes
 import vendas_dados
 import whatsapp_dados
 from campanhas import Janela, qtd
-from componentes import ComWhatsApp, data_br, painel, quebrar
+from componentes import ComWhatsApp, data_br, painel, quebrar, restringir
 from painel_ui import AreaRolavel
 
 
@@ -365,11 +366,13 @@ class AcoesFunil(ComWhatsApp):
             self._cadastrar(self, self.atual())
 
     def _cadastrar(self, pai, o):
+        acesso.exigir("clientes.usar")
         from clientes import cadastrar_lead
         return cadastrar_lead(pai, self.app, {**o, "id": o["lead_id"]})
 
     def criar_pedido(self):
         """Orçamento com o serviço e o valor da negociação. Se já existe um, abre o que existe."""
+        acesso.exigir("pedidos.criar")
         o = self.atual()
         if not o:
             return
@@ -399,6 +402,7 @@ class AcoesFunil(ComWhatsApp):
                 return True
 
     def retirar(self):
+        acesso.exigir("registros.excluir")
         o = self.atual()
         if o and E.confirmar(self, "Retirar do funil", f"Retirar {o['nome']} do funil?\n\nUse só se ela entrou por engano: a etapa, as "
                                                        "anotações e o histórico do funil são apagados. O lead continua salvo."):
@@ -406,6 +410,7 @@ class AcoesFunil(ComWhatsApp):
             self._mudou()
 
     def enviar_whatsapp(self):
+        acesso.exigir("whatsapp.enviar")
         o = self.atual()
         if o and o["telefone"]:
             self._com_whatsapp("Enviar WhatsApp", lambda: self._escrever(o))
@@ -474,6 +479,7 @@ class Ficha(tk.Toplevel, AcoesFunil):
         zap.state(["!disabled" if self.o["telefone"] else "disabled"])
         for b in (zap, ttk.Button(pe, text="Anotar", command=self.anotar), ttk.Button(pe, text="Editar dados", command=self.editar)):
             b.pack(side="left", padx=(0, 6))
+        restringir("whatsapp.enviar", zap)
 
     def _montar_historico(self):
         q = painel(self.corpo)

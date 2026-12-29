@@ -6,6 +6,7 @@ from tkinter import filedialog, ttk
 from tkinter import font as tkfont
 from urllib.parse import quote
 
+import acesso
 import database
 import estilo as E
 import exportacao
@@ -81,6 +82,14 @@ class CampoFiltro(ttk.Entry):
         if self._rastro:
             self.var.trace_remove("write", self._rastro)
             self._rastro = None
+
+
+def restringir(chave, *widgets) -> bool:
+    """Esconde os widgets de quem não tem a permissão. As ações também conferem, com acesso.exigir."""
+    pode = acesso.pode(chave)
+    for w in () if pode else widgets:
+        (w.pack_forget if w.winfo_manager() == "pack" else w.grid_remove)()
+    return pode
 
 
 def quebrar(lb):
@@ -272,6 +281,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
                ("instagram", "Instagram", 190, "w"), ("facebook", "Facebook", 190, "w"))
     UNIDADE = "dos leads"
     OCULTAVEIS = ("facebook", "instagram", "endereco")
+    EXCLUIR = "registros.excluir"               # permissão do botão Excluir
     CARDS = (("total", "Leads", "fornecedores", None), ("telefone", "Com telefone", "telefone", lambda r: r["telefone"]),
              ("email", "Com e-mail", "email", lambda r: r["email"]), ("site", "Com site", "site", lambda r: r["site"]))
     FILTROS = {"Todos": lambda r: True, "Com telefone": lambda r: r["telefone"], "Com WhatsApp": lambda r: r["_whatsapp"],
@@ -355,6 +365,9 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         UI.botao(self.bt_csv, "baixar", E.BRANCO)
         self.bt_csv.pack(side="right")
         self.bt_xlsx.pack(side="right", padx=4)
+        for chave, botoes in (("whatsapp.enviar", (self.bt_zap, self.bt_verificar)), ("campanhas.usar", (self.bt_lista,)), ("funil.usar", (self.bt_funil,)),
+                              ("clientes.usar", (self.bt_cliente,)), (self.EXCLUIR, (self.bt_excluir,)), ("dados.exportar", (self.bt_csv, self.bt_xlsx))):
+            restringir(chave, *botoes)
         self.definir([])
 
     # ------------------------------------------------------------ dados
@@ -538,13 +551,14 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
             m.add_command(label=f"Copiar {nome}", command=lambda c=campo: self.copiar(c),
                           state="normal" if r[campo] else "disabled")
         m.add_separator()
-        m.add_command(label="Enviar WhatsApp…", command=self.enviar_whatsapp,
-                      state="normal" if len(self.selecionados()) == 1 and r["telefone"] else "disabled")
-        m.add_command(label="Adicionar ao funil…", command=self.adicionar_ao_funil)
-        m.add_command(label="Importar para cadastro de cliente", command=self.cadastrar_cliente)
-        m.add_command(label="Copiar para lista de campanha…", command=self.adicionar_a_lista,
-                      state="normal" if any(x["_numero"] for x in self.selecionados()) else "disabled")
-        m.add_command(label="Excluir…", command=self.excluir)
+        for chave, nome, acao, ativo in (
+                ("whatsapp.enviar", "Enviar WhatsApp…", self.enviar_whatsapp, len(self.selecionados()) == 1 and r["telefone"]),
+                ("funil.usar", "Adicionar ao funil…", self.adicionar_ao_funil, True),
+                ("clientes.usar", "Importar para cadastro de cliente", self.cadastrar_cliente, True),
+                ("campanhas.usar", "Copiar para lista de campanha…", self.adicionar_a_lista, any(x["_numero"] for x in self.selecionados())),
+                (self.EXCLUIR, "Excluir…", self.excluir, True)):
+            if acesso.pode(chave):
+                m.add_command(label=nome, command=acao, state="normal" if ativo else "disabled")
         m.tk_popup(ev.x_root, ev.y_root)
 
     @staticmethod
@@ -577,17 +591,20 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         return "break"
 
     def enviar_whatsapp(self):
+        acesso.exigir("whatsapp.enviar")
         sel = self.selecionados()
         if len(sel) == 1:
             self._com_whatsapp("Enviar WhatsApp", lambda: self._abrir_mensagem(sel[0]))
 
     def adicionar_a_lista(self):
         """Leva os selecionados ou, sem seleção, todos os da tela."""
+        acesso.exigir("campanhas.usar")
         from campanhas import JanelaEscolherLista      # campanhas usa este módulo
         busca = "" if self.rotulo == "leads" else self.rotulo
         JanelaEscolherLista(self, self.app, self.selecionados() or self.visiveis, busca)
 
     def adicionar_ao_funil(self):
+        acesso.exigir("funil.usar")
         from funil_janelas import JanelaAdicionar      # funil_janelas usa este módulo
         sel = self.selecionados()
         if sel:
@@ -595,6 +612,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
 
     def cadastrar_cliente(self):
         """Uma empresa abre a ficha preenchida; várias entram de uma vez, para completar depois."""
+        acesso.exigir("clientes.usar")
         import clientes                                 # clientes usa este módulo
         sel = self.selecionados()
         if len(sel) == 1:
@@ -610,6 +628,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
 
     def verificar_whatsapp(self):
         """Com vários selecionados, verifica só eles. Os já verificados só são repetidos a pedido."""
+        acesso.exigir("whatsapp.enviar")
         if self.verificacao:
             self.verificacao.cancelar()
             self.bt_verificar.state(["disabled"])
@@ -656,6 +675,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
         self.app.avisar(f"{v.com_whatsapp} de {v.feitos} telefones têm WhatsApp" + (" (verificação parada)" if cancelada else ""))
 
     def excluir(self):
+        acesso.exigir("registros.excluir")
         sel = self.selecionados()
         if not sel:
             return
@@ -670,6 +690,7 @@ class ListaLeads(ComWhatsApp, ttk.Frame):
                          "Se algum entrou no funil por engano, use antes Retirar do funil.", "Excluir leads")
 
     def exportar(self, extensao):
+        acesso.exigir("dados.exportar")
         sel = self.selecionados()
         registros = sel if len(sel) > 1 else self.visiveis
         if not registros:

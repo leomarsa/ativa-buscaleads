@@ -195,7 +195,7 @@ def perfis(base, monkeypatch):
     """(entrar, ana, bruno): entrar troca quem está conectado e o que a pessoa pode fazer."""
     from database import conexao
     with conexao() as con:
-        ids = [con.execute("INSERT INTO usuarios (nome, login, perfil) VALUES (?, ?, 'x')", (n, n.lower())).lastrowid for n in ("Ana", "Bruno")]
+        ids = [con.execute("INSERT INTO usuarios (nome, login, perfil_id, senha) VALUES (?, ?, 3, 'x')", (n, n.lower())).lastrowid for n in ("Ana", "Bruno")]
 
     def entrar(uid, *permissoes):
         monkeypatch.setattr(acesso, "usuario", lambda: {"id": uid, "nome": {ids[0]: "Ana", ids[1]: "Bruno"}[uid], "login": "x", "perfil": "x"})
@@ -317,3 +317,40 @@ def test_abas_e_botoes(app, base, monkeypatch):
     assert aba.visiveis == []
     tela.vendedores.recarregar()
     assert [(r["nome"], r["vendas"]) for r in tela.vendedores.visiveis] == [("Sem vendedor", 1)]
+
+
+def test_perfis_de_verdade(app, base):
+    """Com os perfis que vêm no programa: o Vendedor trabalha os pedidos dele, o Operador recebe e não cria."""
+    senha = "segredo-123"
+    acesso.criar_administrador({"nome": "Ana Admin", "login": "ana"}, senha, senha)
+    for login, perfil in (("rui", 3), ("lia", 4)):
+        acesso.salvar({"nome": login.title(), "login": login, "perfil_id": perfil}, senha="provisoria1", confirmacao="provisoria1")
+        acesso.entrar(login, "provisoria1")
+        acesso.trocar_senha("provisoria1", senha, senha)
+        acesso.entrar("ana", senha)
+    da_ana = pedido(base)
+
+    def tela(login):
+        app.trocar_usuario()
+        app.entrada.v["login"].set(login)
+        app.entrada.v["senha"].set(senha)
+        app.entrada.bt.invoke()
+        app.update()
+        app.mostrar("vendas")
+        app.update()
+        return app.tela("vendas")
+    t = tela("rui")
+    assert t.pedidos.visiveis == [] and t.bt_novo.instate(["!disabled"]) and not t.pedidos.bt_exportar.winfo_manager()
+    with pytest.raises(acesso.SemPermissao):
+        t.pedidos.exportar("csv")
+    dele = pedido(base)
+    assert V.obter(dele)["vendedor"] == "Rui"
+    V.confirmar(dele)
+    with pytest.raises(acesso.SemPermissao):
+        V.cancelar(dele, "x")
+    t = tela("lia")
+    assert {r["id"] for r in t.pedidos.visiveis} == {da_ana, dele} and t.bt_novo.instate(["disabled"])
+    V.receber(V.obter(dele)["parcelas"][0]["id"], HOJE, "Pix")
+    app.mostrar("clientes")
+    app.update()
+    assert not app.tela("clientes").bt_pedido.winfo_manager()

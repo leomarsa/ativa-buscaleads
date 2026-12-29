@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import filedialog, ttk
 
+import acesso
 import catalogo_dados as C
 import database
 import estilo as E
@@ -12,7 +13,7 @@ import paths
 import ui_icons as UI
 from busca import simplificar
 from campanhas import Janela, qtd
-from componentes import CampoFiltro, Card, cabecalho, secao
+from componentes import CampoFiltro, Card, cabecalho, restringir, secao
 
 TODAS = "Todas as categorias"
 
@@ -38,6 +39,8 @@ class Ficha(Janela):
         for c in ("custo", "preco"):
             self.v[c].trace_add("write", lambda *_: self.mostrar_margem())
         self.mostrar_margem()
+        restringir("valores.custo", self.lb_margem)
+        restringir("catalogo.editar", self.bt)
         self.abrir(self.w["nome"])
 
     def montar(self):
@@ -58,6 +61,8 @@ class Ficha(Janela):
         lb = self._rotulo(f, linha, coluna, rotulo)
         w = self.w[chave] = ttk.Entry(f, textvariable=self.v[chave], width=largura)
         w.grid(row=linha, column=coluna + 1, columnspan=span, sticky="ew", pady=3)
+        if chave == "custo":
+            restringir("valores.custo", lb, w)          # o valor gravado continua na ficha e não se perde ao salvar
         return lb, w
 
     def escolha(self, f, linha, coluna, rotulo, chave, opcoes, largura=13) -> tuple:
@@ -98,6 +103,7 @@ class Ficha(Janela):
         return {**{c: v.get() for c, v in self.v.items()}, **{c: t.get("1.0", "end") for c, t in self.tx.items()}}
 
     def confirmar(self):
+        acesso.exigir("catalogo.editar")
         try:
             self.salvo_id = self.cadastro.salvar(self.digitado(), self.item and self.item["id"])
         except ValueError as exc:
@@ -194,7 +200,7 @@ class FichaProduto(Ficha):
     def _mudou_finalidade(self):
         """Só aparecem os preços que valem para a finalidade."""
         f = self.v["finalidade"].get()
-        for widgets, vale in ((self._so_venda, f != C.LOCACAO), ((self.lb_margem,), f != C.LOCACAO), (self._so_locacao, f != C.VENDA)):
+        for widgets, vale in ((self._so_venda, f != C.LOCACAO), ((self.lb_margem,), f != C.LOCACAO and acesso.pode("valores.custo")), (self._so_locacao, f != C.VENDA)):
             for w in widgets:
                 (w.grid if vale else w.grid_remove)()
 
@@ -245,13 +251,16 @@ class TelaCadastro(ttk.Frame):
         super().__init__(pai)
         self.app, self.itens, self.visiveis = app, [], []
         self._ordem, self._desc = "nome", False
+        if not acesso.pode("valores.custo"):
+            self.COLUNAS = tuple(c for c in self.COLUNAS if c[0] not in ("custo_reais", "margem"))
         nome = self.CADASTRO.NOME
         self.columnconfigure(0, weight=1)
         self.rowconfigure(3, weight=1)
         topo = ttk.Frame(self)
         topo.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         cabecalho(topo, self.TITULO, self.SUBTITULO).pack(side="left")
-        UI.botao(ttk.Button(topo, text=f"Novo {nome}", style="Accent.TButton", command=self.novo), "novo", E.BRANCO).pack(side="right")
+        self.bt_novo = UI.botao(ttk.Button(topo, text=f"Novo {nome}", style="Accent.TButton", command=self.novo), "novo", E.BRANCO)
+        self.bt_novo.pack(side="right")
 
         cards = ttk.Frame(self)
         cards.grid(row=1, column=0, sticky="ew", pady=(0, 6))
@@ -294,6 +303,9 @@ class TelaCadastro(ttk.Frame):
         self.bt_csv = ttk.Button(acoes, text="Exportar CSV", command=lambda: self.exportar("csv"))
         self.bt_xlsx.pack(side="right")
         self.bt_csv.pack(side="right", padx=4)
+        restringir("dados.exportar", self.bt_xlsx, self.bt_csv)
+        restringir("registros.excluir", self.bt_excluir)
+        restringir("catalogo.editar", self.bt_novo, self.bt_duplicar, self.bt_situacao, self.bt_excluir)
         for v in (self.v_texto, self.v_categoria, self.v_filtro):
             v.trace_add("write", lambda *_: self._mostrar())
         self._mostrar()
@@ -391,6 +403,7 @@ class TelaCadastro(ttk.Frame):
             self._abrir(novo=self.CADASTRO.copia(self.atual()))
 
     def mudar_situacao(self):
+        acesso.exigir("catalogo.editar")
         r = self.atual()
         if r:
             self.CADASTRO.mudar_situacao(r["id"], not r["ativo"])
@@ -398,6 +411,8 @@ class TelaCadastro(ttk.Frame):
             self.ao_mostrar()
 
     def excluir(self):
+        acesso.exigir("catalogo.editar")
+        acesso.exigir("registros.excluir")
         r = self.atual()
         if r and E.confirmar(self, f"Excluir {self.CADASTRO.NOME}", f"Excluir o cadastro de {r['nome']}?\n\nEsta ação não pode ser desfeita. "
                                                                    "Para só tirar da lista, use Inativar."):
@@ -412,14 +427,18 @@ class TelaCadastro(ttk.Frame):
         self.tv.selection_set(iid)
         m = tk.Menu(self, tearoff=0)
         m.add_command(label="Abrir cadastro…", command=self.editar)
-        m.add_command(label="Duplicar…", command=self.duplicar)
-        m.add_separator()
-        m.add_command(label="Inativar" if self.atual()["ativo"] else "Reativar", command=self.mudar_situacao)
-        m.add_command(label="Excluir…", command=self.excluir)
+        if acesso.pode("catalogo.editar"):
+            m.add_command(label="Duplicar…", command=self.duplicar)
+            m.add_separator()
+            m.add_command(label="Inativar" if self.atual()["ativo"] else "Reativar", command=self.mudar_situacao)
+            if acesso.pode("registros.excluir"):
+                m.add_command(label="Excluir…", command=self.excluir)
         m.tk_popup(ev.x_root, ev.y_root)
 
     def exportar(self, extensao):
         """Leva os itens do filtro, na ordem da tela."""
+        acesso.exigir("dados.exportar")
+        colunas = [c for c in self.CADASTRO.COLUNAS_EXPORTAR if c[0] not in ("custo_num", "margem") or acesso.pode("valores.custo")]
         titulo, pasta = f"Exportar {self.PLURAL}", database.obter_config("pasta_exportacao")
         if not pasta or not paths.Path(pasta).is_dir():
             pasta = str(paths.subpasta("exports"))
@@ -430,7 +449,7 @@ class TelaCadastro(ttk.Frame):
         if not destino:
             return
         try:
-            n = exportacao.exportar(self.visiveis, destino, self.CADASTRO.COLUNAS_EXPORTAR, self.TITULO)
+            n = exportacao.exportar(self.visiveis, destino, colunas, self.TITULO)
         except ImportError:
             return E.erro(self, "Falta uma biblioteca para gerar Excel. Execute instalar.bat e tente de novo.", titulo)
         except OSError as exc:

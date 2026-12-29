@@ -3,11 +3,12 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 
+import acesso
 import estilo as E
 import funil_dados as F
 import ui_icons as UI
 from busca import simplificar
-from componentes import CampoFiltro, Card, cabecalho
+from componentes import CampoFiltro, Card, cabecalho, restringir
 from funil_janelas import AcoesFunil, Ficha
 
 FUNDO_COLUNA = E.MARFIM_ESCURO
@@ -132,7 +133,8 @@ class AbaQuadro(ttk.Frame, AcoesFunil):
         self.cb.pack(side="left", padx=6)
         ttk.Label(barra, text="Próxima ação:").pack(side="left", padx=(4, 6))
         ttk.Combobox(barra, textvariable=self.v_acao, values=list(self.ACOES), state="readonly", width=18).pack(side="left")
-        ttk.Button(barra, text="Serviços", command=lambda: app.mostrar("servicos")).pack(side="right")
+        if acesso.pode_tela("servicos"):
+            ttk.Button(barra, text="Serviços", command=lambda: app.mostrar("servicos")).pack(side="right")
         self.lb_total = ttk.Label(barra, style="Suave.TLabel")
         self.lb_total.pack(side="right", padx=8)
         for v in (self.v_texto, self.v_servico, self.v_acao):
@@ -158,6 +160,7 @@ class AbaQuadro(ttk.Frame, AcoesFunil):
                                            ("perdido", "Marcar como perdido", "Perigo.TButton", self.perder)):
             self.botoes[chave] = ttk.Button(acoes, text=texto, style=estilo, command=acao)
             self.botoes[chave].pack(side="left", padx=(0, 4))
+        restringir("whatsapp.enviar", self.botoes["zap"])
         self.lb_sel = ttk.Label(acoes, style="Suave.TLabel")
         self.lb_sel.pack(side="right")
         app.bind("<<ResponsiveLayout>>", lambda e: self._redesenhar(), add="+")
@@ -226,7 +229,7 @@ class AbaQuadro(ttk.Frame, AcoesFunil):
                                    ("Retirar do funil…", self.retirar, True)):
             if texto is None:
                 m.add_separator()
-            else:
+            elif acesso.pode({"Enviar WhatsApp…": "whatsapp.enviar", "Criar orçamento…": "pedidos.criar", "Retirar do funil…": "registros.excluir"}.get(texto, "funil.usar")):
                 m.add_command(label=texto, command=acao, state="normal" if ativo else "disabled")
         m.tk_popup(ev.x_root, ev.y_root)
 
@@ -275,6 +278,9 @@ class AbaEncerradas(ttk.Frame, AcoesFunil):
         self.bt_retirar = ttk.Button(acoes, text="Retirar do funil", style="Perigo.TButton", command=self.retirar)
         for b in (self.bt_ficha, self.bt_cliente, self.bt_pedido, self.bt_volta, self.bt_data, self.bt_retirar):
             b.pack(side="left", padx=(0, 4))
+        restringir("clientes.usar", self.bt_cliente)
+        restringir("registros.excluir", self.bt_retirar)
+        restringir("pedidos.criar", self.bt_pedido)
 
     def recarregar(self):
         self.itens = {str(o["id"]): o for o in F.encerradas()}
@@ -330,7 +336,8 @@ class TelaFunil(ttk.Frame):
         topo = ttk.Frame(self)
         topo.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         cabecalho(topo, "Funil de vendas", "Do primeiro contato à venda, com uma próxima ação para cada empresa.").pack(side="left")
-        UI.botao(ttk.Button(topo, text="Adicionar empresas", style="Accent.TButton", command=self.adicionar), "novo", E.BRANCO).pack(side="right")
+        if acesso.pode_tela("fornecedores"):
+            UI.botao(ttk.Button(topo, text="Adicionar empresas", style="Accent.TButton", command=self.adicionar), "novo", E.BRANCO).pack(side="right")
         self.nb = ttk.Notebook(self)
         self.nb.grid(row=1, column=0, sticky="nsew")
         self.quadro, self.encerradas = AbaQuadro(self.nb, app), AbaEncerradas(self.nb, app)
