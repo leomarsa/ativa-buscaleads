@@ -61,6 +61,12 @@ Desenvolvido por **Leomar Soares de Almeida**, da LSA Tecnologia & Telecom, Cuia
 
 Para executar pelo código ou gerar o instalador, veja [Desenvolvimento](DESENVOLVIMENTO.md).
 
+## Licença
+
+Copyright © 2026 Leomar Soares de Almeida. Software livre sob a [GNU AGPLv3](LICENSE): você pode usar, estudar, alterar e redistribuir. Quem distribuir uma versão alterada, ou a oferecer pela rede, precisa disponibilizar o código dela sob a mesma licença. O programa é fornecido sem garantia.
+
+Os componentes de terceiros mantêm as próprias licenças, listadas abaixo.
+
 ## Créditos
 
 - [Google Maps Scraper Kit](https://github.com/Mahanaicoach/google-maps-scraper-kit) 2.3.2, de Mahan, sob licença MIT (`kit/LICENSE`). As versões posteriores usam outra licença (AGPL-3.0 ou comercial): não atualize a pasta `kit` sem avaliar isso.
