@@ -1,22 +1,24 @@
 """Tela Vendas: orçamentos e pedidos, recebimentos e resultado por vendedor. As regras ficam em vendas_dados.py."""
-import re
 import tkinter as tk
 from datetime import date, timedelta
 from tkinter import filedialog, ttk
 
 import acesso
 import catalogo_dados as C
+import conexao
 import database
 import estilo as E
 import exportacao
 import paths
 import ui_icons as UI
 import vendas_dados as V
+import whatsapp_dados
 from busca import simplificar
 from campanhas import qtd
-from componentes import CampoFiltro, Card, cabecalho, restringir
+from componentes import CampoFiltro, Card, ComWhatsApp, cabecalho, restringir
 from funil_janelas import protegido
-from vendas_janelas import JanelaCancelar, JanelaMeta, JanelaPedido, JanelaReceber
+from responsive_layout import tooltip
+from vendas_janelas import JanelaCancelar, JanelaEnviar, JanelaMeta, JanelaPedido, JanelaReceber
 
 TODOS = "Todos os vendedores"
 
@@ -236,7 +238,8 @@ def oferecer_abrir(pai, destino):
         E.abrir_no_sistema(destino)
 
 
-class AbaPedidos(Aba):
+class AbaPedidos(ComWhatsApp, Aba):
+    ativando = False
     COLUNAS = (("numero", "Número", 80, "center"), ("data_br", "Data", 95, "center"), ("cliente", "Cliente", 270, "w"), ("vendedor", "Vendedor", 130, "w"),
                ("situacao_nome", "Situação", 140, "center"), ("entrega_br", "Entrega", 95, "center"), ("total_reais", "Total", 120, "e"),
                ("aberto_texto", "A receber", 120, "e"), ("vencimento_br", "Vencimento", 105, "center"))
@@ -244,7 +247,7 @@ class AbaPedidos(Aba):
     NUMERICAS = {"numero": "id", "data_br": "data", "entrega_br": "entrega", "total_reais": "total", "aberto_texto": "aberto", "vencimento_br": "vencimento"}
     CARDS = (("orcamentos", "Orçamentos em aberto", "licitacoes"), ("abertos", "Para entregar", "pacote"), ("mes", "Vendido no mês", "lucro"), ("receber", "A receber", "moedas"))
     BUSCA = ("numero", "cliente", "fantasia", "documento", "documento_cliente", "vendedor", "referencia")
-    EXEMPLO, VAZIO = "Filtrar por cliente, número ou referência", "Nenhum pedido ainda. Clique em Novo orçamento para começar."
+    EXEMPLO, VAZIO = "Cliente, número ou referência", "Nenhum pedido ainda. Clique em Novo orçamento para começar."
     SITUACOES = {"Em aberto": lambda r: r["situacao"] in V.EDITAVEIS or r["aberto"] > 0, "Orçamentos": lambda r: r["situacao"] == V.ORCAMENTO,
                  "Para entregar": lambda r: r["situacao"] in (V.CONFIRMADO, V.ANDAMENTO), "Concluídos": lambda r: r["situacao"] == V.CONCLUIDO,
                  "Pagamento em atraso": lambda r: r["em_atraso"], "Cancelados": lambda r: r["situacao"] == V.CANCELADO, "Todos": lambda r: True}
@@ -260,9 +263,13 @@ class AbaPedidos(Aba):
         self.bt_passo = self.botao("Confirmar pedido", self.avancar, "Contorno.TButton", width=16)
         self.bt_receber = self.botao("Receber", self.receber)
         self.bt_pdf = self.botao("Gerar PDF", self.pdf)
+        self.bt_zap = self.botao("Enviar WhatsApp", self.enviar_whatsapp)
+        restringir("whatsapp.enviar", self.bt_zap)
+        tooltip(self.bt_zap, lambda: self.motivo_whatsapp(self.atual()), lambda: self.motivo_whatsapp(self.atual()))
         self.bt_duplicar = self.botao("Duplicar", self.duplicar)
         self.bt_cancelar = self.botao("Cancelar pedido", self.cancelar, "Perigo.TButton")
         self.bt_exportar = self.botao_exportar()
+        self.app.internet.acompanhar(self, lambda estado: self._estado())
 
     def recarregar(self):
         itens = V.listar()
@@ -299,12 +306,25 @@ class AbaPedidos(Aba):
         s = r and r["situacao"]
         self.bt_passo.configure(text=self.PASSOS[s or V.ORCAMENTO])
         self._ligar((self.bt_abrir, r), (self.bt_passo, r and self._pode_passo(r)), (self.bt_receber, r and r["vencimento"] and acesso.pode("pedidos.receber")),
-                    (self.bt_pdf, r), (self.bt_duplicar, r and acesso.pode("pedidos.criar")), (self.bt_cancelar, s in V.EDITAVEIS and acesso.pode("pedidos.cancelar")),
+                    (self.bt_pdf, r), (self.bt_zap, r and not self.motivo_whatsapp(r)), (self.bt_duplicar, r and acesso.pode("pedidos.criar")), (self.bt_cancelar, s in V.EDITAVEIS and acesso.pode("pedidos.cancelar")),
                     (self.bt_exportar, self.visiveis))
+
+    def motivo_whatsapp(self, r) -> str:
+        """Por que não dá para enviar este pedido agora, ou vazio."""
+        if not r:
+            return "Selecione um pedido para enviar."
+        if r["situacao"] == V.CANCELADO:
+            return "Pedido cancelado não é enviado."
+        if not (whatsapp_dados.configurado() and whatsapp_dados.obter("instancia")):
+            return "Configure o WhatsApp na tela WhatsApp Connect."
+        if self.app.internet.ligada:
+            return ""
+        return "O computador está sem internet." if self.app.internet.estado == conexao.SEM_INTERNET else "Verificando a internet…"
 
     def opcoes(self, r):
         s, p = r["situacao"], acesso.pode
-        return [("Abrir…", self.abrir, True), ("Gerar PDF…", self.pdf, True), ("Copiar resumo para mensagem", self.copiar_resumo, True),
+        return [("Abrir…", self.abrir, True), ("Gerar PDF…", self.pdf, True),
+                *([("Enviar por WhatsApp…", self.enviar_whatsapp, not self.motivo_whatsapp(r))] if p("whatsapp.enviar") else []), ("Copiar resumo para mensagem", self.copiar_resumo, True),
                 ("Duplicar…", self.duplicar, p("pedidos.criar")), ("", None, None),
                 (self.PASSOS[s] + ("…" if s == V.ORCAMENTO else ""), self.avancar, self._pode_passo(r)),
                 *([("Concluir", self.concluir, True)] if s == V.CONFIRMADO else []),
@@ -398,17 +418,27 @@ class AbaPedidos(Aba):
             self.clipboard_append(pedido_pdf.resumo(p))
             self.app.avisar("Resumo copiado. Cole na conversa com o cliente.")
 
+    def enviar_whatsapp(self):
+        acesso.exigir("whatsapp.enviar")
+        p = self._pedido()
+        if p and not self.motivo_whatsapp(p):
+            self._com_whatsapp("Enviar por WhatsApp", lambda: self._enviar_whatsapp(p))
+
+    def _enviar_whatsapp(self, p):
+        if self._janela(JanelaEnviar, p).mudou:
+            self._mudou(f"Pedido {p['numero']} enviado para {p['cliente']}")
+
     def pdf(self):
         p = self._pedido()
         if not p:
             return
-        nome = f"{'Orcamento' if p['situacao'] == V.ORCAMENTO else 'Pedido'}_{p['numero']}_{re.sub('[^a-z0-9]+', '_', simplificar(p['cliente'])).strip('_')[:40]}.pdf"
-        destino = salvar_como(self, "Gerar PDF", nome, "pdf")
-
-        def gravar():
+        try:
             import pedido_pdf
-            pedido_pdf.gerar(p, destino)
-        if destino and gravar_arquivo(self, "Gerar PDF", gravar):
+        except ImportError:
+            return E.erro(self, "Falta uma biblioteca para gerar o arquivo. Execute instalar.bat e tente de novo.", "Gerar PDF")
+        destino = salvar_como(self, "Gerar PDF", pedido_pdf.nome_arquivo(p), "pdf")
+
+        if destino and gravar_arquivo(self, "Gerar PDF", lambda: pedido_pdf.gerar(p, destino)):
             oferecer_abrir(self, destino)
 
 
@@ -557,6 +587,7 @@ class TelaVendas(ttk.Frame):
         self.bt_novo.state(["!disabled" if acesso.pode("pedidos.criar") else "disabled"])
         for aba in (self.pedidos, self.recebimentos, self.vendedores):
             aba.recarregar()
+        self.app.internet.conferir()
 
     def criar(self, dados):
         """Abre um orçamento novo já com estes dados."""

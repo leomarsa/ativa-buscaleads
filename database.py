@@ -524,6 +524,12 @@ MIGRACOES = {
         comissao   INTEGER CHECK (comissao BETWEEN 0 AND 10000)
     );
     """,
+    # mensagem que leva o PDF de um pedido: o arquivo é gerado na hora do envio, e aqui fica só o nome dele
+    14: """
+    ALTER TABLE whatsapp_mensagens ADD COLUMN pedido_id INTEGER REFERENCES pedidos(id) ON DELETE SET NULL;
+    ALTER TABLE whatsapp_mensagens ADD COLUMN documento TEXT NOT NULL DEFAULT '';
+    CREATE INDEX idx_whatsapp_mensagens_pedido ON whatsapp_mensagens (pedido_id);
+    """,
 }
 VERSAO = max(MIGRACOES)
 

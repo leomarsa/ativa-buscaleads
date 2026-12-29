@@ -22,8 +22,10 @@ class Desconectado(ErroEvolution):
     pass
 
 
-def transmitir(cliente, m: dict) -> str:
-    """Envia a mensagem já registrada, com ou sem imagem. Roda em segundo plano."""
+def transmitir(cliente, m: dict, pdf: bytes = None) -> str:
+    """Envia a mensagem já registrada, com ou sem imagem ou PDF. Roda em segundo plano."""
+    if pdf is not None:
+        return cliente.enviar_documento(m["instancia"], m["numero"], pdf, m["documento"], m["conteudo"])
     if m["imagem"]:
         try:
             dados = imagens.caminho(m["imagem"]).read_bytes()

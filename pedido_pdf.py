@@ -1,12 +1,17 @@
 """Orçamento ou pedido de venda em PDF, para enviar ao cliente. Custo, margem e anotação interna nunca entram."""
+import io
+import re
+
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.units import mm
 from reportlab.platypus import KeepTogether, Spacer, Table
 
 import catalogo_dados as C
 import clientes_dados
+import emitente
 import pdf_base as B
 import vendas_dados as V
+from busca import simplificar
 from funil_dados import mostrar_data
 
 
@@ -85,6 +90,30 @@ def gerar(p: dict, destino):
         partes.append(KeepTogether([Spacer(1, 20 * mm), Table(linha, colWidths=[B.LARGURA * .45, B.LARGURA * .1, B.LARGURA * .45], style=[
             ("LINEABOVE", (0, 0), (0, 0), .7, B.SUAVE), ("LINEABOVE", (2, 0), (2, 0), .7, B.SUAVE)])]))
     B.gravar(destino, partes, f"{titulo} {p['numero']}", f"{titulo} {p['numero']}. Este documento não é nota fiscal.")
+
+
+def nome_arquivo(p: dict) -> str:
+    cliente = re.sub("[^a-z0-9]+", "_", simplificar(p["cliente"])).strip("_")[:40]
+    return f"{'Orcamento' if p['situacao'] == V.ORCAMENTO else 'Pedido'}_{p['numero']}_{cliente}.pdf"
+
+
+def conteudo(p: dict) -> bytes:
+    """O mesmo PDF, sem gravar no disco."""
+    b = io.BytesIO()
+    gerar(p, b)
+    return b.getvalue()
+
+
+def mensagem(p: dict) -> str:
+    """Texto que acompanha o PDF no WhatsApp. A pessoa pode mudar antes de enviar."""
+    e, c = emitente.obter(), clientes_dados.obter(p["cliente_id"])
+    empresa, contato = e["nome_fantasia"] or e["razao_social"], c["contato"].split()
+    orcamento = p["situacao"] == V.ORCAMENTO
+    partes = [f"Olá{', ' + contato[0] if contato else ''}! {f'Aqui é da {empresa}. ' if empresa else ''}"
+              f"Segue {'o orçamento' if orcamento else 'o pedido'} {p['numero']}, no valor de {p['total_reais']}."]
+    if orcamento and p["validade"] and not p["vencido"]:
+        partes.append(f"Ele é válido até {p['validade_br']}.")
+    return " ".join(partes) + "\n\nQualquer dúvida, é só responder por aqui."
 
 
 def resumo(p: dict) -> str:

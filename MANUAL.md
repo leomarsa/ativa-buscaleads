@@ -102,7 +102,7 @@ Os dados ficam só no banco local e entram no backup. As consultas enviam só o 
 
 1. Em **Vendas > Novo orçamento**, escolha o cliente e inclua os itens: produtos para venda, produtos para locação, serviços ou um item digitado na hora. O desconto pode ser em reais ou em porcentagem, por item e no total.
 2. Em **Pagamento**, escolha a forma, a entrada e o número de parcelas e clique em **Gerar parcelas**. Se o total mudar, a diferença vai para as parcelas em aberto. As já recebidas não mudam.
-3. **Gerar PDF** cria o documento com o logotipo e os dados da aba Emitente. No botão direito, **Copiar resumo para mensagem** copia um texto curto para colar na conversa.
+3. **Gerar PDF** cria o documento com o logotipo e os dados da aba Emitente. No botão direito, **Copiar resumo para mensagem** copia um texto curto para colar na conversa. **Enviar WhatsApp** manda esse PDF ao cliente: confira o número e a mensagem e clique em **Enviar**. O botão só fica ativo com um pedido selecionado, o WhatsApp configurado e internet.
 4. Quando o cliente aprovar, clique em **Confirmar pedido**. Ele passa a contar como venda e os produtos vendidos saem do estoque. Depois, **Iniciar** e **Concluir** acompanham a entrega.
 5. Em **Recebimentos**, veja o que está vencido ou a vencer e registre cada parcela recebida.
 6. Em **Vendedores**, veja o resultado de cada pessoa no período, com meta mensal e comissão.

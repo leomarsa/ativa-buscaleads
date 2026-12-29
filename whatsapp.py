@@ -13,6 +13,7 @@ import marketing_dados
 import painel_ui as U
 import permissoes
 import ui_icons as UI
+import vendas_dados
 import whatsapp_api as W
 import whatsapp_dados as D
 from componentes import CampoFiltro, cabecalho, data_br, painel, secao
@@ -27,19 +28,34 @@ def texto_erro(exc) -> str:
     return str(exc) if isinstance(exc, (W.ErroEvolution, cofre.ErroCofre)) else f"Falha inesperada: {exc}"
 
 
+def _pdf(m):
+    """O PDF do pedido, como está agora, ou None quando a mensagem não leva documento."""
+    if not m["documento"]:
+        return None
+    try:
+        import pedido_pdf
+        return pedido_pdf.conteudo(vendas_dados.obter(m["pedido_id"]))
+    except ImportError:
+        raise W.ErroEvolution("Falta uma biblioteca para gerar o PDF. Execute instalar.bat e tente de novo.") from None
+    except (ValueError, OSError) as exc:
+        raise W.ErroEvolution(f"Não foi possível gerar o PDF do pedido. {exc}") from None
+
+
 def enviar(widget, m, ao_terminar):
     """Envia em segundo plano a mensagem já registrada. ao_terminar(texto do erro, ou vazio)."""
     try:
-        cliente = D.cliente()
+        cliente, pdf = D.cliente(), _pdf(m)
     except W.ErroEvolution as exc:
         D.concluir_envio(m["id"], erro=exc)
         return ao_terminar(str(exc))
 
     def fim(mensagem_id="", erro=None):
         D.concluir_envio(m["id"], mensagem_id, erro)
+        if m["pedido_id"] and erro is None:
+            vendas_dados.registrar_envio(m["pedido_id"], W.formatar_numero(m["numero"]))
         ao_terminar(D.mensagem(m["id"])["erro"])
 
-    Tarefa(widget, lambda c, p: transmitir(cliente, m), None,
+    Tarefa(widget, lambda c, p: transmitir(cliente, m, pdf), None,
            lambda mid: fim(mid), lambda exc: fim(erro=exc))
 
 
