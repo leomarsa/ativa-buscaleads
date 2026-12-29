@@ -101,14 +101,14 @@ def test_enderecos_do_google():
             ("R. B, 1855 - Centro Sul", ["R. B", "1855", "", "Centro Sul"]),
             ("Edifício Um - R. do Exemplo, 2754 - Tower sala106 - Centro Sul", ["R. do Exemplo", "2754", "Tower sala106, Edifício Um", "Centro Sul"]),
             ("Av. do Exemplo, n° 888 - 2º andar - Sala 26 - Bosque", ["Av. do Exemplo", "888", "2º andar, Sala 26", "Bosque"]),
-            ("Av. Das Rosas N° 843 Anexo Sala 34, 3º andar - Centro", ["Av. Das Rosas", "843", "Anexo Sala 34, 3º andar", "Centro"]),
-            ("Rua das Rosas 615 - anexo a - Jardim", ["Rua das Rosas", "615", "anexo a", "Jardim"]),
-            ("Rua 13 de Junho, 742A - Centro", ["Rua 13 de Junho", "742A", "", "Centro"]),
+            ("Av. Das Amostras N° 843 Anexo Sala 34, 3º andar - Centro", ["Av. Das Amostras", "843", "Anexo Sala 34, 3º andar", "Centro"]),
+            ("Rua das Amostras 615 - anexo a - Jardim", ["Rua das Amostras", "615", "anexo a", "Jardim"]),
+            ("Rua 99 de Exemplo, 742A - Centro", ["Rua 99 de Exemplo", "742A", "", "Centro"]),
             ("R. do Exemplo, N: 04 - Quadra 19 - Cpa II", ["R. do Exemplo", "04", "Quadra 19", "Cpa II"]),
             ("Avenida das - Av. do Exemplo, 30 - quadra 77 - Jardim", ["Av. do Exemplo", "30", "quadra 77, Avenida das", "Jardim"]),
             ("Fulano de Exemplo - São João", ["Fulano de Exemplo", "", "", "São João"]),
             ("Edifício Um - Poção", ["", "", "Edifício Um", "Poção"]),
-            ("Avenida Oito de Abril Patio 84, Loja 07", ["Avenida Oito de Abril Patio 84, Loja 07", "", "", ""])):
+            ("Avenida Nove de Exemplo Patio 10, Loja 01", ["Avenida Nove de Exemplo Patio 10, Loja 01", "", "", ""])):
         nome = "Loja Um, Dois | Três - MT"
         d = C.separar_endereco(f"{nome} - {texto}, Cuiabá - MT, 78020-400", "Cuiabá", "MT", nome)
         assert [d[c] for c in ("logradouro", "numero", "complemento", "bairro")] == esperado

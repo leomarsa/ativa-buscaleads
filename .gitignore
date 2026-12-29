@@ -8,3 +8,57 @@ kit/.env
 Thumbs.db
 /build/
 /dist/
+
+# Variáveis de ambiente (só os modelos entram)
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Chaves, certificados e credenciais
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.ppk
+id_rsa*
+id_ed25519*
+credentials*.json
+credenciais*.json
+service-account*.json
+secrets*.json
+
+# Configuração local ou de servidor
+*.local
+*.local.*
+docker-compose.override.yml
+
+# Banco, backups e registros
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.sql
+*.dump
+*.bak
+*.log
+*.zip
+*.zip.aes
+*.parcial
+backups/
+
+# Leads, clientes e pedidos exportados
+*.csv
+*.xls
+*.xlsx
+*.pdf
+exports/
+/campanhas/
+
+# Contatos e chaves de assinatura
+*.vcf
+*.aes
