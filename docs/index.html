@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>AtivaBuscaLEADs</title>
+<meta name="claude:search" content="Página de apresentação do AtivaBuscaLEADs, programa da Ativa Soluções Tech que encontra empresas no mapa e acompanha contato, funil, vendas e recebimentos. Mostra telas do programa com dados fictícios, o robô Copiloto e as artes de divulgação, em marfim, laranja e azul-noite. Landing page, site de produto.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="O programa que a Ativa Soluções Tech usa para encontrar empresas, organizar o contato e acompanhar cada venda até o recebimento.">
+<meta name="theme-color" content="#F7F5F0">
+<link rel="icon" href="img/icone.png">
+<style>
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fontes/Barlow-Regular.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fontes/Barlow-SemiBold.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:400;font-display:swap;src:url(fontes/SourceSans3-Regular.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:700;font-display:swap;src:url(fontes/SourceSans3-Bold.woff2) format("woff2")}
+:root{--marfim:#F7F5F0;--areia:#EEECE7;--noite:#192532;--suave:#4A5560;--terracota:#AA3E17;--laranja:#F96B1E;--ambar:#F9AF31;--linha:#DFDDD6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:var(--marfim);color:var(--noite);color-scheme:light;font:17px/1.55 "Source Sans 3","Segoe UI",sans-serif;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3{font-family:Barlow,"Segoe UI",sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(36px,4vw,54px)}
+h2{font-size:clamp(30px,3.6vw,44px)}
+h3{font-size:21px;line-height:1.2}
+p{margin:0;max-width:62ch}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--laranja);outline-offset:3px;border-radius:4px}
+.faixa{padding:clamp(56px,7vw,104px) max(5vw,20px,calc((100vw - 1240px)/2))}
+.marca{display:flex;align-items:center;gap:10px;font:400 23px/1 Barlow,sans-serif;color:#13284A;text-decoration:none;margin-right:auto;min-height:44px}
+.marca b{font-weight:600}
+.barra{position:sticky;top:0;z-index:10;height:0;font-weight:400}
+.barra .dentro{position:relative;top:14px;display:flex;align-items:center;gap:8px;width:calc(100% - 24px);max-width:1272px;height:64px;margin-inline:auto;padding:0 10px 0 16px;border-radius:14px;transition:background .3s,box-shadow .3s,max-width .5s cubic-bezier(.2,.8,.2,1)}
+.barra.solta .dentro{max-width:1120px;background:rgb(255 255 255/.96);box-shadow:0 0 0 1px rgb(25 37 50/.08),0 14px 34px -16px rgb(25 37 50/.4)}
+.barra ul{list-style:none;margin:0;padding:0}
+.barra nav a{color:inherit;text-decoration:none}
+.itens{position:relative;display:flex;align-items:center}
+.itens>li{display:flex;align-items:center;position:relative;z-index:1}
+.itens>li.tem{position:static}
+.itens>li>a{padding:10px 13px;position:relative;z-index:1}
+.itens .tem>a{padding-right:2px}
+.itens [aria-current]{font-weight:700}
+.itens>.realce{position:absolute;z-index:0;left:0;top:0;height:100%;border-radius:9px;background:#F3E2D8;opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),width .3s,opacity .2s;pointer-events:none}
+.abrir{position:relative;z-index:1;width:30px;height:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+.abrir::before{content:"";display:block;width:7px;height:7px;margin:-4px auto 0;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}
+.aberto>.abrir::before{transform:translateY(4px) rotate(225deg)}
+.lista{position:absolute;top:calc(100% + 16px);left:-14px;width:600px;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:10px!important;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgb(25 37 50/.08),0 28px 60px -20px rgb(25 37 50/.45);visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .25s,visibility .2s}
+.lista::before{content:"";position:absolute;inset:-24px 0 auto;height:24px}
+.aberto>.lista{visibility:visible;opacity:1;transform:none}
+.lista a{display:block;padding:11px 14px;border-radius:9px;font-size:15px;line-height:1.35;color:var(--suave)!important}
+.lista b{display:block;font-size:17px;color:var(--noite)}
+.lista a:hover,.lista a:focus-visible{background:#FBE9DF}
+.barra .botao{min-height:44px;padding-inline:18px;white-space:nowrap;margin-left:8px}
+.risco{display:none;position:relative;width:44px;height:44px;border:0;background:none;color:inherit;cursor:pointer}
+.risco i{position:absolute;left:11px;right:11px;top:50%;height:2px;border-radius:2px;background:currentColor;transition:transform .25s}
+.risco i:first-child{transform:translateY(-5px)}.risco i:last-child{transform:translateY(4px)}
+.risco[aria-expanded=true] i{transform:rotate(45deg)}.risco[aria-expanded=true] i:last-child{transform:rotate(-45deg)}
+button:focus-visible{outline:3px solid var(--laranja);outline-offset:1px;border-radius:6px}
+.abre{position:relative;overflow:hidden;padding-top:104px;padding-bottom:0;display:grid;grid-template-columns:minmax(0,6fr) minmax(0,8fr);gap:clamp(28px,4vw,56px);align-items:center}
+.abre>div:first-child{position:relative;z-index:1}
+.abre p{font-size:20px;line-height:1.5;color:var(--suave);margin:22px 0 30px}
+.botao{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:8px;background:var(--terracota);color:#fff;font-weight:700;text-decoration:none}
+.botao:hover{background:#8C3212}
+.cena{position:relative;padding:clamp(40px,6vw,88px) 0 clamp(56px,6vw,88px)}
+.cena>.a{position:absolute;width:min(86%,640px);max-width:none;left:14%;top:50%;transform:translateY(-52%)}
+.tela{position:relative;border-radius:10px;border:1px solid var(--linha);box-shadow:0 24px 60px -18px rgba(25,37,50,.42);background:#fff}
+.cena .tela{width:118%;max-width:none}
+.cena .robo{position:absolute;width:22%;left:-7%;bottom:3%}
+.nota{font-size:14px;color:var(--suave)}
+.caminho{background:var(--laranja);padding-block:clamp(28px,3vw,40px)}
+.caminho ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
+.caminho li{border-top:3px solid var(--noite);padding-top:14px;position:relative;line-height:1.35}
+.caminho li::before{content:"";position:absolute;top:-9px;left:0;width:15px;height:15px;border-radius:50%;background:var(--noite)}
+.caminho b{display:block;font:600 24px/1.2 Barlow,sans-serif;margin-bottom:4px}
+.duas{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,80px);align-items:center}
+.lead{font-size:19px;color:var(--suave);margin-top:18px}
+dl{margin:28px 0 0}
+dt{font-weight:700;padding-top:14px;border-top:1px solid var(--linha)}
+dd{margin:2px 0 14px;color:var(--suave)}
+.busca{background:#fff;border:1px solid var(--linha);border-radius:10px;overflow:hidden;box-shadow:0 18px 44px -20px rgba(25,37,50,.35)}
+.campos{display:grid;grid-template-columns:3fr 2fr auto;gap:14px;padding:20px;align-items:end;font-size:15px}
+.campos span{font-weight:700;display:block;margin-bottom:4px}
+.campos i{font-style:normal;display:block;border:1px solid #BFC6CD;border-radius:6px;padding:8px 12px}
+.campos em{font-style:normal;font-weight:700;background:var(--terracota);color:#fff;border-radius:6px;padding:9px 16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--areia);text-align:left;padding:9px 8px}
+td{padding:11px 8px;border-top:1px solid #F1EFEA}
+th:first-child,td:first-child{padding-left:20px}
+td:nth-child(2){white-space:nowrap}
+.cheio .tela{margin-top:clamp(28px,4vw,48px)}
+.cheio .tela img,.rel .tela img,.cop .tela img,.cena .tela img{border-radius:9px;width:100%}
+.areia{background:var(--areia)}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px);margin-top:36px}
+.tres p{color:var(--suave);margin-top:8px}
+.cop{background:var(--noite);color:#fff;position:relative;overflow:hidden}
+.cop .lead,.cop dd,.cop .nota{color:#C6CFD8}
+.cop .cab{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,5vw,80px);align-items:center}
+.cop .cab>img{width:min(100%,360px);justify-self:center}
+.cop dt{border-color:#3A4957;color:var(--ambar)}
+.cop .tela{margin-top:clamp(36px,5vw,64px);border:0}
+.galeria{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;margin-top:clamp(28px,4vw,48px);padding-bottom:14px}
+.galeria img{flex:1 0 230px;width:230px;border-radius:8px;scroll-snap-align:start;border:1px solid var(--linha)}
+.barro{background:var(--terracota);color:#fff}
+.barro .tres{margin-top:32px}.barro .tres p{color:#FCE9DF}
+footer{background:var(--noite);color:#C6CFD8;font-size:16px;padding-block:44px 28px!important}
+footer .marca{color:#fff;margin:0}
+footer a{color:inherit;text-decoration:none}
+footer nav a:hover,footer .fim a:hover{color:#fff;text-decoration:underline;text-underline-offset:5px}
+footer .linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 40px}
+footer nav{display:flex;flex-wrap:wrap;gap:0 28px}
+footer nav a,footer .fim a{display:flex;align-items:center;min-height:44px}
+footer .fim{margin-top:24px;padding-top:16px;border-top:1px solid #3A4957;font-size:15px}
+.rel{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,5vw,80px);align-items:center}
+.nota.sob{margin-top:16px}
+@media(max-width:900px){
+.abre,.duas,.rel,.cop .cab{grid-template-columns:minmax(0,1fr)}
+.cena{padding-top:24px}.cena .tela{width:100%}.cena .robo{left:auto;right:-3%;width:24%;bottom:-1%}.cena>.a{left:12%;width:88%;top:56%}.abre{padding-top:120px}
+.caminho ol{grid-template-columns:minmax(0,1fr);gap:0}
+.caminho li{border-top:0;border-left:3px solid var(--noite);padding:0 0 20px 22px}.caminho li:last-child{padding-bottom:0}
+.caminho li::before{top:7px;left:-9px}
+.tres{grid-template-columns:minmax(0,1fr)}
+.rel .tela{order:2}
+.cop .cab>img{width:210px;justify-self:start}
+}
+@media(max-width:1020px){
+.risco{display:block}
+.barra.menu .dentro{background:#fff;box-shadow:0 0 0 1px rgb(25 37 50/.08)}
+#menu{position:absolute;inset:calc(100% + 8px) 0 auto;max-height:calc(100svh - 100px);overflow:auto;padding:10px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgb(25 37 50/.08),0 28px 60px -20px rgb(25 37 50/.5);visibility:hidden;opacity:0;transform:translateY(-10px);transition:opacity .2s,transform .3s,visibility .2s}
+.menu #menu{visibility:visible;opacity:1;transform:none}
+.itens{display:block}.itens>li{flex-wrap:wrap}.itens>li+li{border-top:1px solid var(--linha)}
+.itens>li>a{flex:1;padding:13px 14px!important;font:600 20px/1.3 Barlow,sans-serif}
+.itens>.realce{display:none}.abrir{width:52px;height:52px}
+.lista{position:static;display:none;width:100%;box-shadow:none;padding:0 0 10px!important;transform:none}
+.lista::before{display:none}.aberto>.lista{display:grid}
+}
+@media(max-width:600px){
+.lista{grid-template-columns:minmax(0,1fr)}
+.barra .botao{display:none}
+body{font-size:16px}.lead,.abre p{font-size:18px}
+.campos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.campos em{grid-column:1/-1;text-align:center}
+.c4{display:none}
+.rola{overflow-x:auto}.rola .tela{width:820px}
+}
+@media(prefers-reduced-motion:no-preference){.robo{animation:flutua 5s ease-in-out infinite}@keyframes flutua{50%{transform:translateY(-10px)}}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.barra *,.barra *::before{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="barra" id="barra">
+ <div class="dentro">
+  <a class="marca" href="#inicio"><img src="img/marca.webp" width="36" height="36" alt=""><span><b>ativa</b>BuscaLEADs</span></a>
+  <nav id="menu" aria-label="Principal">
+   <ul class="itens">
+    <li class="tem"><a href="#captar">Módulos</a><button type="button" class="abrir" aria-expanded="false" aria-controls="lista" aria-label="Mostrar a lista de módulos"></button>
+     <ul class="lista" id="lista">
+      <li><a href="#captar"><b>Buscar leads</b>Empresas por tipo de negócio e cidade</a></li>
+      <li><a href="#vender"><b>Funil de vendas</b>Etapas e próxima ação de cada empresa</a></li>
+      <li><a href="#vendas"><b>Vendas</b>Orçamento, pedido e recebimentos</a></li>
+      <li><a href="#clientes"><b>Clientes</b>Ficha com CEP e dados do CNPJ</a></li>
+      <li><a href="#copiloto"><b>Copiloto</b>Busca programada, com a sua aprovação</a></li>
+      <li><a href="#respeito"><b>Campanhas</b>Só para quem autorizou receber</a></li>
+      <li><a href="#divulgar"><b>Marketing</b>Artes e textos com a marca</a></li>
+      <li><a href="#relatorios"><b>Relatórios</b>PDF, Excel e CSV</a></li>
+      <li><a href="#perfis"><b>Usuários e perfis</b>Cada pessoa vê o que precisa</a></li>
+      <li><a href="#dados"><b>Dados e backup</b>Tudo no próprio computador</a></li>
+     </ul></li>
+    <li><a href="#etapas">Como funciona</a></li>
+    <li><a href="#copiloto">Copiloto</a></li>
+    <li><a href="#divulgar">Marketing</a></li>
+    <li><a href="#relatorios">Relatórios</a></li>
+   </ul>
+  </nav>
+  <a class="botao" href="https://ativasolucoestech.com.br/">Site da Ativa</a>
+  <button type="button" class="risco" aria-expanded="false" aria-controls="menu" aria-label="Abrir o menu"><i></i><i></i></button>
+ </div>
+</header>
+<main id="inicio">
+<section class="faixa abre">
+  <div>
+    <h1>Encontre a empresa, faça o contato e acompanhe a venda</h1>
+    <p>O AtivaBuscaLEADs é o programa que a Ativa Soluções Tech usa para captar clientes, do primeiro telefone encontrado no mapa até a última parcela recebida.</p>
+    <a class="botao" href="#etapas">Ver como funciona</a>
+  </div>
+  <div class="cena">
+    <img class="a" src="img/marca.webp" width="400" height="400" alt="">
+    <picture class="tela" style="display:block"><source media="(max-width:600px)" srcset="img/inicio-celular.webp" width="736" height="324"><img src="img/inicio.webp" width="1366" height="738" alt="Tela Início do programa, com as pendências do dia, as vendas do mês e o caminho do lead à venda. Dados fictícios."></picture>
+    <img class="robo" src="img/copiloto.webp" width="430" height="480" alt="">
+  </div>
+</section>
+<section class="faixa caminho" id="etapas" aria-label="Etapas">
+  <ol>
+    <li><b>Buscar</b>Empresas por tipo de negócio e cidade</li>
+    <li><b>Contatar</b>Uma mensagem curta, uma empresa por vez</li>
+    <li><b>Negociar</b>Cada empresa com a próxima ação marcada</li>
+    <li><b>Vender</b>Orçamento em PDF que vira pedido</li>
+    <li><b>Receber</b>Parcelas a vencer e em atraso à vista</li>
+  </ol>
+</section>
+<section class="faixa duas" id="captar">
+  <div>
+    <h2>Uma busca vira uma lista de empresas</h2>
+    <p class="lead">Escolha o tipo de negócio e a cidade. O programa reúne o que as empresas publicam no Google Maps e nos próprios sites.</p>
+    <dl>
+      <dt>Contato completo</dt><dd>Telefone, site, endereço, nota e, quando publicados, e-mail e redes sociais.</dd>
+      <dt>Sem repetição</dt><dd>A empresa que já apareceu em outra busca não entra duas vezes.</dd>
+      <dt>Pronta para usar</dt><dd>A lista segue para o funil, para uma campanha ou para o Excel.</dd>
+    </dl>
+  </div>
+  <div>
+    <div class="busca">
+      <div class="campos"><div><span>Tipo de negócio</span><i>Clínicas</i></div><div><span>Cidade</span><i>Cuiabá</i></div><em>Buscar leads</em></div>
+      <table><thead><tr><th>Nome</th><th>Telefone</th><th class="c4">Cidade</th><th>Nota</th></tr></thead><tbody>
+      <tr><td>Clínica Amostra Leste</td><td>(65) 90000-0113</td><td class="c4">Cuiabá</td><td>4,8</td></tr>
+      <tr><td>Clínica Bucal Amostra</td><td>(65) 90000-0107</td><td class="c4">Cuiabá</td><td>4,6</td></tr>
+      <tr><td>Clínica Fictícia Norte</td><td>(65) 90000-0110</td><td class="c4">Cuiabá</td><td>4,9</td></tr>
+      <tr><td>Dental Exemplo Porto</td><td>(65) 90000-0115</td><td class="c4">Cuiabá</td><td>4,3</td></tr>
+      <tr><td>Dentistas Modelo</td><td>(65) 90000-0109</td><td class="c4">Cuiabá</td><td>4,7</td></tr>
+      <tr><td>Odonto Teste Jardim</td><td>(65) 90000-0111</td><td class="c4">Cuiabá</td><td>4,5</td></tr>
+      </tbody></table>
+    </div>
+    <p class="nota sob">Ilustração da busca. Empresas, telefones e valores desta página são fictícios.</p>
+  </div>
+</section>
+<section class="faixa cheio areia" id="vender">
+  <h2>Nenhuma negociação fica sem próximo passo</h2>
+  <p class="lead">No funil, cada empresa ocupa uma etapa e mostra o que falta fazer e quando.</p>
+  <div class="rola"><div class="tela"><img src="img/funil.webp" loading="lazy" width="1135" height="450" alt="Quadro do funil com as etapas A contatar, Contatado, Em conversa, Diagnóstico e Proposta. Dados fictícios."></div></div>
+  <div class="tres">
+    <div id="vendas"><h3>Orçamento e pedido</h3><p>Produtos, locações e serviços no mesmo orçamento, com desconto, parcelas e PDF com a marca da Ativa.</p></div>
+    <div><h3>Recebimentos</h3><p>O que venceu e o que está por vencer aparece na tela Início, ao lado do botão para registrar.</p></div>
+    <div id="clientes"><h3>Clientes</h3><p>Ficha de pessoa ou empresa, com endereço pelo CEP e dados públicos pelo CNPJ.</p></div>
+  </div>
+</section>
+<section class="faixa cop" id="copiloto">
+  <div class="cab">
+    <img src="img/copiloto.webp" width="430" height="480" alt="Robô do Copiloto acenando">
+    <div>
+      <h2>O Copiloto adianta o trabalho e espera a sua aprovação</h2>
+      <dl>
+        <dt>No dia e na hora marcados</dt><dd>Faz a busca programada e separa só as empresas novas.</dd>
+        <dt>Antes de enviar</dt><dd>Deixa as boas-vindas prontas. Uma pessoa confere, edita ou recusa cada uma.</dd>
+        <dt>Depois de aprovado</dt><dd>Envia no máximo 10 por dia, de segunda a sexta, com intervalo entre elas.</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="rola"><div class="tela"><img src="img/aprovar.webp" loading="lazy" width="1127" height="596" alt="Lista de mensagens para aprovar, ao lado do texto que será enviado. Dados fictícios."></div></div>
+</section>
+<section class="faixa" id="divulgar">
+  <h2>Campanhas com a cara da Ativa</h2>
+  <p class="lead">O programa cria a arte com a marca, o texto e o contato, e a mesma peça segue para a campanha.</p>
+  <div class="galeria" tabindex="0" aria-label="Artes de divulgação">
+    <img src="img/arte-led.webp" loading="lazy" width="528" height="528" alt="Arte Painel de LED: Sua marca em grande formato">
+    <img src="img/arte-totens.webp" loading="lazy" width="528" height="528" alt="Arte Totens interativos: Atendimento ao alcance do toque">
+    <img src="img/arte-cracha.webp" loading="lazy" width="528" height="528" alt="Arte Sistema AtivaSGE: Credenciamento sem complicação">
+    <img src="img/arte-luz.webp" loading="lazy" width="528" height="528" alt="Arte Iluminação cênica: Luz que transforma o palco">
+    <img src="img/arte-filas.webp" loading="lazy" width="528" height="528" alt="Arte Sistema AtivaSGA: Filas organizadas do início ao fim">
+  </div>
+</section>
+<section class="faixa barro" id="respeito">
+  <h2>Quem não quer receber, não recebe</h2>
+  <div class="tres">
+    <div><h3>Permissão primeiro</h3><p>Campanha com imagem vai só para quem autorizou.</p></div>
+    <div><h3>SAIR funciona</h3><p>Quem responde SAIR tem o número bloqueado para novas mensagens.</p></div>
+    <div><h3>Pausa automática</h3><p>O envio para se a conexão cair ou se muitas pessoas pedirem para sair.</p></div>
+  </div>
+</section>
+<section class="faixa rel" id="relatorios">
+  <div class="tela"><img src="img/relatorios.webp" loading="lazy" width="917" height="580" alt="Relatório de vendas por cliente, com gráfico de barras e tabela. Dados fictícios."></div>
+  <div>
+    <h2>Relatórios prontos para conferir ou enviar</h2>
+    <dl>
+      <dt>Do lead ao recebimento</dt><dd>Buscas, conversão do funil, vendas, itens, parcelas, clientes e campanhas.</dd>
+      <dt>PDF, Excel e CSV</dt><dd>O documento sai com os dados da empresa e a planilha, com números que somam.</dd>
+      <dt id="perfis">Cada pessoa no seu perfil</dt><dd>Gerente, vendedor e operador veem só o que o perfil permite.</dd>
+      <dt id="dados">Dados no computador</dt><dd>Leads, clientes e vendas ficam no banco local, com backup que pode levar senha.</dd>
+    </dl>
+  </div>
+</section>
+</main>
+<footer class="faixa">
+  <div class="linha">
+    <a class="marca" href="#inicio"><img src="img/marca.webp" width="36" height="36" alt=""><span><b>ativa</b>BuscaLEADs</span></a>
+    <nav aria-label="Rodapé"><a href="#etapas">Como funciona</a><a href="#copiloto">Copiloto</a><a href="#relatorios">Relatórios</a><a href="https://ativasolucoestech.com.br/">Site da Ativa</a></nav>
+  </div>
+  <div class="linha fim">
+    <span>Programa de uso interno da Ativa Soluções Tech</span>
+    <span>Desenvolvido por Leomar Soares de Almeida © 2026</span>
+    <a href="#inicio">Voltar ao topo</a>
+  </div>
+</footer>
+<script>
+{
+  const barra=document.getElementById('barra'),risco=barra.querySelector('.risco'),tem=barra.querySelector('.tem'),abrir=barra.querySelector('.abrir');
+  const itens=barra.querySelector('.itens'),lis=[...itens.children],mouse=matchMedia('(hover: hover) and (min-width: 1021px)');
+  const lista=v=>{tem.classList.toggle('aberto',v);abrir.setAttribute('aria-expanded',v)};
+  const menu=v=>{barra.classList.toggle('menu',v);risco.setAttribute('aria-expanded',v);risco.setAttribute('aria-label',v?'Fechar o menu':'Abrir o menu');if(!v)lista(false)};
+  const comMouse=e=>mouse.matches&&e.pointerType==='mouse';
+  risco.addEventListener('click',()=>menu(!barra.classList.contains('menu')));
+  // e.detail é 0 quando o clique vem do teclado; com o mouse, a lista já abriu ao passar por cima.
+  abrir.addEventListener('click',e=>lista(mouse.matches&&e.detail?true:!tem.classList.contains('aberto')));
+  tem.addEventListener('pointerenter',e=>{if(comMouse(e))lista(true)});
+  tem.addEventListener('pointerleave',e=>{if(comMouse(e))lista(false)});
+  tem.addEventListener('focusout',e=>{if(mouse.matches&&e.relatedTarget&&!tem.contains(e.relatedTarget))lista(false)});
+  barra.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu(false)));
+  document.addEventListener('click',e=>{if(!barra.contains(e.target))menu(false)});
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if(barra.classList.contains('menu'))risco.focus();else if(tem.classList.contains('aberto'))abrir.focus();
+    menu(false);
+  });
+  // O realce segue o ponteiro e descansa na seção que está sendo lida.
+  const realce=itens.appendChild(Object.assign(document.createElement('li'),{className:'realce',ariaHidden:'true'}));
+  let lendo=null;
+  const pousar=li=>{realce.style.opacity=li?1:0;if(li){realce.style.width=li.offsetWidth+'px';realce.style.transform=`translateX(${li.offsetLeft}px)`}};
+  lis.forEach(li=>li.addEventListener('pointerenter',()=>pousar(li)));
+  itens.addEventListener('pointerleave',()=>pousar(lendo));
+  addEventListener('resize',()=>pousar(lendo));
+  const secoes=lis.map(li=>[document.querySelector(li.querySelector('a').hash),li]);
+  const rolar=()=>{
+    barra.classList.toggle('solta',scrollY>24);
+    const agora=(secoes.find(([s])=>{const c=s.getBoundingClientRect();return c.top<innerHeight*.4&&c.bottom>innerHeight*.4})||[])[1]||null;
+    if(agora===lendo)return;
+    lendo?.querySelector('a').removeAttribute('aria-current');
+    lendo=agora;
+    lendo?.querySelector('a').setAttribute('aria-current','true');
+    if(!itens.matches(':hover'))pousar(lendo);
+  };
+  addEventListener('scroll',rolar,{passive:true});rolar();
+}
+</script>
+</body>
+</html>
