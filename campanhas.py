@@ -3,6 +3,7 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import ttk
 
+import acesso
 import campanhas_dados as C
 import estilo as E
 import leads
@@ -48,6 +49,7 @@ class EmpresasDaLista(ListaLeads):
                ("categoria", "Categoria", 150, "w"), ("cidade", "Cidade", 120, "w"), ("nota", "Nota", 75, "center"),
                ("email", "E-mail", 200, "w"), ("site", "Site", 200, "w"), ("endereco", "Endereço", 300, "w"))
     OCULTAVEIS = ("endereco", "site", "email")
+    EXCLUIR = "campanhas.usar"                  # aqui só retira da lista
     UNIDADE = "da lista"
     CARDS = (("total", "Empresas", "fornecedores", None), ("whatsapp", "Com WhatsApp", "telefone", lambda r: r["_whatsapp"]),
              ("autorizou", "Autorizaram", "enviadas", lambda r: r["_situacao"] == P.AUTORIZOU),
@@ -115,6 +117,7 @@ class EmpresasDaLista(ListaLeads):
             self.marcar([iid])
         self._estado_acoes()
         m = tk.Menu(self, tearoff=0)
+        restritos = {self.bt_zap: "whatsapp.enviar", self.bt_funil: "funil.usar"}
         for botao, acao in ((self.bt_zap, self.enviar_whatsapp), (self.bt_autorizou, self.autorizou),
                             (self.bt_nao_quer, self.nao_quer), (self.bt_funil, self.adicionar_ao_funil), (None, None),
                             (self.bt_maps, self.abrir_maps), (self.bt_site, self.abrir_site),
@@ -122,7 +125,7 @@ class EmpresasDaLista(ListaLeads):
                             (self.bt_excluir, self.excluir)):
             if botao is None:
                 m.add_separator()
-            else:
+            elif botao not in restritos or acesso.pode(restritos[botao]):
                 m.add_command(label=botao.cget("text"), command=acao, state="normal" if botao.instate(["!disabled"]) else "disabled")
         m.tk_popup(ev.x_root, ev.y_root)
 

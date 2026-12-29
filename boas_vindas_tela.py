@@ -3,6 +3,7 @@ import tkinter as tk
 from datetime import datetime, timedelta
 from tkinter import ttk
 
+import acesso
 import boas_vindas as B
 import estilo as E
 import whatsapp_dados as D
@@ -338,6 +339,7 @@ class AbaAprovar(ttk.Frame):
         self.ao_mudar()
 
     def aprovar(self):
+        acesso.exigir("envios.liberar")
         ids, agora = [int(i) for i in self.linhas if i in self.marcadas], datetime.now()
         try:
             B.conferir_aprovacao(ids)
