@@ -6,6 +6,7 @@ from tkinter import ttk
 
 import acesso
 import busca
+import conexao
 import database
 import estilo as E
 import leads
@@ -60,13 +61,18 @@ class TelaBusca(ttk.Frame):
         self.app, self.tarefa = app, None
         self.columnconfigure(0, weight=1)
         self.rowconfigure(3, weight=1)
-        cabecalho(self, "Buscar leads", "Procure pelo tipo de negócio ou pelo nome da empresa. As empresas vêm do Google Maps.").grid(
-            row=0, column=0, sticky="ew", pady=(0, 6))
+        topo = cabecalho(self, "Buscar leads", "Procure pelo tipo de negócio ou pelo nome da empresa. As empresas vêm do Google Maps.")
+        topo.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        self.indicador = conexao.IndicadorInternet(topo, app.internet)
+        self.indicador.place(relx=1, rely=1, anchor="se")
         self._montar_formulario().grid(row=1, column=0, sticky="ew")
         self._montar_andamento().grid(row=2, column=0, sticky="ew", pady=6)
         self.lista = ListaLeads(self, app, vazio="Faça uma busca para ver os leads aqui.")
         self.lista.grid(row=3, column=0, sticky="nsew")
         self._restaurar()
+
+    def ao_mostrar(self):
+        self.app.internet.conferir()
 
     def _montar_formulario(self):
         c = painel(self)
@@ -208,6 +214,21 @@ class TelaBusca(ttk.Frame):
             busca.validar(p)
         except busca.ErroBusca as exc:
             return E.erro(self, str(exc))
+        if self.app.internet.estado == conexao.SEM_INTERNET:        # pode ter voltado depois da última consulta
+            self.bt_buscar.state(["disabled"])
+            self.lb_status.configure(text="Verificando a internet…")
+            return self.app.internet.conferir(self._soube_da_internet)
+        self._iniciar(p)
+
+    def _soube_da_internet(self, estado):
+        self.bt_buscar.state(["!disabled"])
+        self.lb_status.configure(text="")
+        if estado != conexao.SEM_INTERNET:
+            return self.buscar()
+        E.erro(self, "O computador está sem internet, e a busca precisa dela para consultar o Google Maps.\n\n"
+                     "Confira o Wi-Fi ou o cabo de rede e tente de novo.", "Sem internet")
+
+    def _iniciar(self, p):
         self.v_cidade.set(p.cidade)
         database.salvar_config("ultima_busca", json.dumps(p.para_dict()))
         self.parametros, self.inicio = p, time.monotonic()

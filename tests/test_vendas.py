@@ -358,14 +358,12 @@ def test_perfis_de_verdade(app, base):
 
 # ------------------------------------------------------------ envio por WhatsApp (servidor falso em 127.0.0.1)
 @pytest.fixture
-def zap(base, evolution, cofre_falso, monkeypatch):
-    import internet
+def zap(base, evolution, cofre_falso):
     import whatsapp_dados as D
     clientes_dados.salvar({"tipo": "J", "nome": "Empresa Exemplo Ltda", "contato": "Rita Exemplo", "celular": "65 99999-0001"}, base["cliente"])
     evolution.instancias["Teste"] = "open"
     D.salvar_configuracao(evolution.url, "Teste", evolution.CHAVE)
     D.salvar(ativo="1")
-    monkeypatch.setattr(internet, "estado", lambda: True)
     return evolution
 
 
@@ -378,21 +376,22 @@ def esperar(app, pronto):
     assert pronto()
 
 
-def test_botao_do_whatsapp(app, base, zap, monkeypatch):
-    import internet
+def test_botao_do_whatsapp(app, base, zap, internet):
+    import conexao
     import whatsapp_dados as D
     pid = pedido(base)
     app.mostrar("vendas")
     aba = app.tela("vendas").pedidos
     assert aba.bt_zap.instate(["disabled"])                                 # nada selecionado
     aba.escolher(pid)
-    app.update()
-    assert aba.bt_zap.instate(["!disabled"])
-    for estado, motivo in ((False, "sem internet"), (None, "Conferindo")):
-        monkeypatch.setattr(internet, "estado", lambda e=estado: e)
-        aba._estado()
-        assert aba.bt_zap.instate(["disabled"]) and motivo in aba.motivo_whatsapp(aba.atual())
-    monkeypatch.setattr(internet, "estado", lambda: True)
+    esperar(app, lambda: aba.bt_zap.instate(["!disabled"]))                 # a consulta feita ao abrir a tela respondeu
+    internet[0] = conexao.SEM_INTERNET
+    app.internet.conferir()
+    esperar(app, lambda: aba.bt_zap.instate(["disabled"]))
+    assert "sem internet" in aba.motivo_whatsapp(aba.atual())
+    internet[0] = conexao.SEM_GOOGLE                                        # o Google não importa para o WhatsApp
+    app.internet.conferir()
+    esperar(app, lambda: aba.bt_zap.instate(["!disabled"]))
     D.salvar(url="")
     aba._estado()
     assert aba.bt_zap.instate(["disabled"]) and "Configure" in aba.motivo_whatsapp(aba.atual())

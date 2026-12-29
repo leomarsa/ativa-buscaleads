@@ -5,10 +5,10 @@ from tkinter import filedialog, ttk
 
 import acesso
 import catalogo_dados as C
+import conexao
 import database
 import estilo as E
 import exportacao
-import internet
 import paths
 import ui_icons as UI
 import vendas_dados as V
@@ -269,6 +269,7 @@ class AbaPedidos(ComWhatsApp, Aba):
         self.bt_duplicar = self.botao("Duplicar", self.duplicar)
         self.bt_cancelar = self.botao("Cancelar pedido", self.cancelar, "Perigo.TButton")
         self.bt_exportar = self.botao_exportar()
+        self.app.internet.acompanhar(self, lambda estado: self._estado())
 
     def recarregar(self):
         itens = V.listar()
@@ -308,8 +309,7 @@ class AbaPedidos(ComWhatsApp, Aba):
                     (self.bt_pdf, r), (self.bt_zap, r and not self.motivo_whatsapp(r)), (self.bt_duplicar, r and acesso.pode("pedidos.criar")), (self.bt_cancelar, s in V.EDITAVEIS and acesso.pode("pedidos.cancelar")),
                     (self.bt_exportar, self.visiveis))
 
-    @staticmethod
-    def motivo_whatsapp(r) -> str:
+    def motivo_whatsapp(self, r) -> str:
         """Por que não dá para enviar este pedido agora, ou vazio."""
         if not r:
             return "Selecione um pedido para enviar."
@@ -317,8 +317,9 @@ class AbaPedidos(ComWhatsApp, Aba):
             return "Pedido cancelado não é enviado."
         if not (whatsapp_dados.configurado() and whatsapp_dados.obter("instancia")):
             return "Configure o WhatsApp na tela WhatsApp Connect."
-        ligada = internet.estado()
-        return "" if ligada else "Conferindo a internet…" if ligada is None else "O computador está sem internet."
+        if self.app.internet.ligada:
+            return ""
+        return "O computador está sem internet." if self.app.internet.estado == conexao.SEM_INTERNET else "Verificando a internet…"
 
     def opcoes(self, r):
         s, p = r["situacao"], acesso.pode
@@ -586,6 +587,7 @@ class TelaVendas(ttk.Frame):
         self.bt_novo.state(["!disabled" if acesso.pode("pedidos.criar") else "disabled"])
         for aba in (self.pedidos, self.recebimentos, self.vendedores):
             aba.recarregar()
+        self.app.internet.conferir()
 
     def criar(self, dados):
         """Abre um orçamento novo já com estes dados."""
