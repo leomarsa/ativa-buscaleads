@@ -9,14 +9,16 @@ class Tarefa:
     def __init__(self, widget, trabalho, ao_progresso, ao_concluir, ao_falhar):
         self.widget = widget
         self.cancelar = threading.Event()
-        self._fila = queue.Queue()
+        fila = self._fila = queue.Queue()
+        cancelar = self.cancelar
         self._ao = {"progresso": ao_progresso, "ok": ao_concluir, "erro": ao_falhar}
 
         def rodar():
+            # não usa self: se a janela fechar antes do fim, o Tk seria apagado nesta thread, e isso derruba o programa
             try:
-                self._fila.put(("ok", trabalho(self.cancelar, lambda info: self._fila.put(("progresso", info)))))
+                fila.put(("ok", trabalho(cancelar, lambda info: fila.put(("progresso", info)))))
             except Exception as exc:  # noqa: BLE001 - mostrado na tela por ao_falhar
-                self._fila.put(("erro", exc))
+                fila.put(("erro", exc))
 
         self.thread = threading.Thread(target=rodar, daemon=True)
         self.thread.start()
