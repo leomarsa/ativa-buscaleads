@@ -183,7 +183,9 @@ def test_vendas_margem_e_permissoes(pedidos, monkeypatch):
     assert [l["nome"] for l in r.linhas] == ["Ana"] and not {"lucro", "margem"} & {c.chave for c in r.colunas}
     assert "Margem" not in cards(r) and R.itens_vendidos(*DEZ, "Item").total["valor"] == 10000
     monkeypatch.setattr(acesso, "pode", lambda c: False)
-    assert not {"vendas", "itens", "recebimentos"} & {r.chave for r in R.disponiveis()} and len(R.disponiveis()) == 7
+    assert R.disponiveis() == []
+    monkeypatch.setattr(acesso, "pode", lambda c: c == "funil.usar")
+    assert [r.chave for r in R.disponiveis()] == ["funil", "negociacoes"]
 
 
 def test_itens_e_recebimentos(pedidos):
@@ -254,5 +256,7 @@ def test_tela(pedidos, monkeypatch):
         t.v_ate.set("31/12/2026")
         t.atualizar()
         assert t.botoes["pdf"].instate(["disabled"])
+        monkeypatch.setattr(acesso, "pode", lambda c: False)
+        relatorios.TelaRelatorios(app, app).ao_mostrar()
     finally:
         app.destroy()

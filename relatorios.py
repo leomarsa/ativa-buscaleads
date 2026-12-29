@@ -59,6 +59,9 @@ class TelaRelatorios(ttk.Frame):
         self.app, self.res, self.intervalo = app, None, (None, None)
         self._ordem, self._desc, self._colunas = None, False, None
         self.relatorios = R.disponiveis()
+        if not self.relatorios:
+            ttk.Label(self, text="O seu perfil não dá acesso aos dados de nenhum relatório. Fale com o administrador.").pack(expand=True)
+            return
         self.rel = next((r for r in self.relatorios if r.chave == database.obter_config("relatorio_aberto")), self.relatorios[0])
         self.columnconfigure(1, weight=1)
         self.rowconfigure(1, weight=1)
@@ -179,7 +182,8 @@ class TelaRelatorios(ttk.Frame):
 
     # ------------------------------------------------------------ dados
     def ao_mostrar(self):
-        self.atualizar(avisar=False)
+        if self.relatorios:
+            self.atualizar(avisar=False)
 
     def atualizar(self, avisar=True):
         try:

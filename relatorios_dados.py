@@ -56,7 +56,7 @@ class Relatorio:
     gerar: object                   # (início, fim, agrupar) -> Resultado
     agrupar: tuple = ()
     periodos: tuple = PERIODOS      # vazio: situação de hoje
-    permissao: str = ""
+    permissao: str = ""             # a mesma da tela de onde vêm os dados
 
 
 # ------------------------------------------------------------ período
@@ -501,23 +501,23 @@ def catalogo(_de, _ate, agrupar, com_custo: bool = None) -> Resultado:
 
 
 RELATORIOS = (
-    Relatorio("leads", "Captar", "Leads captados", "Quantas empresas novas entraram e quantas podem ser contatadas.", leads_captados, ("Cidade", "Categoria", "Mês")),
-    Relatorio("buscas", "Captar", "Buscas realizadas", "Quais buscas trazem mais empresas novas.", buscas_realizadas, ("Cidade", "Tipo ou nome", "Mês")),
-    Relatorio("funil", "Vender", "Conversão do funil", "Em que etapa as empresas param e quanto tempo ficam em cada uma.", funil_conversao),
+    Relatorio("leads", "Captar", "Leads captados", "Quantas empresas novas entraram e quantas podem ser contatadas.", leads_captados, ("Cidade", "Categoria", "Mês"), permissao="leads.usar"),
+    Relatorio("buscas", "Captar", "Buscas realizadas", "Quais buscas trazem mais empresas novas.", buscas_realizadas, ("Cidade", "Tipo ou nome", "Mês"), permissao="leads.usar"),
+    Relatorio("funil", "Vender", "Conversão do funil", "Em que etapa as empresas param e quanto tempo ficam em cada uma.", funil_conversao, permissao="funil.usar"),
     Relatorio("negociacoes", "Vender", "Ganhos e perdas", "O que foi vendido, o que foi perdido e por quê.", negociacoes_encerradas,
-              ("Serviço", "Motivo da perda", "Cidade", "Mês")),
+              ("Serviço", "Motivo da perda", "Cidade", "Mês"), permissao="funil.usar"),
     Relatorio("vendas", "Vender", "Vendas", "Quanto foi vendido, para quem, por quem e com que margem.", vendas, ("Mês", "Cliente", "Vendedor", "Cidade"), permissao="pedidos.ver"),
     Relatorio("itens", "Vender", "Itens vendidos", "Quais produtos, locações e serviços trazem mais receita.", itens_vendidos, ("Item", "Categoria", "Tipo"),
               permissao="pedidos.ver"),
     Relatorio("recebimentos", "Vender", "Recebimentos", "O que já entrou, o que vai vencer e o que está atrasado.", recebimentos,
               ("Mês", "Cliente", "Forma de pagamento", "Vendedor"), A_VENCER, "pedidos.ver"),
     Relatorio("clientes", "Vender", "Clientes", "De onde vêm os clientes e quais cadastros estão incompletos.", clientes_cadastrados,
-              ("Origem", "Cidade", "Atividade", "Tipo", "Mês")),
-    Relatorio("catalogo", "Vender", "Produtos e serviços", "Preços que faltam, estoque baixo e margem por categoria.", catalogo, ("Categoria", "Tipo"), ()),
-    Relatorio("campanhas", "Divulgar", "Campanhas", "Quantas pessoas receberam, responderam ou pediram para sair.", campanhas),
+              ("Origem", "Cidade", "Atividade", "Tipo", "Mês"), permissao="clientes.usar"),
+    Relatorio("catalogo", "Vender", "Produtos e serviços", "Preços que faltam, estoque baixo e margem por categoria.", catalogo, ("Categoria", "Tipo"), (), permissao="catalogo.usar"),
+    Relatorio("campanhas", "Divulgar", "Campanhas", "Quantas pessoas receberam, responderam ou pediram para sair.", campanhas, permissao="campanhas.usar"),
 )
 
 
 def disponiveis() -> list:
-    """Os relatórios que o perfil do usuário pode abrir."""
-    return [r for r in RELATORIOS if not r.permissao or acesso.pode(r.permissao)]
+    """Os relatórios que o perfil do usuário pode abrir: só sobre os módulos que ele já usa."""
+    return [r for r in RELATORIOS if acesso.pode(r.permissao)]
