@@ -22,7 +22,7 @@ Em um Windows 64 bits com Python e [Inno Setup](https://jrsoftware.org/isdl.php)
 ```text
 main.py                janela principal, menu e rodapé
 carregamento.py        tela de carregamento
-dashboard.py           tela Início; inicio_dados.py reúne as pendências do dia e os números; indicadores.py consulta clima e dólar
+dashboard.py           tela Início; inicio_dados.py reúne a agenda da semana, os números e as sugestões; indicadores.py consulta clima e dólar
 telas.py               busca, leads e histórico
 sobre.py, creditos.py  janela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Início e Backup e migração
