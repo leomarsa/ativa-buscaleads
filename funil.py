@@ -225,11 +225,11 @@ class AbaQuadro(ttk.Frame, AcoesFunil):
                                    ("Anotar…", self.anotar, True), (None, None, None),
                                    ("Avançar etapa…", lambda: self.mover(1), o["etapa"] != etapas[-1]),
                                    ("Voltar etapa…", lambda: self.mover(-1), o["etapa"] != etapas[0]), (None, None, None),
-                                   ("Marcar como ganho…", self.ganhar, True), ("Marcar como perdido…", self.perder, True),
+                                   ("Criar orçamento…", self.criar_pedido, True), ("Marcar como ganho…", self.ganhar, True), ("Marcar como perdido…", self.perder, True),
                                    ("Retirar do funil…", self.retirar, True)):
             if texto is None:
                 m.add_separator()
-            elif not (texto.startswith("Enviar") and not acesso.pode("whatsapp.enviar") or texto.startswith("Retirar") and not acesso.pode("registros.excluir")):
+            elif acesso.pode({"Enviar WhatsApp…": "whatsapp.enviar", "Criar orçamento…": "pedidos.criar", "Retirar do funil…": "registros.excluir"}.get(texto, "funil.usar")):
                 m.add_command(label=texto, command=acao, state="normal" if ativo else "disabled")
         m.tk_popup(ev.x_root, ev.y_root)
 
@@ -274,11 +274,13 @@ class AbaEncerradas(ttk.Frame, AcoesFunil):
         self.bt_volta = ttk.Button(acoes, text="Trazer de volta ao funil", command=self.trazer_de_volta)
         self.bt_data = ttk.Button(acoes, text="Mudar data de retorno", command=self.mudar_acao)
         self.bt_cliente = ttk.Button(acoes, text="Cadastrar cliente", command=self.cadastrar_cliente)
+        self.bt_pedido = ttk.Button(acoes, text="Criar orçamento", command=self.criar_pedido)
         self.bt_retirar = ttk.Button(acoes, text="Retirar do funil", style="Perigo.TButton", command=self.retirar)
-        for b in (self.bt_ficha, self.bt_cliente, self.bt_volta, self.bt_data, self.bt_retirar):
+        for b in (self.bt_ficha, self.bt_cliente, self.bt_pedido, self.bt_volta, self.bt_data, self.bt_retirar):
             b.pack(side="left", padx=(0, 4))
         restringir("clientes.usar", self.bt_cliente)
         restringir("registros.excluir", self.bt_retirar)
+        restringir("pedidos.criar", self.bt_pedido)
 
     def recarregar(self):
         self.itens = {str(o["id"]): o for o in F.encerradas()}
@@ -317,7 +319,7 @@ class AbaEncerradas(ttk.Frame, AcoesFunil):
     def _estado(self):
         o = self.atual()
         volta = o and o["motivo"] != F.NAO_RECEBER
-        for b, ativo in ((self.bt_ficha, o), (self.bt_cliente, o and o["desfecho"] == F.GANHO), (self.bt_volta, volta), (self.bt_data, volta), (self.bt_retirar, o)):
+        for b, ativo in ((self.bt_ficha, o), (self.bt_cliente, o and o["desfecho"] == F.GANHO), (self.bt_pedido, o and o["desfecho"] == F.GANHO), (self.bt_volta, volta), (self.bt_data, volta), (self.bt_retirar, o)):
             b.state(["!disabled" if ativo else "disabled"])
 
     def abrir(self):

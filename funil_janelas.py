@@ -7,6 +7,7 @@ import clientes_dados
 import estilo as E
 import funil_dados as F
 import permissoes
+import vendas_dados
 import whatsapp_dados
 from campanhas import Janela, qtd
 from componentes import ComWhatsApp, data_br, painel, quebrar, restringir
@@ -367,7 +368,20 @@ class AcoesFunil(ComWhatsApp):
     def _cadastrar(self, pai, o):
         acesso.exigir("clientes.usar")
         from clientes import cadastrar_lead
-        cadastrar_lead(pai, self.app, {**o, "id": o["lead_id"]})
+        return cadastrar_lead(pai, self.app, {**o, "id": o["lead_id"]})
+
+    def criar_pedido(self):
+        """Orçamento com o serviço e o valor da negociação. Se já existe um, abre o que existe."""
+        acesso.exigir("pedidos.criar")
+        o = self.atual()
+        if not o:
+            return
+        pedido = vendas_dados.da_oportunidade(o["id"])
+        cliente = None if pedido else clientes_dados.do_lead(o["lead_id"]) or self._cadastrar(self, o)
+        if pedido or cliente:
+            self.app.mostrar("vendas")
+            tela = self.app.tela("vendas")
+            tela.abrir(pedido) if pedido else tela.criar(vendas_dados.novo_da_oportunidade(o, cliente))
 
     def perder(self):
         self._janela(JanelaPerdido)

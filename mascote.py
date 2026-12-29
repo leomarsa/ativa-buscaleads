@@ -33,6 +33,7 @@ DICAS = {
     "fornecedores": "Use o botão direito em uma empresa para levar ao funil, à lista ou ao cadastro.",
     "funil": "Depois de cada conversa, registre o contato e marque a próxima ação.",
     "clientes": "Digite o CNPJ e clique em Buscar CNPJ para preencher a ficha.",
+    "vendas": "Comece pelo orçamento. Quando o cliente aprovar, confirme, e ele vira pedido.",
     "produtos": "Com custo e preço preenchidos, a ficha mostra a margem.",
     "servicos": "Os serviços marcados para o funil aparecem ao abrir uma negociação.",
     "campanhas": "Só recebe campanha quem autorizou. Comece pelo primeiro contato.",

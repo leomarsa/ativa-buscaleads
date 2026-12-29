@@ -30,22 +30,24 @@ import sobre
 import telas
 import ui_icons as UI
 import usuarios
+import vendas
 import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.17.0"
+VERSAO = "1.18.0"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("agente", "Copiloto IA", agente_tela.TelaAgente),
         ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
         ("clientes", "Clientes", clientes.TelaClientes),
+        ("vendas", "Vendas", vendas.TelaVendas),
         ("produtos", "Produtos", catalogo.TelaProdutos), ("servicos", "Serviços", catalogo.TelaServicos),
         ("campanhas", "Campanhas", campanhas.TelaCampanhas), ("marketing", "Marketing", marketing.TelaMarketing),
         ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
         ("usuarios", "Usuários e perfis", usuarios.TelaUsuarios), ("info", "Sobre", None))              # abre em uma janela, sem trocar de tela
 # Ordem do menu, seguindo o trabalho. O último grupo fica no pé do menu. "conta" é a pessoa conectada.
-GRUPOS = (("", ("dashboard", "agente")), ("Captar", ("buscar", "fornecedores", "historico")), ("Vender", ("funil", "clientes", "produtos", "servicos")),
+GRUPOS = (("", ("dashboard", "agente")), ("Captar", ("buscar", "fornecedores", "historico")), ("Vender", ("funil", "vendas", "clientes", "produtos", "servicos")),
           ("Divulgar", ("campanhas", "marketing")), ("Sistema", ("whatsapp", "config", "usuarios", "info", "conta", "sair")))
 
 
@@ -210,6 +212,7 @@ class App(tk.Tk):
             self._toggle.pack(side="right")
         fonte, folga = {"Compacto": (10, 4), "Normal": (10, 6)}.get(self.layout.atual, (11, 8))
         st = ttk.Style(self)
+        self._folga = self._folga_max = folga
         st.configure("Nav.TButton", font=E.fonte(fonte), padding=(10, folga), anchor="center" if recolhida else "w")
         st.map("Nav.TButton", font=[("selected", E.fonte(fonte, "bold"))])
         for b in self.nav.values():
@@ -220,21 +223,28 @@ class App(tk.Tk):
         self.after_idle(self._ajustar_titulos)
 
     def _ajustar_titulos(self):
-        """Nomes dos grupos no menu aberto; linhas no menu recolhido ou quando a janela é baixa demais para os nomes."""
+        """Nomes dos grupos no menu aberto; linhas no menu recolhido ou quando a janela é baixa demais para os nomes.
+        Os itens ficam mais juntos quando é preciso, para nenhum sumir e o mascote ter lugar."""
         altura = self._lateral.winfo_height()
         if altura <= 1 or self.layout is None:
             return
         escala = UI.escala(self)
         topo, base = round((8 if self.layout.atual == "Compacto" else 14) * escala), round(3 * escala)
-        botoes = sum(b.winfo_reqheight() + 2 for b in self.nav.values() if b.winfo_manager())
+        itens = [b.winfo_reqheight() + 2 - 2 * self._folga for b in self.nav.values() if b.winfo_manager()]        # altura sem a folga
         titulos = [par for par in self._titulos if par[0].master.winfo_manager()]
         nomes = sum(t.winfo_reqheight() + topo + base for t, _ in titulos)
         marca = self._marca.master.winfo_reqheight() + 30       # com as margens do topo e do pé
-        com_titulos = not self._lateral_recolhida and marca + botoes + nomes <= altura
-        vao = 6 if marca + botoes + len(titulos) * 13 * escala <= altura else 1
-        if (com_titulos, vao) == self._com_titulos:
+        maior, robo = self._folga_max, round(30 * escala) if self.mascote.visivel() else 0
+        opcoes = [(True, 6, f, nomes) for f in range(maior, maior - 3, -1)] if not self._lateral_recolhida else []
+        opcoes += [(False, vao, f, len(titulos) * (2 * vao + 1) * escala) for vao, f in [(6, f) for f in range(maior, 0, -1)] + [(1, 1), (1, 0)]]
+        cabe = [o for o in opcoes if marca + sum(itens) + 2 * o[2] * len(itens) + o[3] + robo <= altura]
+        com_titulos, vao, folga, _ = (cabe or opcoes[-1:])[0]
+        if (com_titulos, vao, folga) == self._com_titulos:
             return
-        self._com_titulos = com_titulos, vao
+        self._com_titulos = com_titulos, vao, folga
+        if folga != self._folga:
+            self._folga = folga
+            ttk.Style(self).configure("Nav.TButton", padding=(10, folga))
         for titulo, linha in titulos:
             primeiro = next(b for b in titulo.master.pack_slaves() if isinstance(b, ttk.Button))
             sai, entra = (linha, titulo) if com_titulos else (titulo, linha)
@@ -391,7 +401,7 @@ class App(tk.Tk):
         self._partes_rodape = (str(banco), f"{t['leads']} leads · {funil_dados.total_abertas()} no funil", f"{banco.stat().st_size // 1024} KB",
                                f"atualizado às {datetime.now():%H:%M:%S}")
         self._ajustar_rodape(self.lb_dados.master.winfo_width())
-        for chave in ("dashboard", "agente", "fornecedores", "funil", "clientes", "produtos", "servicos", "campanhas", "historico", "usuarios"):
+        for chave in ("dashboard", "agente", "fornecedores", "funil", "vendas", "clientes", "produtos", "servicos", "campanhas", "historico", "usuarios"):
             aberta = self._telas.get(chave)
             if aberta is not None and aberta.winfo_ismapped():
                 aberta.ao_mostrar()

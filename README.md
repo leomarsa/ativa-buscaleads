@@ -100,13 +100,29 @@ O robô no pé do menu avisa quando uma busca ou uma tarefa termina. Clique nele
 
 Os dados ficam só no banco local e entram no backup. As consultas enviam só o CEP, o CNPJ e o domínio do site.
 
+## Vendas
+
+1. Em **Vendas > Novo orçamento**, escolha o cliente e inclua os itens: produtos para venda, produtos para locação, serviços ou um item digitado na hora. O desconto pode ser em reais ou em porcentagem, por item e no total.
+2. Em **Pagamento**, escolha a forma, a entrada e o número de parcelas e clique em **Gerar parcelas**. Se o total mudar, a diferença vai para as parcelas em aberto. As já recebidas não mudam.
+3. **Gerar PDF** cria o documento com o logotipo e os dados da aba Emitente. No botão direito, **Copiar resumo para mensagem** copia um texto curto para colar na conversa.
+4. Quando o cliente aprovar, clique em **Confirmar pedido**. Ele passa a contar como venda e os produtos vendidos saem do estoque. Depois, **Iniciar** e **Concluir** acompanham a entrega.
+5. Em **Recebimentos**, veja o que está vencido ou a vencer e registre cada parcela recebida.
+6. Em **Vendedores**, veja o resultado de cada pessoa no período, com meta mensal e comissão.
+
+- Se faltar estoque, o programa avisa e deixa confirmar mesmo assim. Na locação, ele confere as peças livres entre a entrega e a devolução.
+- Cancelar devolve o estoque e pede o motivo. Pedido com parcela recebida só é cancelado depois do estorno. Só orçamento pode ser excluído.
+- A margem aparece quando todos os itens têm custo no cadastro. Custo, margem e anotação interna não saem no PDF.
+- O funil cria um orçamento com o serviço e o valor da negociação, no botão direito do quadro e em **Encerradas**. A tela Clientes também tem **Novo orçamento**.
+- Cada pessoa vê e faz o que o perfil dela permite. O vendedor vê só os próprios pedidos.
+- O PDF não é nota fiscal.
+
 ## Produtos e serviços
 
 **Produtos** reúne equipamentos e materiais para venda, locação ou os dois. **Serviços** reúne o que a empresa oferece. As duas telas têm filtro por categoria e situação, ordenação pelo título da coluna, **Duplicar**, **Inativar** e exportação em CSV e Excel.
 
 - O código em branco é numerado sozinho (P0001, S0001). Código e nome não se repetem.
 - Preço em branco quer dizer que ainda não foi definido, e o filtro **Sem preço** mostra quem falta completar. Com custo e preço, a ficha mostra a margem sobre o preço de venda.
-- Quantidade em branco quer dizer que o estoque não é controlado. Com quantidade igual ou menor que o mínimo, o produto aparece em **Estoque baixo**. A quantidade é ajustada à mão: vendas e locações não dão baixa.
+- Quantidade em branco quer dizer que o estoque não é controlado. Com quantidade igual ou menor que o mínimo, o produto aparece em **Estoque baixo**. A venda confirmada em **Vendas** dá baixa sozinha; a locação não tira do estoque.
 - O serviço com **Oferecer no Funil de vendas** marcado aparece ao adicionar empresas ao funil e ao fechar uma venda. Trocar o nome também muda as negociações abertas; as encerradas guardam o nome da época.
 - Na atualização, a lista que ficava em **Funil > Serviços** passa para este cadastro, junto com os serviços do portal da Ativa, sem preço.
 

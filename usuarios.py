@@ -9,6 +9,7 @@ import ui_icons as UI
 from busca import simplificar
 from campanhas import Janela, qtd
 from componentes import CampoFiltro, Card, cabecalho, data_br, secao
+from painel_ui import AreaRolavel
 
 NUNCA = "Nunca entrou"
 
@@ -207,8 +208,10 @@ class AbaPerfis(ttk.Frame):
             w = ttk.Entry(f, textvariable=v)
             w.grid(row=n, column=1, sticky="ew", pady=2)
             self.campos.append(w)
-        q = tk.Frame(f, bg=E.BRANCO)
-        q.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(6, 0))
+        rolavel = AreaRolavel(f, E.BRANCO)              # na janela mínima as permissões não cabem, e Salvar fica sempre à vista
+        rolavel.canvas.configure(width=370, height=100)
+        rolavel.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(6, 0))
+        q = rolavel.corpo
         q.columnconfigure((0, 1), weight=1, uniform="lado")
         self.v = {}
         colunas, alturas = [tk.Frame(q, bg=E.BRANCO) for _ in range(2)], [0, 0]
@@ -224,8 +227,8 @@ class AbaPerfis(ttk.Frame):
                 ck.pack(anchor="w", pady=1)
                 self.campos.append(ck)
         pe = tk.Frame(f, bg=E.BRANCO)
-        pe.grid(row=3, column=0, columnspan=2, sticky="sew", pady=(8, 0))
-        f.rowconfigure(3, weight=1)
+        pe.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        f.rowconfigure(2, weight=1)
         self.bt_salvar = ttk.Button(pe, text="Salvar perfil", style="Accent.TButton", command=self.salvar)
         self.bt_salvar.pack(side="right", anchor="s")
         self.lb = tk.Label(pe, bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_PEQUENA, anchor="w")

@@ -20,13 +20,16 @@ PERMISSOES = (
     ("Captar", (("leads.usar", "Buscar leads, Meus leads e Histórico"),)),
     ("Vender", (("funil.usar", "Funil de vendas"), ("clientes.usar", "Clientes"), ("catalogo.usar", "Consultar produtos e serviços"),
                 ("catalogo.editar", "Cadastrar e alterar produtos e serviços"), ("valores.custo", "Ver custo e margem"))),
+    ("Vendas", (("pedidos.ver", "Ver os próprios orçamentos e pedidos"), ("pedidos.todos", "Ver os pedidos de toda a equipe"),
+                ("pedidos.criar", "Criar e alterar orçamentos"), ("pedidos.confirmar", "Confirmar pedidos"), ("pedidos.cancelar", "Cancelar e reabrir pedidos"),
+                ("pedidos.receber", "Registrar e estornar recebimentos"), ("pedidos.excluir", "Excluir orçamentos"))),
     ("Divulgar", (("whatsapp.enviar", "WhatsApp, uma empresa por vez"), ("campanhas.usar", "Campanhas, listas e autorizações"),
                   ("marketing.usar", "Marketing"), ("copiloto.usar", "Copiloto IA"), ("envios.liberar", "Iniciar campanhas e aprovar boas-vindas"))),
     ("Dados e sistema", (("dados.exportar", "Exportar em Excel e CSV"), ("registros.excluir", "Excluir cadastros e retirar do funil"),
                          ("whatsapp.configurar", "Configurar o WhatsApp Connect"), ("sistema.configurar", "Configurações do programa"))),
 )
 SO_ADMIN = {"usuarios.gerir": "Usuários e perfis", "sistema.backup": "Backup e migração"}
-TELAS = {"agente": "copiloto.usar", "buscar": "leads.usar", "fornecedores": "leads.usar", "historico": "leads.usar", "funil": "funil.usar",
+TELAS = {"agente": "copiloto.usar", "buscar": "leads.usar", "fornecedores": "leads.usar", "historico": "leads.usar", "funil": "funil.usar", "vendas": "pedidos.ver",
          "clientes": "clientes.usar", "produtos": "catalogo.usar", "servicos": "catalogo.usar", "campanhas": "campanhas.usar",
          "marketing": "marketing.usar", "whatsapp": "whatsapp.configurar", "config": "sistema.configurar", "usuarios": "usuarios.gerir"}
 SENHA_MINIMA = 8
@@ -313,6 +316,8 @@ def salvar_perfil(nome: str, descricao: str, permissoes, perfil_id: int = None) 
     permissoes = set(permissoes) & conhecidas
     if "catalogo.editar" in permissoes:
         permissoes.add("catalogo.usar")
+    if any(c.startswith("pedidos.") for c in permissoes):
+        permissoes.add("pedidos.ver")
     if perfil_id:                       # permissões de módulos que esta versão não mostra continuam guardadas
         permissoes |= obter_perfil(perfil_id)["permissoes"] - conhecidas
     texto = " ".join(sorted(permissoes))
