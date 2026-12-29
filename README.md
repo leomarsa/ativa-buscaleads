@@ -103,7 +103,7 @@ Faz buscas sozinho no dia e na hora marcados, monta a lista de campanha e deixa 
 - O envio para sozinho se o WhatsApp desconectar, depois de três falhas seguidas ou de três pedidos de SAIR entre as últimas vinte empresas. **Parar envio**, desligar o Copiloto ou fechar o programa também param. O que não saiu volta para aprovar.
 - Essas empresas ainda não autorizaram receber mensagens. Muitas reclamações podem levar o WhatsApp a bloquear o número.
 
-O robô no pé do menu avisa quando uma busca ou uma tarefa termina. Clique nele para ver o que há para hoje e uma dica da tela aberta. Para ocultar, use o botão direito ou **Configurações > Geral**. Com a janela baixa ou o menu recolhido, aparece só a cabeça.
+O robô no canto inferior direito avisa quando uma busca ou uma tarefa termina. Clique nele para ver o que há para hoje e uma dica da tela aberta. Para ocultar, use o botão direito ou **Configurações > Geral**. Com a janela baixa, aparece só a cabeça.
 
 ## Clientes
 
@@ -213,7 +213,7 @@ verificacao.py         quais telefones têm WhatsApp, em lotes
 agente_tela.py         tela Copiloto IA; agente.py é o relógio e agente_dados.py, as regras e o histórico
 boas_vindas.py         boas-vindas do Copiloto: preparo, aprovação e limites; boas_vindas_tela.py é a aba Para aprovar
 agendador.py           tarefa do Windows que abre o programa no horário
-mascote.py             robô do menu: animação e balões
+mascote.py             robô do canto inferior direito: animação e balões
 clientes.py            tela Clientes, ficha e importação; regras em clientes_dados.py
 catalogo.py            telas Produtos e Serviços e suas fichas; regras em catalogo_dados.py
 funil.py               quadro e negociações encerradas; janelas em funil_janelas.py e regras em funil_dados.py

@@ -36,7 +36,7 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.20.0"
+VERSAO = "1.20.1"
 MENU = (("dashboard", "Início", dashboard.TelaDashboard), ("agente", "Copiloto IA", agente_tela.TelaAgente),
         ("relatorios", "Relatórios", relatorios.TelaRelatorios),
         ("buscar", "Buscar leads", telas.TelaBusca),
@@ -155,7 +155,6 @@ class App(tk.Tk):
                 self._titulos.append((tk.Label(grupo, text=titulo, fg=E.TEXTO_SUAVE, bg=E.FUNDO, bd=0, anchor="w"), linha))
             for chave in chaves:
                 self.nav[chave] = self._botao_nav(grupo, chave, rotulos[chave], {"sair": self.sair, "conta": self._menu_conta}.get(chave) or (lambda c=chave: self.mostrar(c)))
-        self.mascote = mascote.Mascote(lat, self)
         self._com_titulos = None
         self._montar_menu()
         lat.bind("<Configure>", lambda e: self._ajustar_titulos())
@@ -174,8 +173,6 @@ class App(tk.Tk):
             if visiveis:
                 ultimo = grupo is self._grupos[-1][0]
                 grupo.pack(side="bottom" if ultimo else "top", fill="x", padx=8, pady=(0, 8 if ultimo else 0))
-        self.mascote.pack_forget()
-        self.mascote.pack(fill="both", expand=True, padx=1)     # fica com a sobra entre os grupos
         self._atualizar_lateral()
 
     def _botao_nav(self, pai, chave, rotulo, acao):
@@ -226,7 +223,7 @@ class App(tk.Tk):
 
     def _ajustar_titulos(self):
         """Nomes dos grupos no menu aberto; linhas no menu recolhido ou quando a janela é baixa demais para os nomes.
-        Os itens ficam mais juntos quando é preciso, para nenhum sumir e o mascote ter lugar."""
+        Os itens ficam mais juntos quando é preciso, para nenhum sumir."""
         altura = self._lateral.winfo_height()
         if altura <= 1 or self.layout is None:
             return
@@ -236,10 +233,10 @@ class App(tk.Tk):
         titulos = [par for par in self._titulos if par[0].master.winfo_manager()]
         nomes = sum(t.winfo_reqheight() + topo + base for t, _ in titulos)
         marca = self._marca.master.winfo_reqheight() + 30       # com as margens do topo e do pé
-        maior, robo = self._folga_max, round(30 * escala) if self.mascote.visivel() else 0
+        maior = self._folga_max
         opcoes = [(True, 6, f, nomes) for f in range(maior, maior - 3, -1)] if not self._lateral_recolhida else []
         opcoes += [(False, vao, f, len(titulos) * (2 * vao + 1) * escala) for vao, f in [(6, f) for f in range(maior, 0, -1)] + [(1, 1), (1, 0)]]
-        cabe = [o for o in opcoes if marca + sum(itens) + 2 * o[2] * len(itens) + o[3] + robo <= altura]
+        cabe = [o for o in opcoes if marca + sum(itens) + 2 * o[2] * len(itens) + o[3] <= altura]
         com_titulos, vao, folga, _ = (cabe or opcoes[-1:])[0]
         if (com_titulos, vao, folga) == self._com_titulos:
             return
@@ -257,11 +254,13 @@ class App(tk.Tk):
         r = self._rodape = tk.Frame(self, bg=E.FUNDO)
         r.grid(row=1, column=1, sticky="ew")
         tk.Frame(r, bg=E.BORDA, height=1).pack(fill="x")
+        self.mascote = mascote.Mascote(r, self)
+        self.mascote.pack(side="right", fill="y", padx=(0, 10))
         tk.Label(r, text="●", fg=E.POSITIVO, bg=E.FUNDO, font=E.F_PEQUENA).pack(side="left", padx=(16, 5), pady=3)
         self.lb_rodape = tk.Label(r, text="", fg=E.TEXTO_SUAVE, bg=E.FUNDO, font=E.F_PEQUENA)
         self.lb_rodape.pack(side="left")
         self.lb_dados = tk.Label(r, fg=E.TEXTO_SUAVE, bg=E.FUNDO, font=E.F_PEQUENA)
-        self.lb_dados.pack(side="right", padx=16)
+        self.lb_dados.pack(side="right", padx=(16, 8))
         credito = tk.Frame(r, bg=E.FUNDO)
         credito.pack(expand=True)
         tk.Label(credito, text="Desenvolvido por", fg=E.TEXTO_SUAVE, bg=E.FUNDO, font=E.F_PEQUENA).pack(side="left", padx=2, pady=3)

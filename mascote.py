@@ -1,4 +1,4 @@
-"""Mascote do Copiloto IA: o robô no pé do menu. Flutua, pisca, acompanha o ponteiro e mostra balões com dados do programa."""
+"""Mascote do Copiloto IA: o robô no canto inferior direito. Flutua, pisca, acompanha o ponteiro e mostra balões com dados do programa."""
 import math
 import random
 import time
@@ -17,8 +17,9 @@ import paths
 import ui_icons as UI
 
 QUADRO_MS, PARADO_MS = 50, 600
-ALTURA_MAX, ALTURA_MIN, CABECA_MAX, CABECA_MIN = 96, 58, 42, 16         # em pixels a 96 dpi
-FOLGA = 12                              # espaço para flutuar e para a sombra
+ALTURAS = ((860, 76), (780, 58), (680, 46))       # altura da janela e do robô, em pixels a 96 dpi. Em janela mais baixa aparece só a cabeça
+CABECA_ALTURA = 28
+FOLGA, FOLGA_CABECA = 16, 6             # espaço para flutuar e para a sombra
 DURACAO = 12                            # segundos de cada balão
 CIANO = (0, 255, 255, 255)
 OLHOS = ((163, 161), (273, 175))        # centro dos olhos em copiloto_visor.png
@@ -132,7 +133,7 @@ class Desenho:
 
 
 class Mascote(tk.Canvas):
-    """Ocupa a sobra do menu, entre os grupos: diminui, mostra só a cabeça ou some, sem empurrar os itens."""
+    """Fica na ponta direita do rodapé, que cresce para recebê-lo. Assim nunca cobre botões, tabelas nem a paginação das telas."""
 
     def __init__(self, pai, app):
         super().__init__(pai, bg=E.FUNDO, width=1, height=1, highlightthickness=0, bd=0)
@@ -148,7 +149,8 @@ class Mascote(tk.Canvas):
         self.tag_bind(self._robo, "<Leave>", lambda e: self._entrou(False))
         self.tag_bind(self._robo, "<Button-1>", lambda e: self.clicar())
         self.tag_bind(self._robo, "<Button-3>", self._menu)
-        self.bind("<Configure>", lambda e: self._ajustar())
+        app.bind("<Configure>", lambda e: self._ajustar() if e.widget is app else None, add="+")
+        self.bind("<Configure>", lambda e: self._redesenhar())
         E.agendar(self, PARADO_MS, self._animar)
 
     # ------------------------------------------------------------ tamanho
@@ -162,21 +164,22 @@ class Mascote(tk.Canvas):
             self.fechar_balao()
 
     def _ajustar(self):
-        s, larg = UI.escala(self), self.winfo_width()
-        livre = self.winfo_height() / s - 2 * FOLGA
-        recolhido = larg < 100 * s
-        if not self.visivel():
-            altura = 0
-        elif livre >= ALTURA_MIN and not recolhido:
-            altura = min(ALTURA_MAX, livre)
-        else:
-            altura = min(CABECA_MAX, livre + 2 * FOLGA - 4)
-            altura = altura if altura >= CABECA_MIN else 0
-        self.tamanho = round(altura * s)
+        s = UI.escala(self)
+        altura = next((robo for janela, robo in ALTURAS if self.app.winfo_height() >= janela * s), CABECA_ALTURA) if self.visivel() else 0
+        if round(altura * s) == self.tamanho:
+            return self._por_balao()
+        self.tamanho, cabeca = round(altura * s), altura == CABECA_ALTURA
         for item in (self._robo, self._sombra):
             self.itemconfigure(item, state="normal" if self.tamanho else "hidden")
         if self.tamanho:
-            self.desenho.ajustar(self.tamanho, altura <= CABECA_MAX)
+            self.desenho.ajustar(self.tamanho, cabeca)
+            self.configure(width=round(self.tamanho * (1.3 if cabeca else 1.1)), height=self.tamanho + round((FOLGA_CABECA if cabeca else FOLGA) * s))
+        else:
+            self.configure(width=1, height=1)
+        self._redesenhar()
+
+    def _redesenhar(self):
+        if self.tamanho:
             self._mostrado = None
             self._desenhar()
         self._por_balao()
@@ -201,7 +204,7 @@ class Mascote(tk.Canvas):
     def _desenhar(self):
         agora, s = time.monotonic(), UI.escala(self)
         onda = math.sin((agora - self._inicio) * 2 * math.pi / 3.8)
-        amplitude = (3 if self.tamanho > CABECA_MAX * s else 1.5 if self.tamanho > 30 * s else .5) * s
+        amplitude = (.5 if self.desenho.cabeca else 3) * s
         quartos = round((onda + 1) * amplitude * 4)                  # em quartos de pixel, para flutuar sem tremer
         giro = round(4 * math.sin((self._acenar_ate - agora) * 9)) if agora < self._acenar_ate else 0
         estado = self._olhos(agora), self._olhar(agora), quartos, giro
@@ -216,7 +219,7 @@ class Mascote(tk.Canvas):
         self.coords(self._sombra, x - meia, base + 1 * s, x + meia, base + 5 * s)
 
     def _base(self) -> int:
-        """Onde fica o chão do robô, para o conjunto ficar no meio da sobra do menu."""
+        """Onde fica o chão do robô, para o conjunto ficar no meio do rodapé."""
         return (self.winfo_height() + self.tamanho) // 2 + round(1 * UI.escala(self))
 
     def _olhos(self, agora) -> str:
@@ -262,7 +265,7 @@ class Mascote(tk.Canvas):
         self._clique += 1
 
     def dizer(self, frase: str, tela: str = None, alegre=True):
-        """Balão à direita do robô. Clicar nele abre a tela indicada."""
+        """Balão à esquerda do robô. Clicar nele abre a tela indicada."""
         if not self.visivel() or not self.tamanho or self.app.entrada:
             return
         self.fechar_balao()
@@ -273,7 +276,7 @@ class Mascote(tk.Canvas):
         x = tk.Label(b, text="×", bg=E.BRANCO, fg=E.TEXTO_SUAVE, font=E.F_NORMAL, cursor="hand2", padx=4, pady=0)
         x.pack(side="right", anchor="n", padx=(0, 2))
         x.bind("<Button-1>", lambda e: self.fechar_balao())
-        partes = [tk.Label(b, text=frase, bg=E.BRANCO, fg=E.TEXTO, font=E.F_NORMAL, justify="left", wraplength=round(250 * s))]
+        partes = [tk.Label(b, text=frase, bg=E.BRANCO, fg=E.TEXTO, font=E.F_NORMAL, justify="left", wraplength=round(540 * s))]
         tela = tela if tela and acesso.pode_tela(tela) else None
         if tela:
             nome = self.app.nome_da_tela(tela)
@@ -292,13 +295,9 @@ class Mascote(tk.Canvas):
             return
         if not self.tamanho:
             return self.fechar_balao()
-        s = UI.escala(self)
-        lat = self.master
-        direita = lat.winfo_rootx() - self.app.winfo_rootx() + lat.winfo_width()
-        meio = self.winfo_rooty() - self.app.winfo_rooty() + self._base() - self.tamanho // 2
-        # começa junto do robô, ainda dentro do menu, para cobrir o mínimo da tela. Só com a cabeça não há espaço: cobriria os itens
-        x = direita - round(6 * s) if self.desenho.cabeca else min(direita - round(6 * s), direita - lat.winfo_width() // 2 + round(self.tamanho * .5) + round(4 * s))
-        self.balao.place(x=x, y=meio, anchor="w")
+        # apoiado no pé da janela, para cobrir o rodapé e o mínimo da tela
+        x, pe = self.winfo_rootx() - self.app.winfo_rootx(), round(4 * UI.escala(self))
+        self.balao.place(x=x - pe, y=self.app.winfo_height() - pe, anchor="se")
         self.balao.lift()
 
     def _abrir(self, tela):
