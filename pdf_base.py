@@ -12,7 +12,7 @@ from reportlab.platypus import BaseDocTemplate, Frame, Image, PageTemplate, Para
 
 import emitente
 import paths
-from clientes_dados import endereco, formatar_documento
+from clientes_dados import endereco, formatar_documento, formatar_telefone
 
 NOITE, SUAVE, TERRACOTA = colors.HexColor("#192532"), colors.HexColor("#4A5560"), colors.HexColor("#AA3E17")
 BORDA, MARFIM = colors.HexColor("#DFDDD6"), colors.HexColor("#F7F5F0")
@@ -49,7 +49,7 @@ def cabecalho(titulo: str, detalhes=()) -> Table:
     e = emitente.obter()
     nome = e["nome_fantasia"] or e["razao_social"] or "Ativa Soluções Tech"
     linhas = [e["razao_social"] if e["razao_social"] != nome else "", f"CNPJ {formatar_documento(e['cnpj'])}" if e["cnpj"] else "", endereco(e),
-              "  ·  ".join(t for t in (e["telefone"], e["email"], e["site"]) if t)]
+              "  ·  ".join(t for t in (formatar_telefone(e["telefone"]), e["email"], e["site"]) if t)]
     dados = [texto(nome, "titulo", fontSize=14, leading=17), *(texto(t, "suave") for t in linhas if t)]
     direita = [texto(titulo, "titulo", alignment=TA_RIGHT), *(texto(t, "suave", alignment=TA_RIGHT) for t in detalhes if t)]
     logo = Image(str(paths.ASSETS / "marca.png"), 14 * mm, 14 * mm, kind="proportional")
@@ -67,7 +67,7 @@ def gravar(destino, partes: list, titulo: str, rodape: str = ""):
         canvas.drawString(MARGEM, 9 * mm, rodape)
         canvas.drawRightString(A4[0] - MARGEM, 9 * mm, f"Página {doc.page}")
         canvas.restoreState()
-    doc = BaseDocTemplate(str(destino), pagesize=A4, title=titulo, author=emitente.obter()["nome_fantasia"] or "Ativa Soluções Tech")
+    doc = BaseDocTemplate(destino if hasattr(destino, "write") else str(destino), pagesize=A4, title=titulo, author=emitente.obter()["nome_fantasia"] or "Ativa Soluções Tech")
     area = Frame(MARGEM, 17 * mm, LARGURA, A4[1] - 31 * mm, 0, 0, 0, 0)
     doc.addPageTemplates(PageTemplate(frames=[area], onPage=pe))
     doc.build(partes)

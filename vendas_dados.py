@@ -513,6 +513,12 @@ def anotar(pedido_id: int, texto: str):
         _evento(con, pedido_id, "Anotação", texto)
 
 
+def registrar_envio(pedido_id: int, destino: str):
+    """Guarda no histórico que o PDF foi enviado ao cliente."""
+    with conexao() as con:
+        _evento(con, pedido_id, "Enviado por WhatsApp", f"Para {destino}")
+
+
 # ------------------------------------------------------------ recebimentos
 def _parcela(parcela_id: int) -> tuple:
     r = conexao().execute("SELECT pedido_id FROM pedido_parcelas WHERE id = ?", (parcela_id,)).fetchone()

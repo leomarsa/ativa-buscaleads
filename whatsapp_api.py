@@ -215,6 +215,12 @@ class ClienteEvolution:
                        "media": base64.b64encode(jpg).decode(), "fileName": "imagem.jpg"}, timeout=90)
         return str((d.get("key") or {}).get("id") or "")
 
+    def enviar_documento(self, instancia: str, numero: str, pdf: bytes, nome: str, legenda: str) -> str:
+        d = self._req("POST", f"/message/sendMedia/{quote(validar_instancia(instancia))}",
+                      {"number": numero, "mediatype": "document", "mimetype": "application/pdf", "caption": legenda,
+                       "media": base64.b64encode(pdf).decode(), "fileName": nome}, timeout=90)
+        return str((d.get("key") or {}).get("id") or "")
+
     # ------------------------------------------------------------ mensagens guardadas no servidor
     def _buscar(self, instancia: str, onde: dict, pagina: int = 1) -> tuple:
         """(registros, total de páginas) do banco de mensagens do servidor."""

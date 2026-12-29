@@ -354,3 +354,89 @@ def test_perfis_de_verdade(app, base):
     app.mostrar("clientes")
     app.update()
     assert not app.tela("clientes").bt_pedido.winfo_manager()
+
+
+# ------------------------------------------------------------ envio por WhatsApp (servidor falso em 127.0.0.1)
+@pytest.fixture
+def zap(base, evolution, cofre_falso, monkeypatch):
+    import internet
+    import whatsapp_dados as D
+    clientes_dados.salvar({"tipo": "J", "nome": "Empresa Exemplo Ltda", "contato": "Rita Exemplo", "celular": "65 99999-0001"}, base["cliente"])
+    evolution.instancias["Teste"] = "open"
+    D.salvar_configuracao(evolution.url, "Teste", evolution.CHAVE)
+    D.salvar(ativo="1")
+    monkeypatch.setattr(internet, "estado", lambda: True)
+    return evolution
+
+
+def esperar(app, pronto):
+    import time
+    fim = time.time() + 10
+    while not pronto() and time.time() < fim:
+        app.update()
+        time.sleep(.02)
+    assert pronto()
+
+
+def test_botao_do_whatsapp(app, base, zap, monkeypatch):
+    import internet
+    import whatsapp_dados as D
+    pid = pedido(base)
+    app.mostrar("vendas")
+    aba = app.tela("vendas").pedidos
+    assert aba.bt_zap.instate(["disabled"])                                 # nada selecionado
+    aba.escolher(pid)
+    app.update()
+    assert aba.bt_zap.instate(["!disabled"])
+    for estado, motivo in ((False, "sem internet"), (None, "Conferindo")):
+        monkeypatch.setattr(internet, "estado", lambda e=estado: e)
+        aba._estado()
+        assert aba.bt_zap.instate(["disabled"]) and motivo in aba.motivo_whatsapp(aba.atual())
+    monkeypatch.setattr(internet, "estado", lambda: True)
+    D.salvar(url="")
+    aba._estado()
+    assert aba.bt_zap.instate(["disabled"]) and "Configure" in aba.motivo_whatsapp(aba.atual())
+
+
+def test_envia_o_pdf(app, base, zap):
+    import base64
+
+    import permissoes
+    import whatsapp_dados as D
+    from vendas_janelas import JanelaEnviar
+    pid = pedido(base, interna="SEGREDO")
+    app.mostrar("vendas")
+    aba = app.tela("vendas").pedidos
+    j = JanelaEnviar(aba, V.obter(pid))
+    assert j.ler("numero") == "(65) 99999-0001" and "Olá, Rita!" in j.ler("texto") and "orçamento 00001" in j.ler("texto")
+    j.bt.invoke()
+    j.destroy()
+    assert j.winfo_exists()                                                 # não fecha no meio do envio
+    esperar(app, lambda: not j.winfo_exists())
+    corpo = next(c for _, caminho, c in zap.pedidos if "sendMedia" in caminho)
+    assert (corpo["number"], corpo["mediatype"], corpo["mimetype"]) == ("5565999990001", "document", "application/pdf")
+    assert corpo["fileName"] == "Orcamento_00001_empresa_exemplo_ltda.pdf" and base64.b64decode(corpo["media"]).startswith(b"%PDF")
+    assert j.mudou and V.obter(pid)["eventos"][0]["titulo"] == "Enviado por WhatsApp" and D.historico()[0]["lead"] == "Empresa Exemplo Ltda"
+    permissoes.registrar(["5565999990001"], permissoes.NAO_QUER)
+    with pytest.raises(D.ErroEvolution, match="não receber"):
+        D.registrar_envio("5565999990001", "oi", pedido_id=pid, documento="x.pdf")
+
+
+def test_falha_e_reenvio(app, base, zap, monkeypatch):
+    import vendas_janelas
+    import whatsapp
+    import whatsapp_dados as D
+    pid, erros = pedido(base), []
+    monkeypatch.setattr(vendas_janelas.E, "erro", lambda pai, texto, titulo: erros.append(texto))
+    zap.resposta_envio = 400, {"response": {"message": [{"exists": False}]}}
+    app.mostrar("vendas")
+    j = vendas_janelas.JanelaEnviar(app.tela("vendas").pedidos, V.obter(pid))
+    j.bt.invoke()
+    esperar(app, lambda: erros)
+    assert "não tem WhatsApp" in erros[0] and j.winfo_exists() and j.bt.instate(["!disabled"])
+    assert not any(e["titulo"] == "Enviado por WhatsApp" for e in V.obter(pid)["eventos"])
+    j.destroy()
+    zap.resposta_envio, fim = (201, {}), []
+    whatsapp.enviar(app, D.registrar_reenvio(D.do_pedido(pid)[0]["id"]), fim.append)
+    esperar(app, lambda: fim)
+    assert fim == [""] and zap.pedidos[-1][2]["mediatype"] == "document"

@@ -127,11 +127,13 @@ def salvar_verificados(resultado: dict):
 
 
 # ------------------------------------------------------------ mensagens
-def _conferir(numero: str, lead_id, campanha_id=None):
+def _conferir(numero: str, lead_id, campanha_id=None, documento=""):
     if not configurado() or not ativo():
         raise ErroEvolution("Configure e ative a integração na tela WhatsApp Connect antes de enviar.")
     con = database.conexao()
-    if lead_id is None:
+    if documento:                           # pedido de venda: o cliente é da casa, mas quem pediu para sair continua fora
+        permissoes.conferir(numero)
+    elif lead_id is None:
         if not con.execute("SELECT 1 FROM whatsapp_autorizados WHERE numero = ? AND ativo = 1", (numero,)).fetchone():
             raise ErroEvolution("O número não está na lista de autorizados.")
     elif not con.execute("SELECT 1 FROM leads WHERE id = ?", (lead_id,)).fetchone():
@@ -140,16 +142,17 @@ def _conferir(numero: str, lead_id, campanha_id=None):
         permissoes.conferir(numero, campanha_id is not None)
 
 
-def registrar_envio(numero: str, texto: str, lead_id: int = None, imagem: str = "", campanha_id: int = None) -> dict:
+def registrar_envio(numero: str, texto: str, lead_id: int = None, imagem: str = "", campanha_id: int = None,
+                    pedido_id: int = None, documento: str = "") -> dict:
     """Registra antes de enviar, para nunca haver mensagem enviada sem histórico. Campanha exige autorização do número."""
     numero, texto = W.normalizar_numero(numero), texto.strip()
     if not texto:
         raise ErroEvolution("Escreva a mensagem.")
-    _conferir(numero, lead_id, campanha_id)
+    _conferir(numero, lead_id, campanha_id, documento)
     with database.conexao() as con:
-        mid = con.execute("INSERT INTO whatsapp_mensagens (lead_id, instancia, numero, conteudo, status, imagem, campanha_id) "
-                          "VALUES (?, ?, ?, ?, 'enviando', ?, ?)",
-                          (lead_id, obter("instancia"), numero, texto, imagem, campanha_id)).lastrowid
+        mid = con.execute("INSERT INTO whatsapp_mensagens (lead_id, instancia, numero, conteudo, status, imagem, campanha_id, pedido_id, documento) "
+                          "VALUES (?, ?, ?, ?, 'enviando', ?, ?, ?, ?)",
+                          (lead_id, obter("instancia"), numero, texto, imagem, campanha_id, pedido_id, documento)).lastrowid
     return mensagem(mid)
 
 
@@ -157,7 +160,7 @@ def registrar_reenvio(mid: int) -> dict:
     m = mensagem(mid)
     if m["status"] != "falha":
         raise ErroEvolution("Só mensagens com falha podem ser reenviadas.")
-    _conferir(m["numero"], m["lead_id"], m["campanha_id"])
+    _conferir(m["numero"], m["lead_id"], m["campanha_id"], m["documento"])
     with database.conexao() as con:
         con.execute("UPDATE whatsapp_mensagens SET status = 'enviando', erro = '', tentativas = tentativas + 1, "
                     "instancia = ? WHERE id = ?", (obter("instancia"), mid))
@@ -194,10 +197,16 @@ def mensagem(mid: int) -> dict:
 
 def historico(status: str = "", texto: str = "", lead_id: int = None) -> list:
     return [dict(r) for r in database.conexao().execute(
-        "SELECT m.*, COALESCE(l.nome, '') AS lead FROM whatsapp_mensagens m LEFT JOIN leads l ON l.id = m.lead_id "
+        "SELECT m.*, COALESCE(l.nome, c.nome, '') AS lead FROM whatsapp_mensagens m LEFT JOIN leads l ON l.id = m.lead_id "
+        "LEFT JOIN pedidos p ON p.id = m.pedido_id LEFT JOIN clientes c ON c.id = p.cliente_id "
         "WHERE (:status = '' OR m.status = :status) AND (:lead IS NULL OR m.lead_id = :lead) AND "
-        "instr(lower(m.conteudo || ' ' || m.numero || ' ' || COALESCE(l.nome, '')), lower(:texto)) "
+        "instr(lower(m.conteudo || ' ' || m.numero || ' ' || COALESCE(l.nome, c.nome, '')), lower(:texto)) "
         "ORDER BY m.id DESC LIMIT 500", {"status": status, "lead": lead_id, "texto": texto})]
+
+
+def do_pedido(pedido_id: int) -> list:
+    """Envios de um pedido de venda, do mais recente para o mais antigo."""
+    return [dict(r) for r in database.conexao().execute("SELECT * FROM whatsapp_mensagens WHERE pedido_id = ? ORDER BY id DESC", (pedido_id,))]
 
 
 def enviadas_hoje() -> int:

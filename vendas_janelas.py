@@ -1,4 +1,6 @@
 """Janelas de Vendas: pedido com itens e parcelas, escolha de cliente, recebimento, cancelamento e metas."""
+import os
+import tempfile
 import tkinter as tk
 from datetime import date
 from tkinter import ttk
@@ -9,11 +11,14 @@ import clientes_dados
 import estilo as E
 import ui_icons as UI
 import vendas_dados as V
+import whatsapp_dados
 from busca import simplificar
 from campanhas import Janela, qtd
 from componentes import CampoFiltro, data_br, secao
+from disparos import LIMITE_LEGENDA
 from funil_dados import ler_data, ler_valor, mostrar_data
 from funil_janelas import JanelaFunil, protegido
+from whatsapp_api import ErroEvolution, formatar_numero
 
 
 def data_ou_vazio(texto: str) -> str:
@@ -246,6 +251,66 @@ class JanelaReceber(JanelaFunil):
 
     def gravar(self):
         V.receber(self.parcela["id"], ler_data(self.ler("data")), self.ler("forma"))
+
+
+class JanelaEnviar(JanelaFunil):
+    """O PDF do pedido por WhatsApp: a pessoa confere o número e o texto, e o clique em Enviar é a confirmação."""
+
+    def __init__(self, pai, p):
+        super().__init__(pai, "Enviar por WhatsApp", "Enviar", p["cliente"], f"{p['situacao_nome']} {p['numero']}, {p['total_reais']}")
+        import pedido_pdf
+        self.p, self.enviando, self.arquivo = p, False, pedido_pdf.nome_arquivo(p)
+        enviadas = [m for m in whatsapp_dados.do_pedido(p["id"]) if m["status"] == "enviada"]
+        if enviadas:
+            self.texto(f"Já enviado em {data_br(enviadas[0]['enviada_em'])} para {formatar_numero(enviadas[0]['numero'])}.").configure(foreground=E.AMBAR)
+        fones = [f for f in dict.fromkeys(clientes_dados.obter(p["cliente_id"])[c] for c in ("celular", "telefone")) if f]
+        self.entrada("numero", "WhatsApp do cliente", fones[0] if fones else "", fones, livre=True)
+        self.area("texto", "Mensagem", 7).insert("1.0", pedido_pdf.mensagem(p))
+        anexo = ttk.Frame(self.corpo)
+        self.campo(self._linha, "Anexo", anexo)
+        self._linha += 1
+        self.bt_ver = ttk.Button(anexo, text="Ver PDF", command=self.ver)
+        self.bt_ver.pack(side="right")
+        ttk.Label(anexo, text=self.arquivo if len(self.arquivo) < 46 else self.arquivo[:42] + "….pdf").pack(side="left")
+        self.lb = self.texto("")
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
+        self.abrir(self.w["texto"] if fones else self.w["numero"])
+
+    def destroy(self):
+        if not self.enviando:               # fechar no meio deixaria a mensagem sem resultado
+            super().destroy()
+
+    def ver(self):
+        import pedido_pdf
+        destino = os.path.join(tempfile.gettempdir(), self.arquivo)
+        try:
+            pedido_pdf.gerar(self.p, destino)
+            E.abrir_no_sistema(destino)
+        except OSError as exc:
+            E.erro(self, f"Não foi possível abrir o PDF. Se ele já estiver aberto, feche-o.\n\n{exc}", self.title())
+
+    def confirmar(self):
+        import whatsapp
+        texto = self.ler("texto")
+        if len(texto) > LIMITE_LEGENDA:
+            return E.erro(self, f"A mensagem passa de {LIMITE_LEGENDA} caracteres.", self.title())
+        try:
+            m = whatsapp_dados.registrar_envio(self.ler("numero"), texto, pedido_id=self.p["id"], documento=self.arquivo)
+        except ErroEvolution as exc:
+            return E.erro(self, str(exc), self.title())
+        self.enviando = True
+        self.bt.state(["disabled"])
+        self.lb.configure(text="Enviando…")
+        whatsapp.enviar(self, m, self._fim)
+
+    def _fim(self, erro):
+        self.enviando = False
+        if erro:
+            self.bt.state(["!disabled"])
+            self.lb.configure(text="")
+            return E.erro(self, erro, "Pedido não enviado")
+        self.mudou = True
+        self.destroy()
 
 
 class JanelaCancelar(JanelaFunil):
