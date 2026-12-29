@@ -117,10 +117,9 @@ td:nth-child(2){white-space:nowrap}
 .cartao{position:relative;background:#fff;border-radius:14px;padding:28px 30px 30px;box-shadow:0 24px 50px -24px rgb(25 37 50/.6)}
 .cartao h3{font-size:25px}
 .cartao p{color:var(--suave);margin-top:8px}
-.salvar{display:flex;align-items:center;gap:24px;margin-top:22px;padding-top:24px;border-top:1px solid var(--linha)}
-.salvar img{flex:none;width:140px}
-.salvar p{margin:0 0 14px}
-.salvar .botao{min-height:44px;padding-inline:18px;white-space:nowrap}
+.cartao>div+div{margin-top:26px;padding-top:26px;border-top:1px solid var(--linha)}
+.cartao .botao{min-height:46px;padding-inline:18px;margin-top:16px}
+.vazado{background:none;color:var(--terracota);box-shadow:inset 0 0 0 1.5px var(--terracota)}.vazado:hover{background:#FBE9DF}
 footer{background:var(--noite);color:#C6CFD8;font-size:16px;padding-block:44px 28px!important}
 footer .marca{color:#fff;margin:0}
 footer a{color:inherit;text-decoration:none}
@@ -161,7 +160,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
 .campos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.campos em{grid-column:1/-1;text-align:center}
 .c4{display:none}
 .vias a{flex-wrap:wrap;padding-inline:14px;position:relative}.vias span{width:100%;margin-bottom:-6px;font-size:15px}.vias b{font-size:20px}.vias a::after{position:absolute;right:18px;top:50%;margin-top:-5px}
-.cartao{padding:24px 20px}.cartao h3{font-size:23px}.salvar{gap:16px}.salvar img{width:116px}
+.cartao{padding:24px 20px}.cartao h3{font-size:23px}
 .rola{overflow-x:auto}.rola .tela{width:820px}
 }
 @media(prefers-reduced-motion:no-preference){.robo{animation:flutua 5s ease-in-out infinite}@keyframes flutua{50%{transform:translateY(-10px)}}}
@@ -303,7 +302,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
 <section class="faixa contato" id="contato">
   <div>
     <h2>Fale com quem desenvolve o sistema</h2>
-    <p>Tire dúvidas ou peça uma demonstração. Você fala direto com o responsável pelo projeto.</p>
+    <p>Tire dúvidas ou peça uma demonstração. Você fala direto com Leomar Soares de Almeida, responsável pelo projeto.</p>
     <ul class="vias">
       <li><a class="forte" href="https://wa.me/5565996760062?text=Ol%C3%A1%2C%20Leomar!%20Vi%20a%20p%C3%A1gina%20do%20AtivaBuscaLEADs%20e%20quero%20saber%20mais."><span>WhatsApp</span><b>+55 65 99676-0062</b></a></li>
       <li><a href="mailto:leomarsa@gmail.com?subject=AtivaBuscaLEADs"><span>E-mail</span><b>leomarsa@gmail.com</b></a></li>
@@ -313,10 +312,16 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
   <div class="anfitriao">
     <img class="espia" src="img/copiloto.webp" loading="lazy" width="430" height="480" alt="">
     <div class="cartao">
-      <h3>Leomar Soares de Almeida</h3>
-      <p>DevOps Engineer · Eletrotécnico · CRT 01</p>
-      <p>LSA Tecnologia &amp; Telecom<br>Cuiabá/MT, Brasil</p>
-      <div class="salvar"><img src="img/contato-qr.svg" loading="lazy" width="140" height="140" alt="QR Code com o contato de Leomar Soares de Almeida"><div><p>Aponte a câmera do celular para salvar o contato.</p><a class="botao" href="leomar-soares.vcf" download>Salvar contato</a></div></div>
+      <div>
+        <h3>Novas funcionalidades</h3>
+        <p>Falta uma tela, um relatório ou uma integração? Conte o que você precisa e como faz hoje, para avaliarmos o desenvolvimento.</p>
+        <a class="botao" href="https://wa.me/5565996760062?text=Ol%C3%A1%2C%20Leomar%21%20Quero%20sugerir%20uma%20nova%20funcionalidade%20para%20o%20AtivaBuscaLEADs.">Pedir uma funcionalidade</a>
+      </div>
+      <div>
+        <h3>Suporte técnico para instalação</h3>
+        <p>Ajuda para instalar no Windows, conectar o WhatsApp, atualizar a versão ou levar os dados para outro computador.</p>
+        <a class="botao vazado" href="https://wa.me/5565996760062?text=Ol%C3%A1%2C%20Leomar%21%20Preciso%20de%20suporte%20para%20instalar%20o%20AtivaBuscaLEADs.">Pedir suporte</a>
+      </div>
     </div>
   </div>
 </section>
