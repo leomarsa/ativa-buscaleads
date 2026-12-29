@@ -24,6 +24,7 @@ main.py                janela principal, menu e rodapé
 carregamento.py        tela de carregamento
 dashboard.py           tela Início; inicio_dados.py reúne a agenda da semana, os números e as sugestões; indicadores.py consulta clima e dólar
 telas.py               busca, leads e histórico
+conexao.py             estado da internet (app.internet, para qualquer tela) e indicador de Buscar leads
 sobre.py, creditos.py  janela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Início e Backup e migração
 acesso.py              usuários, perfis, permissões e sessão; acesso_tela.py é a entrada e usuarios.py, a tela Usuários e perfis
