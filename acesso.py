@@ -25,11 +25,12 @@ PERMISSOES = (
                 ("pedidos.receber", "Registrar e estornar recebimentos"), ("pedidos.excluir", "Excluir orçamentos"))),
     ("Divulgar", (("whatsapp.enviar", "WhatsApp, uma empresa por vez"), ("campanhas.usar", "Campanhas, listas e autorizações"),
                   ("marketing.usar", "Marketing"), ("copiloto.usar", "Copiloto IA"), ("envios.liberar", "Iniciar campanhas e aprovar boas-vindas"))),
+    ("Relatórios", (("relatorios.ver", "Ver relatórios dos módulos liberados acima"), ("relatorios.exportar", "Exportar relatórios em PDF, Excel e CSV"))),
     ("Dados e sistema", (("dados.exportar", "Exportar em Excel e CSV"), ("registros.excluir", "Excluir cadastros e retirar do funil"),
                          ("whatsapp.configurar", "Configurar o WhatsApp Connect"), ("sistema.configurar", "Configurações do programa"))),
 )
 SO_ADMIN = {"usuarios.gerir": "Usuários e perfis", "sistema.backup": "Backup e migração"}
-TELAS = {"agente": "copiloto.usar", "buscar": "leads.usar", "fornecedores": "leads.usar", "historico": "leads.usar", "funil": "funil.usar", "vendas": "pedidos.ver",
+TELAS = {"agente": "copiloto.usar", "relatorios": "relatorios.ver", "buscar": "leads.usar", "fornecedores": "leads.usar", "historico": "leads.usar", "funil": "funil.usar", "vendas": "pedidos.ver",
          "clientes": "clientes.usar", "produtos": "catalogo.usar", "servicos": "catalogo.usar", "campanhas": "campanhas.usar",
          "marketing": "marketing.usar", "whatsapp": "whatsapp.configurar", "config": "sistema.configurar", "usuarios": "usuarios.gerir"}
 SENHA_MINIMA = 8
@@ -318,6 +319,8 @@ def salvar_perfil(nome: str, descricao: str, permissoes, perfil_id: int = None) 
         permissoes.add("catalogo.usar")
     if any(c.startswith("pedidos.") for c in permissoes):
         permissoes.add("pedidos.ver")
+    if "relatorios.exportar" in permissoes:
+        permissoes.add("relatorios.ver")
     if perfil_id:                       # permissões de módulos que esta versão não mostra continuam guardadas
         permissoes |= obter_perfil(perfil_id)["permissoes"] - conhecidas
     texto = " ".join(sorted(permissoes))

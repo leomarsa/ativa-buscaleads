@@ -27,7 +27,7 @@ CORPO = ((0, 226), (22, 231), (33, 246), (50, 264), (85, 282), (125, 290), (230,
 PISCAR = ("meio", "fechado", "fechado", "meio")
 
 DICAS = {
-    "dashboard": "Aqui você vê o resumo de tudo. Para começar, faça uma busca.",
+    "dashboard": "Aqui fica o que há para hoje. Clique na ação ao lado para resolver.",
     "agente": "Programe uma busca e eu monto a lista e preparo as boas-vindas. Só envio o que você aprovar.",
     "buscar": "Escolha o tipo de negócio e a cidade. Dá para repetir essa busca sozinho no Copiloto IA.",
     "fornecedores": "Use o botão direito em uma empresa para levar ao funil, à lista ou ao cadastro.",

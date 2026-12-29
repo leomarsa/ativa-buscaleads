@@ -233,11 +233,11 @@ class AjusteColunas:
         atuais = {c: self.tv.column(c, "width") for c in self.base}
         if ev.width < 50 or self.aplicadas and atuais != self.aplicadas:
             return
-        fixo = sum(v for c, v in self.base.items() if c not in self.flexiveis)
         visiveis = list(self.base)
         for c in ("", *self.ocultaveis):
             if c:
                 visiveis.remove(c)
+            fixo = sum(self.base[c] for c in visiveis if c not in self.flexiveis)
             normal = sum(self.base[c] for c in visiveis if c in self.flexiveis)
             if fixo + normal * self.MINIMO <= ev.width:
                 break

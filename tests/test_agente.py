@@ -286,7 +286,7 @@ def test_janela_da_tarefa(app):
 
 def test_mascote(app):
     m = app.mascote
-    app.geometry("1300x800")
+    app.geometry("1300x850")
     app.update()
     time.sleep(.1)
     app.update()

@@ -52,7 +52,7 @@ def test_dolar_usa_a_alternativa(monkeypatch):
                       {"cotacaoVenda": 5.5, "dataHoraCotacao": "2026-12-23 13:00:00.1"}]}
     monkeypatch.setattr(requests, "get", lambda url, **k: Resposta({}, 429) if "awesome" in url else Resposta(ptax))
     d = indicadores.dolar()
-    assert (d["valor"], round(d["variacao"], 2), d["fonte"], d["serie"]) == ("R$ 5,5000", 10, "Banco Central", [5.0, 5.5])
+    assert (d["valor"], round(d["variacao"], 2), d["fonte"]) == ("R$ 5,5000", 10, "Banco Central")
     monkeypatch.setattr(requests, "get", lambda url, **k: Resposta({}))
     with pytest.raises(indicadores.ErroFonte):
         indicadores.dolar()

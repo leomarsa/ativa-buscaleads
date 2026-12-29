@@ -34,7 +34,7 @@ Para gerar o instalador, em um Windows 64 bits com Python e [Inno Setup](https:/
 | Normal | Até cerca de 100 empresas |
 | Cidade inteira | Divide a área urbana em 9 partes e pesquisa uma por vez |
 
-**Dashboard** mostra os números gerais. **Meus leads** reúne todas as empresas encontradas, sem repetição. **Histórico** reabre ou repete uma busca. O clima e o dólar do Dashboard vêm da internet; em **Configurações > Dashboard** dá para escolher cidade, fuso, fonte e intervalos.
+**Início** abre com o que há para fazer hoje (ações do funil, parcelas a cobrar, entregas, orçamentos perto de vencer e mensagens do Copiloto para aprovar), as vendas do mês, o caminho do lead à venda, os leads novos por semana e as buscas recentes. Cada linha tem ao lado a ação que a resolve, e cada pessoa vê só o que o perfil permite. Enquanto o funil e as vendas não são usados, a tela mostra os primeiros passos. **Meus leads** reúne todas as empresas encontradas, sem repetição. **Histórico** reabre ou repete uma busca. O clima e o dólar da tela Início vêm da internet; em **Configurações > Início** dá para escolher cidade, fuso, fonte e intervalos.
 
 ## WhatsApp Connect
 
@@ -61,6 +61,22 @@ A tabela mostra uma página por vez, com as setas para mudar de página no rodap
 5. Encerre com **Marcar como ganho** ou **Marcar como perdido**. Em **Funil > Encerradas**, veja os resultados, mude a data de retorno ou traga a empresa de volta.
 
 Quem é perdido por **Pediu para não receber** tem o número bloqueado também nas campanhas e não volta ao funil. Uma empresa com histórico no funil não pode ser excluída; se entrou por engano, use antes **Retirar do funil**. A lista de serviços vem da tela **Serviços**.
+
+## Relatórios
+
+1. Em **Relatórios**, escolha o relatório à esquerda e o período. Em **Personalizado**, digite as duas datas.
+2. **Agrupar por** muda o recorte, como cidade, cliente, vendedor ou mês. Clique no título de uma coluna para ordenar.
+3. **Exportar PDF** gera um documento com os dados do emitente. **Exportar Excel** e **Exportar CSV** levam a tabela com números que podem ser somados.
+
+| Relatório | O que mostra |
+| --- | --- |
+| Leads captados, Buscas realizadas | Empresas novas e quais buscas rendem mais |
+| Conversão do funil, Ganhos e perdas | Em que etapa as empresas param, tempo em cada uma, vendas e motivos de perda |
+| Vendas, Itens vendidos, Recebimentos | Pedidos confirmados por mês, cliente, vendedor ou cidade; itens; parcelas recebidas, a vencer e vencidas |
+| Clientes, Produtos e serviços | Origem dos clientes, cadastros incompletos, preços que faltam e estoque baixo |
+| Campanhas | Mensagens enviadas, respostas e pedidos para sair |
+
+Os relatórios só leem os dados. Cada pessoa vê os pedidos que o perfil dela permite; custo e margem dependem de permissão própria.
 
 ## Copiloto IA
 
@@ -187,10 +203,10 @@ O bloqueio é do número: ele continua mesmo se o lead for excluído e encontrad
 ```text
 main.py                janela principal, menu e rodapé
 carregamento.py        tela de carregamento
-dashboard.py           tela inicial; indicadores.py consulta clima e dólar
+dashboard.py           tela Início; inicio_dados.py reúne as pendências do dia e os números; indicadores.py consulta clima e dólar
 telas.py               busca, leads e histórico
 sobre.py, creditos.py  janela Sobre, contatos, apoio via Pix e licenças
-configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
+configuracoes.py       abas Geral, Emitente, Início e Backup e migração
 acesso.py              usuários, perfis, permissões e sessão; acesso_tela.py é a entrada e usuarios.py, a tela Usuários e perfis
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes

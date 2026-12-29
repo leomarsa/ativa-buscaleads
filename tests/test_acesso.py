@@ -99,9 +99,12 @@ def test_perfis(banco):
     assert A.obter_perfil(novo)["permissoes"] == {"catalogo.usar", "catalogo.editar"}        # usuários e backup não se delegam
     A.salvar_perfil("Estagiário", "", {"pedidos.criar"}, novo)
     assert A.obter_perfil(novo)["permissoes"] == {"pedidos.ver", "pedidos.criar"}
+    with database.conexao() as con:                 # permissão de um módulo que esta versão ainda não conhece
+        con.execute("UPDATE perfis SET permissoes = permissoes || ' futuro.ver' WHERE id = 3")
     A.salvar_perfil("Vendas", "", {"leads.usar"}, 3)
-    conhecidas = {c for _, itens in A.PERMISSOES for c, _ in itens}
-    assert A.obter_perfil(3)["permissoes"] & conhecidas == {"leads.usar"} and "relatorios.ver" in A.obter_perfil(3)["permissoes"]
+    assert A.obter_perfil(3)["permissoes"] == {"leads.usar", "futuro.ver"}
+    A.salvar_perfil("Vendas", "", {"relatorios.exportar"}, 3)
+    assert A.obter_perfil(3)["permissoes"] == {"relatorios.ver", "relatorios.exportar", "futuro.ver"}
     with pytest.raises(A.ErroAcesso, match="Já existe"):
         A.salvar_perfil("vendas", "", set())
     pessoa("rui", novo)
@@ -190,7 +193,7 @@ def test_menu_e_botoes_de_cada_perfil(abrir):
     entrar(app, "rui", "errada")
     assert app.entrada and "incorretos" in app.entrada.lb_erro.cget("text")
     entrar(app, "rui")
-    assert app.entrada is None and no_menu(app) == {"dashboard", "buscar", "fornecedores", "historico", "funil", "vendas", "clientes", "produtos", "servicos",
+    assert app.entrada is None and no_menu(app) == {"dashboard", "relatorios", "buscar", "fornecedores", "historico", "funil", "vendas", "clientes", "produtos", "servicos",
                                                     "info", "conta", "sair"}
     assert app.nav["conta"].rotulo == "Rui" and "Rui" in app.tela("dashboard").lb_saudacao.cget("text")
     with pytest.raises(A.SemPermissao):
