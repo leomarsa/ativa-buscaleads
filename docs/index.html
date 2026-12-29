@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>AtivaBuscaLEADs</title>
-<meta name="claude:search" content="Página de apresentação do AtivaBuscaLEADs, programa da Ativa Soluções Tech, com contato do desenvolvedor, que encontra empresas no mapa e acompanha contato, funil, vendas e recebimentos. Mostra telas do programa com dados fictícios, o robô Copiloto e as artes de divulgação, em marfim, laranja e azul-noite. Landing page, site de produto.">
+<meta name="claude:search" content="Página do AtivaBuscaLEADs, programa gratuito da Ativa Soluções Tech, com contato do desenvolvedor, que encontra empresas no mapa e acompanha contato, funil, vendas e recebimentos. Mostra telas do programa com dados fictícios, o robô Copiloto e as artes de divulgação, em marfim, laranja e azul-noite. Landing page, site de produto.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="O programa que a Ativa Soluções Tech usa para encontrar empresas, organizar o contato e acompanhar cada venda até o recebimento.">
+<meta name="description" content="Programa gratuito para Windows, da Ativa Soluções Tech, para encontrar empresas, organizar o contato e acompanhar cada venda até o recebimento.">
 <meta name="theme-color" content="#F7F5F0">
 <link rel="icon" href="img/icone.png">
 <style>
@@ -60,6 +60,9 @@ button:focus-visible{outline:3px solid var(--laranja);outline-offset:1px;border-
 .abre p{font-size:20px;line-height:1.5;color:var(--suave);margin:22px 0 30px}
 .botao{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:8px;background:var(--terracota);color:#fff;font-weight:700;text-decoration:none}
 .botao:hover{background:#8C3212}
+.abre strong{color:var(--noite)}
+.abre p.nota{font-size:16px;margin:16px 0 0}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
 .cena{position:relative;padding:clamp(40px,6vw,88px) 0 clamp(56px,6vw,88px)}
 .cena>.a{position:absolute;width:min(86%,640px);max-width:none;left:14%;top:50%;transform:translateY(-52%)}
 .tela{position:relative;border-radius:10px;border:1px solid var(--linha);box-shadow:0 24px 60px -18px rgba(25,37,50,.42);background:#fff}
@@ -101,6 +104,17 @@ td:nth-child(2){white-space:nowrap}
 .galeria img{flex:1 0 230px;width:230px;border-radius:8px;scroll-snap-align:start;border:1px solid var(--linha)}
 .barro{background:var(--terracota);color:#fff}
 .barro .tres{margin-top:32px}.barro .tres p{color:#FCE9DF}
+.instalar{background:var(--laranja);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(36px,6vw,96px);align-items:center}
+.instalar>div>p{font-size:19px;margin:18px 0 28px;max-width:44ch}
+.instalar>div>.botao{background:var(--noite);min-height:56px;padding-inline:28px;font-size:19px}.instalar>div>.botao:hover{background:#0F1822}
+.instalar>div>p.end{font-size:16px;margin:14px 0 0}
+.instalar a:focus-visible{outline-color:var(--noite)}
+.instalar ol{list-style:none;counter-reset:p;margin:0;padding:8px 30px;background:#fff;border-radius:14px}
+.instalar li{counter-increment:p;display:flex;gap:20px;padding:22px 0}
+.instalar li+li{border-top:1px solid var(--linha)}
+.instalar li::before{content:counter(p);flex:none;width:28px;font:600 34px/1 Barlow,sans-serif;color:var(--terracota)}
+.instalar li p{color:var(--suave);margin-top:4px}
+.instalar li b{color:var(--noite)}
 .contato{background:var(--noite);color:#fff;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(40px,6vw,96px);align-items:end}
 .contato>div>p{font-size:19px;margin-top:16px;color:#C6CFD8;max-width:48ch}
 .quem{margin-top:32px}
@@ -137,7 +151,7 @@ footer .fim{margin-top:24px;padding-top:16px;border-top:1px solid #3A4957;font-s
 .rel{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,5vw,80px);align-items:center}
 .nota.sob{margin-top:16px}
 @media(max-width:900px){
-.abre,.duas,.rel,.contato,.cop .cab{grid-template-columns:minmax(0,1fr)}
+.abre,.duas,.rel,.instalar,.contato,.cop .cab{grid-template-columns:minmax(0,1fr)}
 .cena{padding-top:24px}.cena .tela{width:100%}.cena .robo{left:auto;right:-3%;width:24%;bottom:-1%}.cena>.a{left:12%;width:88%;top:56%}.abre{padding-top:120px}
 .caminho ol{grid-template-columns:minmax(0,1fr);gap:0}
 .caminho li{border-top:0;border-left:3px solid var(--noite);padding:0 0 20px 22px}.caminho li:last-child{padding-bottom:0}
@@ -163,6 +177,7 @@ footer .fim{margin-top:24px;padding-top:16px;border-top:1px solid #3A4957;font-s
 body{font-size:16px}.lead,.abre p{font-size:18px}
 .campos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.campos em{grid-column:1/-1;text-align:center}
 .c4{display:none}
+.instalar ol{padding:4px 20px}
 .vias a{padding-inline:14px;gap:14px}.vias b{font-size:18px}
 .cartao{padding:24px 20px}.cartao h3{font-size:23px}
 .rola{overflow-x:auto}.rola .tela{width:820px}
@@ -197,7 +212,7 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
     <li><a href="#contato">Contato</a></li>
    </ul>
   </nav>
-  <a class="botao" href="https://ativasolucoestech.com.br/">Site da Ativa</a>
+  <a class="botao" href="#instalar">Baixar grátis</a>
   <button type="button" class="risco" aria-expanded="false" aria-controls="menu" aria-label="Abrir o menu"><i></i><i></i></button>
  </div>
 </header>
@@ -205,8 +220,9 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
 <section class="faixa abre">
   <div>
     <h1>Encontre a empresa, faça o contato e acompanhe a venda</h1>
-    <p>O AtivaBuscaLEADs é o programa que a Ativa Soluções Tech usa para captar clientes, do primeiro telefone encontrado no mapa até a última parcela recebida.</p>
-    <a class="botao" href="#etapas">Ver como funciona</a>
+    <p>O AtivaBuscaLEADs é <strong>gratuito</strong>. Baixe, instale no seu computador e cuide de cada cliente, do primeiro telefone encontrado no mapa até a última parcela recebida.</p>
+    <div class="acoes"><a class="botao" href="#instalar">Baixar grátis</a><a class="botao vazado" href="#etapas">Ver como funciona</a></div>
+    <p class="nota">Para Windows. Sem mensalidade e sem cadastro.</p>
   </div>
   <div class="cena">
     <img class="a" src="img/marca.webp" width="400" height="400" alt="">
@@ -303,6 +319,19 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
     </dl>
   </div>
 </section>
+<section class="faixa instalar" id="instalar">
+  <div>
+    <h2>Gratuito para baixar e instalar</h2>
+    <p>O programa inteiro está disponível na página do projeto no GitHub, sem mensalidade e sem cadastro.</p>
+    <a class="botao" href="https://github.com/leomarsa/ativa-buscaleads">Baixar no GitHub</a>
+    <p class="end">github.com/leomarsa/<wbr>ativa-buscaleads</p>
+  </div>
+  <ol>
+    <li><div><h3>Baixe o programa</h3><p>Na página do GitHub, clique em <b>Code</b> e em <b>Download ZIP</b>. Depois, extraia a pasta.</p></div></li>
+    <li><div><h3>Prepare o computador</h3><p>Tenha o Windows, o Google Chrome e o <a href="https://www.python.org/downloads/">Python</a> 3.10 ou mais novo.</p></div></li>
+    <li><div><h3>Instale e abra</h3><p>Execute <b>instalar.bat</b> uma vez. Para usar, abra pelo <b>iniciar.bat</b>.</p></div></li>
+  </ol>
+</section>
 <section class="faixa contato" id="contato">
   <div>
     <h2>Fale com o desenvolvedor</h2>
@@ -337,10 +366,10 @@ body{font-size:16px}.lead,.abre p{font-size:18px}
       <a class="marca" href="#inicio"><img src="img/marca.webp" width="36" height="36" alt=""><span><b>ativa</b>BuscaLEADs</span></a>
       <p>Encontra empresas no Google Maps e organiza o contato, o funil e as vendas em um só lugar.</p>
     </div>
-    <nav aria-label="Rodapé"><a href="#etapas">Como funciona</a><a href="#copiloto">Copiloto</a><a href="#relatorios">Relatórios</a><a href="#contato">Contato</a><a href="https://ativasolucoestech.com.br/">Site da Ativa</a></nav>
+    <nav aria-label="Rodapé"><a href="#instalar">Baixar grátis</a><a href="#etapas">Como funciona</a><a href="#copiloto">Copiloto</a><a href="#relatorios">Relatórios</a><a href="#contato">Contato</a><a href="https://ativasolucoestech.com.br/">Site da Ativa</a></nav>
   </div>
   <div class="linha fim">
-    <span>Programa de uso interno da Ativa Soluções Tech</span>
+    <span>Programa gratuito para Windows</span>
     <span>Desenvolvido por Leomar Soares de Almeida © 2026</span>
     <a href="#inicio">Voltar ao topo</a>
   </div>

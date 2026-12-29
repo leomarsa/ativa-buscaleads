@@ -1,14 +1,15 @@
 # AtivaBuscaLEADs
 
-Programa para Windows que busca empresas no Google Maps pelo tipo de negócio e pela cidade e monta uma lista de leads com nome, telefone, e-mail, site, categoria, endereço, nota e redes sociais. Uso interno da Ativa Soluções Tech.
+Programa para Windows que busca empresas no Google Maps pelo tipo de negócio e pela cidade e monta uma lista de leads com nome, telefone, e-mail, site, categoria, endereço, nota e redes sociais. Gratuito, desenvolvido por Leomar Soares de Almeida para a Ativa Soluções Tech.
 
 A busca roda no próprio computador, sem chave de API, e os leads ficam em um banco SQLite local. O WhatsApp é opcional e usa um servidor Evolution API da empresa.
 
-## Instalar e abrir
+## Baixar, instalar e abrir
 
-1. Instale o [Python](https://www.python.org/downloads/) 3.10 ou superior, com a opção tcl/tk marcada, e o Google Chrome.
-2. Execute `instalar.bat` uma vez.
-3. Abra pelo `iniciar.bat`.
+1. Nesta página, clique em **Code > Download ZIP** e extraia a pasta.
+2. Instale o [Python](https://www.python.org/downloads/) 3.10 ou superior, com a opção tcl/tk marcada, e o Google Chrome.
+3. Execute `instalar.bat` uma vez.
+4. Abra pelo `iniciar.bat`.
 
 Sem Chrome, Chromium, Edge ou Brave no computador, a primeira busca baixa um navegador próprio, de cerca de 100 MB.
 
