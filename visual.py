@@ -185,10 +185,10 @@ class Desenhista:
                 (eixo + ".Rolagem.thumb", {"expand": "1", "sticky": "nswe"})]})])
             self.st.configure(eixo + ".TScrollbar", background=E.FUNDO)
             self.st.map(eixo + ".TScrollbar", background=[])
-        for nome, cor in (("Trilha", TRILHA), ("Andamento", E.LARANJA_ATIVA)):
-            self.elemento(nome + ".barra", pilula(cor, 12, 6, 0, 0), border=(self.px(3), 0), sticky="we")
-        self.st.layout("Progresso.Horizontal.TProgressbar", [("Trilha.barra", {"sticky": "we", "children": [
-            ("Andamento.barra", {"side": "left", "sticky": "w"})]})])
+        for nome, cor in (("Progresso.trough", TRILHA), ("Progresso.pbar", E.LARANJA_ATIVA)):       # o ttk só preenche o elemento chamado pbar
+            self.elemento(nome, pilula(cor, 12, 6, 0, 0), border=(self.px(3), 0), sticky="we")
+        self.st.layout("Progresso.Horizontal.TProgressbar", [("Progresso.trough", {"sticky": "we", "children": [
+            ("Progresso.pbar", {"side": "left", "sticky": "w"})]})])
         self.st.configure("Progresso.Horizontal.TProgressbar", background=E.FUNDO, borderwidth=0, thickness=self.px(6))
 
     def abas(self):

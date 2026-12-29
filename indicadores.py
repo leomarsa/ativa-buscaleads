@@ -1,4 +1,4 @@
-"""Clima (Open-Meteo) e dólar (AwesomeAPI, com a PTAX do Banco Central como alternativa) para o Dashboard.
+"""Clima (Open-Meteo) e dólar (AwesomeAPI, com a PTAX do Banco Central como alternativa) para a tela Início.
 
 Fontes gratuitas; a chave da AwesomeAPI é opcional. Roda em segundo plano: não acessa o SQLite nem o Tkinter. Valor ausente não é inventado.
 """
@@ -45,7 +45,7 @@ def clima(latitude: float, longitude: float) -> dict:
     try:
         a, dia = d["current"], d["daily"]
         condicao, desenho = WMO.get(a["weather_code"], ("Condição não informada", "nuvem"))
-        return {"valor": f"{num(a['temperature_2m'], 0)} °C", "desenho": desenho, "dia": bool(a["is_day"]),
+        return {"valor": f"{num(a['temperature_2m'], 0)} °C", "desenho": desenho, "maxima": f"{num(dia['temperature_2m_max'][0], 0)}°", "dia": bool(a["is_day"]),
                 "detalhe": f"{condicao} · sensação {num(a['apparent_temperature'], 0)} °C\n"
                            f"mín {num(dia['temperature_2m_min'][0], 0)}° · máx {num(dia['temperature_2m_max'][0], 0)}° · "
                            f"umidade {num(a['relative_humidity_2m'], 0)} %",
@@ -70,17 +70,12 @@ def _awesome(chave: str) -> dict:
     base = "https://economia.awesomeapi.com.br/json"
     try:
         q = _json(f"{base}/last/USD-BRL", cabecalhos=cabecalhos)["USDBRL"]
-        r = {"valor": f"R$ {num(float(q['bid']), 4)}", "variacao": float(q["pctChange"]),
-             "detalhe": f"Cotação indicativa\nmáx {num(float(q['high']), 3)} · mín {num(float(q['low']), 3)}\n"
-                        f"ref. {datetime.strptime(q['create_date'], '%Y-%m-%d %H:%M:%S'):%d/%m/%Y %H:%M}",
-             "titulo": "Dólar comercial (USD/BRL)", "fonte": "AwesomeAPI", "serie": []}
+        return {"valor": f"R$ {num(float(q['bid']), 4)}", "variacao": float(q["pctChange"]),
+                "detalhe": f"Cotação indicativa\nmáx {num(float(q['high']), 3)} · mín {num(float(q['low']), 3)}\n"
+                           f"ref. {datetime.strptime(q['create_date'], '%Y-%m-%d %H:%M:%S'):%d/%m/%Y %H:%M}",
+                "titulo": "Dólar comercial (USD/BRL)", "curto": "Dólar comercial", "fonte": "AwesomeAPI"}
     except (KeyError, TypeError, ValueError):
         raise ErroFonte("Dólar sem cotação no momento.") from None
-    try:
-        r["serie"] = [float(p["bid"]) for p in reversed(_json(f"{base}/daily/USD-BRL/30", cabecalhos=cabecalhos))]
-    except (ErroFonte, KeyError, TypeError, ValueError):
-        pass                            # sem histórico, só o gráfico some
-    return r
 
 
 def _ptax() -> dict:
@@ -94,7 +89,7 @@ def _ptax() -> dict:
         serie = [float(v["cotacaoVenda"]) for v in linhas]
         ref = datetime.strptime(linhas[-1]["dataHoraCotacao"][:16], "%Y-%m-%d %H:%M")
         return {"valor": f"R$ {num(serie[-1], 4)}", "variacao": (serie[-1] / serie[-2] - 1) * 100 if len(serie) > 1 else None,
-                "detalhe": f"Taxa oficial PTAX (venda)\nref. {ref:%d/%m/%Y %H:%M}", "titulo": "Dólar PTAX (USD/BRL)",
-                "fonte": "Banco Central", "serie": serie}
+                "detalhe": f"Taxa oficial PTAX (venda)\nref. {ref:%d/%m/%Y %H:%M}", "titulo": "Dólar PTAX (USD/BRL)", "curto": "Dólar PTAX",
+                "fonte": "Banco Central"}
     except (KeyError, TypeError, ValueError, IndexError):
         raise ErroFonte("Dólar sem cotação no momento.") from None

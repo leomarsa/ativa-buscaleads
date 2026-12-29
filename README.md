@@ -34,7 +34,7 @@ Para gerar o instalador, em um Windows 64 bits com Python e [Inno Setup](https:/
 | Normal | Até cerca de 100 empresas |
 | Cidade inteira | Divide a área urbana em 9 partes e pesquisa uma por vez |
 
-**Dashboard** mostra os números gerais. **Meus leads** reúne todas as empresas encontradas, sem repetição. **Histórico** reabre ou repete uma busca. O clima e o dólar do Dashboard vêm da internet; em **Configurações > Dashboard** dá para escolher cidade, fuso, fonte e intervalos.
+**Início** abre com o que há para fazer hoje (ações do funil, parcelas a cobrar, entregas, orçamentos perto de vencer e mensagens do Copiloto para aprovar), as vendas do mês, o caminho do lead à venda, os leads novos por semana e as buscas recentes. Cada linha tem ao lado a ação que a resolve, e cada pessoa vê só o que o perfil permite. Enquanto o funil e as vendas não são usados, a tela mostra os primeiros passos. **Meus leads** reúne todas as empresas encontradas, sem repetição. **Histórico** reabre ou repete uma busca. O clima e o dólar da tela Início vêm da internet; em **Configurações > Início** dá para escolher cidade, fuso, fonte e intervalos.
 
 ## WhatsApp Connect
 
@@ -203,10 +203,10 @@ O bloqueio é do número: ele continua mesmo se o lead for excluído e encontrad
 ```text
 main.py                janela principal, menu e rodapé
 carregamento.py        tela de carregamento
-dashboard.py           tela inicial; indicadores.py consulta clima e dólar
+dashboard.py           tela Início; inicio_dados.py reúne as pendências do dia e os números; indicadores.py consulta clima e dólar
 telas.py               busca, leads e histórico
 sobre.py, creditos.py  janela Sobre, contatos, apoio via Pix e licenças
-configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
+configuracoes.py       abas Geral, Emitente, Início e Backup e migração
 acesso.py              usuários, perfis, permissões e sessão; acesso_tela.py é a entrada e usuarios.py, a tela Usuários e perfis
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes

@@ -36,8 +36,8 @@ import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.19.0"
-MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("agente", "Copiloto IA", agente_tela.TelaAgente),
+VERSAO = "1.20.0"
+MENU = (("dashboard", "Início", dashboard.TelaDashboard), ("agente", "Copiloto IA", agente_tela.TelaAgente),
         ("relatorios", "Relatórios", relatorios.TelaRelatorios),
         ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),

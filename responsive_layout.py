@@ -103,7 +103,7 @@ def tooltip(widget, texto, habilitado=lambda: True):
         janela = tk.Toplevel(widget)
         janela.overrideredirect(True)
         janela.geometry(f'+{ev.x_root+12}+{ev.y_root+12}')
-        tk.Label(janela, text=texto, bg=E.NOITE, fg=E.BRANCO, font=E.F_PEQUENA, padx=8, pady=3).pack()
+        tk.Label(janela, text=texto() if callable(texto) else texto, justify='left', bg=E.NOITE, fg=E.BRANCO, font=E.F_PEQUENA, padx=8, pady=3).pack()
     def fechar(ev):
         nonlocal janela
         if janela is not None:

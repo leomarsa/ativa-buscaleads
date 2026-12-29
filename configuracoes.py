@@ -1,4 +1,4 @@
-"""Tela Configurações: abas Geral, Emitente, Dashboard e Backup e migração."""
+"""Tela Configurações: abas Geral, Emitente, Início e Backup e migração."""
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
@@ -36,12 +36,12 @@ def campo(pai, linha, coluna, rotulo, var, largura=20, span=1):
 class TelaConfig(ttk.Frame):
     def __init__(self, pai, app):
         super().__init__(pai)
-        cabecalho(self, "Configurações", "Dados da empresa, Dashboard, exportação e cópias de segurança.").pack(fill="x", pady=(0, 8))
+        cabecalho(self, "Configurações", "Dados da empresa, tela Início, exportação e cópias de segurança.").pack(fill="x", pady=(0, 8))
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True, pady=(0, 8))
         self.abas = {}
         for chave, titulo, classe in (("geral", "Geral", AbaGeral), ("emitente", "Emitente", AbaEmitente),
-                                      ("dashboard", "Dashboard", AbaDashboard), ("backup", "Backup e migração", AbaBackup)):
+                                      ("dashboard", "Início", AbaDashboard), ("backup", "Backup e migração", AbaBackup)):
             if chave == "backup" and not acesso.pode("sistema.backup"):
                 continue
             area = AreaRolavel(self.nb)
@@ -125,7 +125,7 @@ class AbaEmitente(ttk.Frame):
                 ("municipio", "Município", "uf", "UF"), ("latitude", "Latitude", "longitude", "Longitude")), 1):
             campo(f, linha, 0, rot_a, self.v[a])
             campo(f, linha, 2, rot_b, self.v[b])
-        ttk.Label(f, text="Coordenadas opcionais (ex.: -15.6010). Elas deixam o clima do Dashboard mais preciso.",
+        ttk.Label(f, text="Coordenadas opcionais (ex.: -15.6010). Elas deixam o clima da tela Início mais preciso.",
                   style="Suave.TLabel").grid(row=5, column=0, columnspan=4, sticky="w", pady=(4, 0))
         ttk.Button(self, text="Salvar", style="Accent.TButton", command=self.salvar).pack(anchor="e", pady=10)
 
@@ -176,7 +176,7 @@ class AbaEmitente(ttk.Frame):
 class AbaDashboard(ttk.Frame):
     FONTES = {"awesomeapi": "AwesomeAPI, comercial de mercado (alternativa: PTAX)",
               "ptax": "PTAX, taxa oficial do Banco Central (alternativa: AwesomeAPI)"}
-    LIMITES = (("int_hora", "Relógio (segundos)", 1, 60), ("int_clima", "Clima (minutos)", 10, 1440),
+    LIMITES = (("int_clima", "Clima (minutos)", 10, 1440),
                ("int_dolar", "Dólar (minutos)", 5, 1440), ("linhas", "Buscas recentes (linhas)", 3, 50))
 
     def __init__(self, pai, app):
@@ -185,7 +185,7 @@ class AbaDashboard(ttk.Frame):
         self.v = {k: tk.StringVar(self) for k in dashboard.PADROES}
         c, f = secao(self, "Exibição")
         c.pack(fill="x")
-        for k, texto in (("clima", "Clima"), ("hora", "Relógio"), ("dolar", "Dólar")):
+        for k, texto in (("clima", "Clima"), ("hora", "Hora"), ("dolar", "Dólar")):
             ttk.Checkbutton(f, text=texto, variable=self.v[k], onvalue="1", offvalue="0").pack(side="left", padx=(0, 24))
 
         c, f = secao(self, "Saudação, local e fuso horário")
@@ -264,18 +264,18 @@ class AbaDashboard(ttk.Frame):
             except ZoneInfoNotFoundError:
                 erros.append("Falta a lista de fusos horários. Execute instalar.bat ou use o fuso do computador.")
         if erros:
-            return E.erro(self, "\n".join(erros), "Dashboard")
+            return E.erro(self, "\n".join(erros), "Início")
         try:
             if self.v_chave.get().strip():
                 cofre.salvar(cofre.AWESOMEAPI, self.v_chave.get().strip())
             elif self.v_apagar.get():
                 cofre.excluir(cofre.AWESOMEAPI)
         except cofre.ErroCofre as exc:
-            return E.erro(self, str(exc), "Dashboard")
+            return E.erro(self, str(exc), "Início")
         dashboard.salvar_preferencias(d)
         self._preencher(d)
         self.app.mostrar("dashboard")
-        self.app.avisar("Configurações do Dashboard salvas")
+        self.app.avisar("Configurações da tela Início salvas")
 
 
 class AbaBackup(ttk.Frame):

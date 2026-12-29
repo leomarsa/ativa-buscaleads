@@ -100,16 +100,6 @@ def totais() -> dict:
             "buscas": con.execute("SELECT COUNT(*) FROM buscas").fetchone()[0]}
 
 
-def resumo() -> dict:
-    """Números do Dashboard."""
-    con = conexao()
-    r = dict(con.execute(
-        "SELECT COUNT(*) AS leads, COALESCE(SUM(telefone <> ''), 0) AS telefone, COALESCE(SUM(email <> ''), 0) AS email, "
-        "COALESCE(SUM(site = ''), 0) AS sem_site, "
-        "COALESCE(SUM(criado_em >= datetime('now', 'localtime', '-7 days')), 0) AS semana FROM leads").fetchone())
-    return r
-
-
 def ranking(busca_id: int = None) -> dict:
     """As 10 cidades e as 10 categorias com mais leads, no total ou em uma busca."""
     filtro = "(? IS NULL OR id IN (SELECT lead_id FROM busca_leads WHERE busca_id = ?))"
