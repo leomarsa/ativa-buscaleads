@@ -3,6 +3,7 @@
 O documento é guardado sem pontuação e não se repete. Empresa importada de uma busca entra sem CNPJ, para completar depois. Os dados ficam só no banco local.
 """
 import re
+import sqlite3
 from datetime import date
 
 import emitente
@@ -140,8 +141,11 @@ def mudar_situacao(cliente_id: int, ativo: bool):
 
 
 def excluir(cliente_id: int):
-    with conexao() as con:
-        con.execute("DELETE FROM clientes WHERE id = ?", (cliente_id,))
+    try:
+        with conexao() as con:
+            con.execute("DELETE FROM clientes WHERE id = ?", (cliente_id,))
+    except sqlite3.IntegrityError:
+        raise ErroCliente("Este cliente tem pedidos em Vendas e não pode ser excluído. Use Inativar.") from None
 
 
 # ------------------------------------------------------------ consulta
@@ -217,6 +221,13 @@ def separar_endereco(texto: str, cidade: str, uf: str, nome: str = "") -> dict:
     bairro = depois.pop() if depois and not _PARTE_DO_PREDIO.match(depois[-1]) else ""
     return {"logradouro": rua, "numero": numero, "complemento": ", ".join(extra + depois + antes), "bairro": bairro,
             "municipio": m["municipio"], "uf": m["uf"], "cep": m["cep"] or ""}
+
+
+def endereco(c: dict) -> str:
+    """Endereço de um cliente ou do emitente em uma linha."""
+    rua = ", ".join(t for t in (c["logradouro"], c["numero"], c["complemento"]) if t)
+    cidade = " - ".join(t for t in (c["municipio"], c["uf"]) if t)
+    return ", ".join(t for t in (rua, c["bairro"], cidade, c["cep"] and f"CEP {c['cep']}") if t)
 
 
 def ja_cadastrados() -> set:
