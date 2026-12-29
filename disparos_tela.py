@@ -4,6 +4,7 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import filedialog, ttk
 
+import acesso
 import campanhas_dados
 import disparos as C
 import estilo as E
@@ -12,7 +13,7 @@ import permissoes as P
 import ui_icons as UI
 import whatsapp_dados as D
 from campanhas import JanelaAutorizacao, qtd
-from componentes import data_br
+from componentes import data_br, restringir
 from whatsapp_api import ErroEvolution, formatar_numero
 
 CORES = {C.ANDAMENTO: E.POSITIVO, C.PAUSADA: E.AMBAR, C.CANCELADA: E.TEXTO_SUAVE}
@@ -39,6 +40,7 @@ class AbaCampanhas(ttk.Frame):
         self.bt_fim = ttk.Button(barra, text="Excluir", style="Perigo.TButton", command=self.excluir_ou_encerrar)
         for b in (self.bt_abrir, self.bt_enviar, self.bt_duplicar, self.bt_fim):
             b.pack(side="left", padx=(0, 4))
+        restringir("envios.liberar", self.bt_enviar)
         q, self.tv = E.tabela_com_rolagem(self, (
             ("nome", "Campanha", 240, "w"), ("lista", "Lista", 180, "w"), ("situacao", "Situação", 120, "center"),
             ("enviadas", "Enviadas", 90, "center"), ("falhas", "Falhas", 75, "center"), ("respostas", "Respostas", 90, "center"),
@@ -145,6 +147,7 @@ class AbaCampanhas(ttk.Frame):
             self._janela(self._atual())
 
     def pausar_ou_retomar(self):
+        acesso.exigir("envios.liberar")
         c = self._atual()
         if c["situacao"] == C.RASCUNHO:
             return self._janela(c, 2)
@@ -671,6 +674,7 @@ class JanelaCampanha(tk.Toplevel):
         enviar(self, m, fim)
 
     def iniciar(self):
+        acesso.exigir("envios.liberar")
         n = len(C.publico(self.c)["recebem"])
         if not E.confirmar(self, "Iniciar campanha", f'Iniciar "{self.c["nome"]}" para {qtd(n, "empresa", "empresas")}?\n\n{self.lb_prazo["text"]}'
                                                      "\n\nDepois do início, a mensagem e a lista não mudam."):

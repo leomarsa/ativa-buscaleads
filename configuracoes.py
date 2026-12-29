@@ -5,6 +5,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import acesso
 import backup
 import busca
 import cofre
@@ -41,6 +42,8 @@ class TelaConfig(ttk.Frame):
         self.abas = {}
         for chave, titulo, classe in (("geral", "Geral", AbaGeral), ("emitente", "Emitente", AbaEmitente),
                                       ("dashboard", "Dashboard", AbaDashboard), ("backup", "Backup e migração", AbaBackup)):
+            if chave == "backup" and not acesso.pode("sistema.backup"):
+                continue
             area = AreaRolavel(self.nb)
             self.nb.add(area, text=titulo)
             self.abas[chave] = classe(area.corpo, app)
@@ -58,10 +61,11 @@ class AbaGeral(ttk.Frame):
         ttk.Entry(f, textvariable=self.v_pasta, state="readonly", width=60).pack(side="left", fill="x", expand=True)
         ttk.Button(f, text="Escolher…", command=self._pasta).pack(side="left", padx=4)
         ttk.Button(f, text="Abrir", command=lambda: E.abrir_no_sistema(self.v_pasta.get())).pack(side="left")
-        f = self._secao("Cópia rápida do banco", "Salva uma cópia do banco de dados na pasta data\\backups.")
-        ttk.Button(f, text="Fazer cópia agora", style="Accent.TButton", command=app.backup).pack(side="left")
-        ttk.Button(f, text="Abrir pasta de backups", command=lambda: E.abrir_no_sistema(str(paths.subpasta("backups")))).pack(
-            side="left", padx=4)
+        if acesso.pode("sistema.backup"):
+            f = self._secao("Cópia rápida do banco", "Salva uma cópia do banco de dados na pasta data\\backups.")
+            ttk.Button(f, text="Fazer cópia agora", style="Accent.TButton", command=app.backup).pack(side="left")
+            ttk.Button(f, text="Abrir pasta de backups", command=lambda: E.abrir_no_sistema(str(paths.subpasta("backups")))).pack(
+                side="left", padx=4)
         lado = ttk.Frame(self)
         lado.pack(fill="x")
         lado.columnconfigure((0, 1), weight=1, uniform="lado")
@@ -428,7 +432,7 @@ class AbaBackup(ttk.Frame):
         if self.app.ocupado():
             return E.erro(self, "Há uma busca, uma campanha ou uma operação do WhatsApp em andamento. Espere terminar e importe de novo.",
                           "Backup e migração")
-        if not E.confirmar(self, "Importar backup", f"{resumo}\n\nTODOS os dados atuais serão substituídos pelos deste arquivo. "
+        if not E.confirmar(self, "Importar backup", f"{resumo}\n\nTODOS os dados atuais serão substituídos pelos deste arquivo, inclusive usuários e senhas, se houver. "
                                                     "Importar agora?"):
             return
         try:

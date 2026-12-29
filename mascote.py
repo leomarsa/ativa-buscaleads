@@ -5,6 +5,7 @@ import time
 import tkinter as tk
 from datetime import date, datetime
 
+import acesso
 import agente_dados
 import boas_vindas
 import database
@@ -38,6 +39,7 @@ DICAS = {
     "marketing": "Um material pronto pode virar campanha com um clique.",
     "whatsapp": "Clique em Testar conexão para conferir se está tudo certo.",
     "historico": "Dois cliques reabrem os resultados de uma busca.",
+    "usuarios": "Cada pessoa entra com a própria senha e vê só o que o perfil dela permite.",
     "config": "Faça um backup de vez em quando, na aba Backup e migração.",
 }
 
@@ -61,7 +63,7 @@ def novidades() -> list:
         r.append((f"Minha próxima tarefa é em {t['proxima'][8:10]}/{t['proxima'][5:7]}, às {t['proxima'][11:]}: \"{t['nome']}\".", "agente"))
     else:
         r.append(("Posso fazer suas buscas sozinho. Quer programar uma tarefa?", "agente"))
-    return r
+    return [(frase, tela) for frase, tela in r if acesso.pode_tela(tela)]
 
 
 class Desenho:
@@ -245,7 +247,7 @@ class Mascote(tk.Canvas):
 
     # ------------------------------------------------------------ conversa
     def saudar(self):
-        frase, tela = novidades()[0]
+        frase, tela = (novidades() or [("Que bom ter você aqui.", None)])[0]
         self._acenar_ate = time.monotonic() + 1.4
         self.dizer(f"{marketing_dados.periodo(datetime.now().hour)}! {frase}", tela)
 
@@ -255,12 +257,12 @@ class Mascote(tk.Canvas):
         frases = novidades()
         if self.app.tela_atual in DICAS:
             frases.append((DICAS[self.app.tela_atual], None))
-        self.dizer(*frases[self._clique % len(frases)])
+        self.dizer(*(frases or [("Clique em um item do menu para começar.", None)])[self._clique % max(1, len(frases))])
         self._clique += 1
 
     def dizer(self, frase: str, tela: str = None, alegre=True):
         """Balão à direita do robô. Clicar nele abre a tela indicada."""
-        if not self.visivel() or not self.tamanho:
+        if not self.visivel() or not self.tamanho or self.app.entrada:
             return
         self.fechar_balao()
         if alegre:
@@ -271,6 +273,7 @@ class Mascote(tk.Canvas):
         x.pack(side="right", anchor="n", padx=(0, 2))
         x.bind("<Button-1>", lambda e: self.fechar_balao())
         partes = [tk.Label(b, text=frase, bg=E.BRANCO, fg=E.TEXTO, font=E.F_NORMAL, justify="left", wraplength=round(250 * s))]
+        tela = tela if tela and acesso.pode_tela(tela) else None
         if tela:
             nome = self.app.nome_da_tela(tela)
             partes.append(tk.Label(b, text=f"Abrir {nome}", bg=E.BRANCO, fg=E.TERRACOTA, font=E.F_NEGRITO_PEQUENA))
@@ -309,7 +312,8 @@ class Mascote(tk.Canvas):
 
     def _menu(self, ev):
         m = tk.Menu(self, tearoff=0)
-        m.add_command(label="Abrir Copiloto IA", command=lambda: self._abrir("agente"))
+        if acesso.pode_tela("agente"):
+            m.add_command(label="Abrir Copiloto IA", command=lambda: self._abrir("agente"))
         m.add_command(label="Ocultar o robô", command=self.ocultar)
         m.tk_popup(ev.x_root, ev.y_root)
 

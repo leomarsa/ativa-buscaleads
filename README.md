@@ -141,6 +141,20 @@ Regras da campanha:
 
 O bloqueio é do número: ele continua mesmo se o lead for excluído e encontrado de novo, ou se um backup antigo for importado. A aba **Permissões** mostra todos os registros.
 
+## Usuários e perfis de acesso
+
+1. Em **Usuários e perfis**, clique em **Cadastrar administrador**. A partir daí o programa pede usuário e senha ao abrir. Antes disso, ele abre direto e com tudo liberado.
+2. Guarde o código de recuperação que aparece. Ele devolve o acesso ao administrador que esquecer a senha e deixa de valer depois de usado.
+3. Em **Novo usuário**, informe o nome, o usuário, o perfil e uma senha provisória. A pessoa cria a própria senha na primeira entrada.
+4. Em **Perfis de acesso**, marque o que cada perfil pode ver e fazer. Já vêm prontos Administrador, Gerente, Vendedor e Operador; dá para alterar, duplicar e criar outros. A mudança vale na próxima entrada de cada pessoa.
+
+- O menu e os botões mostram só o que o perfil permite. Usuários, perfis e backup são sempre só do Administrador.
+- O item com o seu nome, no pé do menu, tem **Trocar senha** e **Trocar de usuário**. O Copiloto e os envios já liberados continuam com o programa bloqueado.
+- Um usuário não é apagado, só inativado, porque o nome dele continua no que registrou. Depois de 5 senhas erradas, é preciso esperar 30 segundos.
+- Todos os usuários veem os mesmos leads, clientes e negociações deste computador.
+- As senhas ficam guardadas só como resumo (scrypt). As permissões valem dentro do programa: quem tem acesso à pasta de dados no Windows consegue ler o banco.
+- Um backup com usuários traz os dele ao ser importado; um backup sem usuários mantém os atuais.
+
 ## Backup e migração
 
 **Configurações > Backup e migração** gera um arquivo único com os dados e as configurações. Com senha, o arquivo é cifrado e leva também as chaves de API; sem senha, as chaves ficam de fora. A importação substitui os dados atuais e guarda antes uma cópia do banco.
@@ -161,6 +175,7 @@ dashboard.py           tela inicial; indicadores.py consulta clima e dólar
 telas.py               busca, leads e histórico
 sobre.py, creditos.py  janela Sobre, contatos, apoio via Pix e licenças
 configuracoes.py       abas Geral, Emitente, Dashboard e Backup e migração
+acesso.py              usuários, perfis, permissões e sessão; acesso_tela.py é a entrada e usuarios.py, a tela Usuários e perfis
 emitente.py            dados da empresa e consultas de CNPJ e CEP
 verificacao.py         quais telefones têm WhatsApp, em lotes
 agente_tela.py         tela Copiloto IA; agente.py é o relógio e agente_dados.py, as regras e o histórico

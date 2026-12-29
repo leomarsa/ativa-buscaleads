@@ -6,6 +6,8 @@ import traceback
 from datetime import datetime
 from tkinter import messagebox, ttk
 
+import acesso
+import acesso_tela
 import agente
 import agente_tela
 import busca
@@ -27,11 +29,12 @@ import paths
 import sobre
 import telas
 import ui_icons as UI
+import usuarios
 import whatsapp
 from carregamento import TelaCarregamento
 from responsive_layout import ResponsiveLayoutManager, tooltip
 
-VERSAO = "1.16.0"
+VERSAO = "1.17.0"
 MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("agente", "Copiloto IA", agente_tela.TelaAgente),
         ("buscar", "Buscar leads", telas.TelaBusca),
         ("fornecedores", "Meus leads", telas.TelaLeads), ("funil", "Funil", funil.TelaFunil),
@@ -40,10 +43,10 @@ MENU = (("dashboard", "Dashboard", dashboard.TelaDashboard), ("agente", "Copilot
         ("campanhas", "Campanhas", campanhas.TelaCampanhas), ("marketing", "Marketing", marketing.TelaMarketing),
         ("whatsapp", "WhatsApp Connect", whatsapp.TelaWhatsApp),
         ("historico", "Histórico", telas.TelaHistorico), ("config", "Configurações", configuracoes.TelaConfig),
-        ("info", "Sobre", None))              # abre em uma janela, sem trocar de tela
-# Ordem do menu, seguindo o trabalho. O último grupo fica no pé do menu.
+        ("usuarios", "Usuários e perfis", usuarios.TelaUsuarios), ("info", "Sobre", None))              # abre em uma janela, sem trocar de tela
+# Ordem do menu, seguindo o trabalho. O último grupo fica no pé do menu. "conta" é a pessoa conectada.
 GRUPOS = (("", ("dashboard", "agente")), ("Captar", ("buscar", "fornecedores", "historico")), ("Vender", ("funil", "clientes", "produtos", "servicos")),
-          ("Divulgar", ("campanhas", "marketing")), ("Sistema", ("whatsapp", "config", "info", "sair")))
+          ("Divulgar", ("campanhas", "marketing")), ("Sistema", ("whatsapp", "config", "usuarios", "info", "conta", "sair")))
 
 
 class App(tk.Tk):
@@ -55,6 +58,7 @@ class App(tk.Tk):
         self.title("AtivaBuscaLEADs")
         self._encerrando = False
         self._telas, self._aviso, self.layout, self.tela_atual = {}, None, None, ""
+        self.entrada = None             # tela de entrada, enquanto ninguém entrou
         self._icone()
         carregando = TelaCarregamento(self, VERSAO)
         carregando.etapa("Aplicando o visual…", 5)
@@ -77,14 +81,16 @@ class App(tk.Tk):
                                               lambda modo: database.salvar_config("densidade", modo))
         self._atualizar_lateral()
         self.protocol("WM_DELETE_WINDOW", self.sair)
-        for n, (chave, rotulo, _) in enumerate(MENU):
-            carregando.etapa(f"Preparando {rotulo}…", 40 + 60 * n // len(MENU))
-            if chave != "info":
-                self.tela(chave)
         self._sobre = None
+        if acesso.ativo():              # as telas são montadas depois da entrada, com as permissões de quem entrou
+            self.bloquear()
+        else:
+            for n, (chave, rotulo, _) in enumerate(MENU):
+                carregando.etapa(f"Preparando {rotulo}…", 40 + 60 * n // len(MENU))
+                if chave != "info":
+                    self.tela(chave)
+            self.liberar()
         carregando.etapa("Pronto", 100)
-        self.mostrar("dashboard")
-        self.dados_alterados()
         carregando.destroy()
         escala = max(1.0, self.winfo_fpixels("1i") / 96)        # abaixo disso, com o menu aberto, há textos cortados
         self.minsize(min(round(1160 * escala), self.winfo_screenwidth()), min(round(600 * escala), self.winfo_screenheight() - 60))
@@ -135,27 +141,44 @@ class App(tk.Tk):
         self._toggle.configure(cursor="hand2")
         self._toggle.bind("<Button-1>", lambda e: self._alternar_lateral())
         tooltip(self._toggle, "Recolher ou expandir menu")
-        rotulos = {chave: rotulo for chave, rotulo, _ in MENU} | {"sair": "Sair"}
-        self.nav, self._titulos = {}, []
+        rotulos = {chave: rotulo for chave, rotulo, _ in MENU} | {"conta": "Conta", "sair": "Sair"}
+        self.nav, self._titulos, self._grupos = {}, [], []
         for titulo, chaves in GRUPOS:
             grupo = tk.Frame(lat, bg=E.FUNDO)
-            grupo.pack(side="bottom" if titulo == GRUPOS[-1][0] else "top", fill="x", padx=8, pady=(0, 8 if titulo == GRUPOS[-1][0] else 0))
+            self._grupos.append((grupo, chaves))
             if titulo:
                 linha = tk.Frame(grupo, bg=E.BORDA, height=1)
                 self._titulos.append((tk.Label(grupo, text=titulo, fg=E.TEXTO_SUAVE, bg=E.FUNDO, bd=0, anchor="w"), linha))
             for chave in chaves:
-                self.nav[chave] = self._botao_nav(grupo, chave, rotulos[chave], self.sair if chave == "sair" else lambda c=chave: self.mostrar(c))
+                self.nav[chave] = self._botao_nav(grupo, chave, rotulos[chave], {"sair": self.sair, "conta": self._menu_conta}.get(chave) or (lambda c=chave: self.mostrar(c)))
         self.mascote = mascote.Mascote(lat, self)
-        self.mascote.pack(fill="both", expand=True, padx=1)     # fica com a sobra entre os grupos
         self._com_titulos = None
+        self._montar_menu()
         lat.bind("<Configure>", lambda e: self._ajustar_titulos())
+
+    def _montar_menu(self):
+        """Mostra só os itens que a pessoa conectada pode abrir."""
+        u = acesso.usuario()
+        self.nav["conta"].rotulo = u["nome"].split()[0][:18] if u else "Conta"
+        for grupo, chaves in self._grupos:
+            grupo.pack_forget()
+            for chave in chaves:
+                self.nav[chave].pack_forget()
+            visiveis = [c for c in chaves if (u is not None if c == "conta" else acesso.pode_tela(c))]
+            for chave in visiveis:
+                self.nav[chave].pack(fill="x", pady=1)
+            if visiveis:
+                ultimo = grupo is self._grupos[-1][0]
+                grupo.pack(side="bottom" if ultimo else "top", fill="x", padx=8, pady=(0, 8 if ultimo else 0))
+        self.mascote.pack_forget()
+        self.mascote.pack(fill="both", expand=True, padx=1)     # fica com a sobra entre os grupos
+        self._atualizar_lateral()
 
     def _botao_nav(self, pai, chave, rotulo, acao):
         lado = round(18 * UI.escala(self))
         b = ttk.Button(pai, style="Nav.TButton", compound="left", command=acao, cursor="hand2",
                        image=(UI.imagem(self, chave, E.TEXTO_SUAVE, lado), "selected", UI.imagem(self, chave, E.TERRACOTA, lado)))
         b.rotulo = rotulo
-        b.pack(fill="x", pady=1)
         tooltip(b, rotulo, lambda: self._lateral_recolhida)
         return b
 
@@ -203,22 +226,23 @@ class App(tk.Tk):
             return
         escala = UI.escala(self)
         topo, base = round((8 if self.layout.atual == "Compacto" else 14) * escala), round(3 * escala)
-        botoes = sum(b.winfo_reqheight() + 2 for b in self.nav.values())
-        nomes = sum(t.winfo_reqheight() + topo + base for t, _ in self._titulos)
+        botoes = sum(b.winfo_reqheight() + 2 for b in self.nav.values() if b.winfo_manager())
+        titulos = [par for par in self._titulos if par[0].master.winfo_manager()]
+        nomes = sum(t.winfo_reqheight() + topo + base for t, _ in titulos)
         marca = self._marca.master.winfo_reqheight() + 30       # com as margens do topo e do pé
         com_titulos = not self._lateral_recolhida and marca + botoes + nomes <= altura
-        vao = 6 if marca + botoes + len(self._titulos) * 13 * escala <= altura else 1
+        vao = 6 if marca + botoes + len(titulos) * 13 * escala <= altura else 1
         if (com_titulos, vao) == self._com_titulos:
             return
         self._com_titulos = com_titulos, vao
-        for titulo, linha in self._titulos:
-            primeiro = next(b for b in titulo.master.winfo_children() if isinstance(b, ttk.Button))
+        for titulo, linha in titulos:
+            primeiro = next(b for b in titulo.master.pack_slaves() if isinstance(b, ttk.Button))
             sai, entra = (linha, titulo) if com_titulos else (titulo, linha)
             sai.pack_forget()
             entra.pack(fill="x", padx=round(10 * escala), pady=(topo, base) if com_titulos else round(vao * escala), before=primeiro)
 
     def _montar_rodape(self):
-        r = tk.Frame(self, bg=E.FUNDO)
+        r = self._rodape = tk.Frame(self, bg=E.FUNDO)
         r.grid(row=1, column=1, sticky="ew")
         tk.Frame(r, bg=E.BORDA, height=1).pack(fill="x")
         tk.Label(r, text="●", fg=E.POSITIVO, bg=E.FUNDO, font=E.F_PEQUENA).pack(side="left", padx=(16, 5), pady=3)
@@ -255,6 +279,8 @@ class App(tk.Tk):
     def mostrar(self, chave):
         if chave == "info":
             return self.abrir_sobre()
+        if chave in acesso.TELAS:
+            acesso.exigir(acesso.TELAS[chave])
         nova = self.tela(chave)
         self.tela_atual = chave
         for t in self._telas.values():
@@ -273,6 +299,58 @@ class App(tk.Tk):
     def tela_buscando(self) -> bool:
         return "buscar" in self._telas and self._telas["buscar"].buscando
 
+    # ------------------------------------------------------------ entrada e troca de usuário
+    def bloquear(self):
+        """Fecha as telas e pede o usuário e a senha. O Copiloto e os envios já liberados continuam."""
+        acesso.sair()
+        self._descartar_telas()
+        if self._sobre:
+            self._sobre.fechar()
+        self.mascote.fechar_balao()
+        if self.entrada:
+            self.entrada.destroy()
+        self.entrada = acesso_tela.TelaEntrada(self, self.liberar)
+        self.entrada.grid(row=0, column=0, rowspan=2, columnspan=2, sticky="nsew")
+        for w in (self._lateral, self.area, self._rodape):
+            w.grid_remove()
+
+    def liberar(self):
+        """Depois da entrada, ou direto quando não há usuários cadastrados."""
+        if self.entrada:
+            for w in (self._lateral, self.area, self._rodape):
+                w.grid()
+            self.entrada.destroy()
+            self.entrada = None
+            self._descartar_telas()
+        self._montar_menu()
+        self.mostrar("dashboard")
+        self.dados_alterados()
+
+    def _descartar_telas(self):
+        for t in self._telas.values():
+            t.destroy()
+        self._telas.clear()
+        self.fila.ouvintes.clear()
+        self.agente.ouvintes.clear()
+
+    def conta_mudou(self):
+        """Depois de mudar o cadastro de quem está conectado, ou de cadastrar o primeiro administrador."""
+        self._montar_menu()
+
+    def trocar_usuario(self):
+        if self._trabalhando() or self.fila.ocupada:
+            return E.info(self, "Há uma busca, uma verificação ou um envio em andamento. Espere terminar para trocar de usuário.", "Trocar de usuário")
+        self.bloquear()
+
+    def _menu_conta(self):
+        u, b = acesso.usuario(), self.nav["conta"]
+        m = tk.Menu(self, tearoff=0)
+        m.add_command(label=f"{u['nome']} · {u['perfil']}", state="disabled")
+        m.add_separator()
+        m.add_command(label="Trocar senha…", command=lambda: acesso_tela.JanelaSenha(self))
+        m.add_command(label="Trocar de usuário", command=self.trocar_usuario)
+        m.tk_popup(b.winfo_rootx() + b.winfo_width() // 2, b.winfo_rooty())
+
     def abrir_sobre(self):
         self._sobre = self._sobre or sobre.JanelaSobre(self)
         self._sobre.abrir()
@@ -282,18 +360,24 @@ class App(tk.Tk):
         self.tela("config").abrir(aba)
 
     def ocupado(self) -> bool:
-        return (self.tela("buscar").tarefa is not None or self.tela("whatsapp").ocupado or self.fila.ativa()
-                or self.agente.executando is not None or any(self.tela(t).lista.verificacao for t in ("buscar", "fornecedores", "campanhas")))
+        return self._trabalhando() or self.fila.ativa() or self.agente.executando is not None
+
+    def _trabalhando(self) -> bool:
+        """Se alguma tela aberta espera o fim de uma operação."""
+        abertas = self._telas
+        return bool(self.tela_buscando() or "whatsapp" in abertas and abertas["whatsapp"].ocupado
+                    or any(abertas[t].lista.verificacao for t in ("buscar", "fornecedores", "campanhas") if t in abertas))
 
     def recarregar(self):
         """Refaz todas as telas depois que o banco foi trocado."""
-        for t in self._telas.values():
-            t.destroy()
-        self._telas.clear()
+        self._descartar_telas()
         self.fila.recomecar()
         self.agente.recomecar()
-        self.mostrar("dashboard")
-        self.dados_alterados()
+        if acesso.ativo():
+            self.bloquear()             # os usuários podem ser outros
+        else:
+            acesso.sair()
+            self.liberar()
 
     def avisar(self, texto):
         self.lb_rodape.configure(text=texto)
@@ -307,12 +391,13 @@ class App(tk.Tk):
         self._partes_rodape = (str(banco), f"{t['leads']} leads · {funil_dados.total_abertas()} no funil", f"{banco.stat().st_size // 1024} KB",
                                f"atualizado às {datetime.now():%H:%M:%S}")
         self._ajustar_rodape(self.lb_dados.master.winfo_width())
-        for chave in ("dashboard", "agente", "fornecedores", "funil", "clientes", "produtos", "servicos", "campanhas", "historico"):
+        for chave in ("dashboard", "agente", "fornecedores", "funil", "clientes", "produtos", "servicos", "campanhas", "historico", "usuarios"):
             aberta = self._telas.get(chave)
             if aberta is not None and aberta.winfo_ismapped():
                 aberta.ao_mostrar()
 
     def backup(self):
+        acesso.exigir("sistema.backup")
         try:
             destino = database.fazer_backup()
         except Exception as exc:  # noqa: BLE001
@@ -325,17 +410,19 @@ class App(tk.Tk):
         registrar(exc)
 
     def report_callback_exception(self, tipo, valor, tb):
+        if isinstance(valor, acesso.SemPermissao):
+            return E.info(self, str(valor), "Acesso restrito")
         registrar(valor)
         if not self._encerrando:
             E.erro(self, f"Ocorreu um erro inesperado.\n\n{valor}\n\nOs detalhes foram salvos em:\n{paths.pasta_dados() / 'logs' / 'erros.log'}", "Erro")
 
     def sair(self):
-        if self.tela("whatsapp").ocupado and not E.confirmar(self, "Sair", "Há uma operação do WhatsApp em andamento.\n\nSair mesmo assim?"):
+        if "whatsapp" in self._telas and self._telas["whatsapp"].ocupado and not E.confirmar(self, "Sair", "Há uma operação do WhatsApp em andamento.\n\nSair mesmo assim?"):
             return
         if self.fila.ativa() and not E.confirmar(self, "Sair", "Há mensagens na fila de envio. Com o programa fechado nada é enviado.\n\n"
                                                  "Ao abrir de novo, a campanha volta pausada e as boas-vindas voltam para você aprovar. Sair mesmo assim?"):
             return
-        tarefa = self.tela("buscar").tarefa
+        tarefa = self._telas["buscar"].tarefa if "buscar" in self._telas else None
         if tarefa is not None:
             if not E.confirmar(self, "Sair", "Há uma busca em andamento. Se sair agora, os resultados dela serão perdidos.\n\n"
                                "Sair mesmo assim?"):

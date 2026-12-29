@@ -3,6 +3,7 @@ import re
 import tkinter as tk
 from tkinter import filedialog, ttk
 
+import acesso
 import clientes_dados as C
 import dados_empresa
 import database
@@ -14,7 +15,7 @@ import paths
 import ui_icons as UI
 from busca import simplificar
 from campanhas import Janela, qtd
-from componentes import CampoFiltro, Card, cabecalho, data_br, secao
+from componentes import CampoFiltro, Card, cabecalho, data_br, restringir, secao
 from funil_dados import mostrar_data
 from tarefa import Tarefa
 
@@ -468,6 +469,8 @@ class TelaClientes(ttk.Frame):
         self.bt_csv = ttk.Button(acoes, text="Exportar CSV", command=lambda: self.exportar("csv"))
         self.bt_xlsx.pack(side="right")
         self.bt_csv.pack(side="right", padx=4)
+        restringir("dados.exportar", self.bt_xlsx, self.bt_csv)
+        restringir("registros.excluir", self.bt_excluir)
         self._mostrar()
 
     # ------------------------------------------------------------ dados
@@ -560,6 +563,7 @@ class TelaClientes(ttk.Frame):
             self.ao_mostrar()
 
     def excluir(self):
+        acesso.exigir("registros.excluir")
         r = self.atual()
         if r and E.confirmar(self, "Excluir cliente", f"Excluir o cadastro de {r['nome']}?\n\nEsta ação não pode ser desfeita. "
                                                       "Para só tirar da lista, use Inativar."):
@@ -579,11 +583,13 @@ class TelaClientes(ttk.Frame):
             m.add_command(label=f"Copiar {nome}", command=lambda c=campo: self.copiar(c), state="normal" if r[campo] else "disabled")
         m.add_separator()
         m.add_command(label="Inativar" if r["ativo"] else "Reativar", command=self.mudar_situacao)
-        m.add_command(label="Excluir…", command=self.excluir)
+        if acesso.pode("registros.excluir"):
+            m.add_command(label="Excluir…", command=self.excluir)
         m.tk_popup(ev.x_root, ev.y_root)
 
     def exportar(self, extensao):
         """Leva os clientes do filtro."""
+        acesso.exigir("dados.exportar")
         titulo, pasta = "Exportar clientes", database.obter_config("pasta_exportacao")
         if not pasta or not paths.Path(pasta).is_dir():
             pasta = str(paths.subpasta("exports"))

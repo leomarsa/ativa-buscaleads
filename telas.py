@@ -4,12 +4,13 @@ import time
 import tkinter as tk
 from tkinter import ttk
 
+import acesso
 import busca
 import database
 import estilo as E
 import leads
 import ui_icons as UI
-from componentes import ListaLeads, cabecalho, data_br, painel, simplificar
+from componentes import ListaLeads, cabecalho, data_br, painel, restringir, simplificar
 from tarefa import Tarefa
 
 
@@ -320,6 +321,8 @@ class TelaHistorico(ttk.Frame):
                        ttk.Button(acoes, text="Excluir do histórico", style="Perigo.TButton", command=self.excluir)]
         for b in self.botoes:
             b.pack(side="left", padx=(0, 4))
+        restringir("campanhas.usar", self.botoes[2])
+        restringir("registros.excluir", self.botoes[3])
 
     def ao_mostrar(self):
         self.tv.delete(*self.tv.get_children())
@@ -348,6 +351,7 @@ class TelaHistorico(ttk.Frame):
             self.app.tela("buscar").abrir_resultado(b)
 
     def importar(self):
+        acesso.exigir("campanhas.usar")
         b = self._atual()
         if b and b["encontrados"]:
             from campanhas import JanelaEscolherLista
@@ -363,6 +367,7 @@ class TelaHistorico(ttk.Frame):
             tela.buscar()
 
     def excluir(self):
+        acesso.exigir("registros.excluir")
         b = self._atual()
         if b and E.confirmar(self, "Excluir do histórico", "Excluir esta busca do histórico?\nOs leads encontrados "
                              "continuam salvos em Meus leads."):
