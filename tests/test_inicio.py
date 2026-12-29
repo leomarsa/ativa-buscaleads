@@ -54,8 +54,11 @@ def titulos():
 
 
 def test_vazio():
-    assert I.pendencias() == {"itens": [], "total": 0, "amanha": 0}
-    assert I.vendas_do_mes()["meta"] is None and [n for _, n, _ in I.caminho()] == [0] * 7
+    p = I.pendencias()
+    assert (p["itens"], p["proximos"], p["total"]) == ([], [], 0) and p["dias"] == [(dia(n), 0, False) for n in range(7)]
+    v = I.vendas_do_mes()
+    assert v["meta"] is None and [n for _, n in v["meses"]] == [0] * I.MESES and [n for _, n in I.caminho()] == [0] * 6
+    assert I.negociacoes() == {"n": 0, "valor": 0, "atrasadas": 0}
     assert [n for _, n in I.leads_por_semana()] == [0] * I.SEMANAS
 
 
@@ -63,7 +66,9 @@ def test_funil_em_ordem_de_urgencia():
     no_funil(Central=("Ligar", 0, "14:00"), Drogaria=("Pedir decisão", -2, ""), Fone=("Visita técnica", 1, ""))
     p = I.pendencias()
     assert [(i["quando"], i["titulo"]) for i in p["itens"]] == [("Atrasada 2 dias", "Pedir decisão a =Drogaria Ação"), ("14:00", "Ligar para Farmácia Central")]
-    assert (p["total"], p["amanha"]) == (2, 1)
+    assert p["total"] == 2 and [(i["dia"], i["titulo"]) for i in p["proximos"]] == [(dia(1), p["proximos"][0]["titulo"])] and "Visita técnica: " in p["proximos"][0]["titulo"]
+    assert p["proximos"][0]["quando"] == "Amanhã" and p["dias"][:3] == [(dia(0), 2, True), (dia(1), 1, False), (dia(2), 0, False)]
+    assert I.negociacoes()["atrasadas"] == 1
     assert I.frase("Visita técnica", "X") == "Visita técnica: X"
 
 
@@ -90,11 +95,23 @@ def test_vendas_entram_na_agenda():
     pedido(500000, confirmar=False, validade=dia(20))
     p = I.pendencias()
     assert [i["titulo"] for i in p["itens"]] == ["Cobrar R$ 2.000,00 de Cliente 200000", "Fazer a entrega para Cliente 300000", "Retomar o orçamento de Cliente 400000"]
-    assert p["itens"][0]["quando"] == "Atrasada 5 dias" and p["amanha"] == 1
+    assert p["itens"][0]["quando"] == "Atrasada 5 dias" and [i["titulo"] for i in p["proximos"]] == ["A receber: R$ 3.000,00 de Cliente 300000"]
     v = I.vendas_do_mes()
-    assert (v["mes"]["valor"], v["atrasado"], v["orcamentos"]["n"]) == (500000, 200000, 2)
+    assert (v["mes"]["valor"], v["atrasado"], v["orcamentos"]["n"], v["meses"][-1][1]) == (500000, 200000, 2, 500000)
     V.receber(V.obter(vencido)["parcelas"][0]["id"], dia(0), "Pix")
     assert not any(t.startswith("Cobrar") for t in titulos()) and I.vendas_do_mes()["atrasado"] == 0
+
+
+def test_sugestoes_somem_quando_resolvidas():
+    assert [s["tipo"] for s in I.sugestoes()] == ["buscar", "vendas", "aprovar", "agente", "emitente"]
+    leads.salvar_busca(P, EMPRESAS, "Concluída", "", 5)
+    emitente.salvar({"razao_social": "Empresa"})
+    pedido()
+    assert [(s["tipo"], s["titulo"]) for s in I.sugestoes()][0] == ("fornecedores", "Levar 3 leads para o funil")
+    assert [s["tipo"] for s in I.sugestoes()] == ["fornecedores", "aprovar", "agente"]
+    with database.conexao() as con:
+        con.execute("UPDATE buscas SET criada_em = ?", (dia(-9) + " 08:00:00",))
+    assert next(s for s in I.sugestoes() if s["tipo"] == "buscar")["detalhe"] == "A última foi há 9 dias."
 
 
 def test_locacao_entrega_e_depois_devolucao():
@@ -181,7 +198,7 @@ def abrir(monkeypatch):
 
 
 def links(t):
-    return [f.link for f in t.lista.corpo.winfo_children() if hasattr(f, "link")]
+    return [f.link for f in t.lista.corpo.winfo_children() if hasattr(f, "link") and not f.link.sugestao]
 
 
 def test_tela_do_guia_ao_dia_a_dia(abrir, monkeypatch):
@@ -191,7 +208,7 @@ def test_tela_do_guia_ao_dia_a_dia(abrir, monkeypatch):
     t._ocultar_guia()
     app.update()
     assert t.q_hoje.winfo_ismapped() and t.q_vendas.winfo_ismapped() and t.bt_buscar.winfo_ismapped() and links(t) == []
-    ids = no_funil(Central=("Ligar", 0, ""), Drogaria=("Ligar", 3, ""), Fone=("Ligar", 3, ""))
+    ids = no_funil(Central=("Ligar", 0, ""), Drogaria=("Ligar", 9, ""), Fone=("Ligar", 9, ""))
     pedido(200000, vence=-5)
     app.dados_alterados()
     app.update()
@@ -206,6 +223,7 @@ def test_tela_do_guia_ao_dia_a_dia(abrir, monkeypatch):
         t.abas.escolher(aba)
         app.update()
         assert t.ranking.winfo_ismapped() == (aba != "buscas")
+    assert len(t.buscas.visiveis) == 1
     F.retirar(ids["Farmácia Central"])             # a linha ficou velha: atualiza, sem erro inesperado
     avisos = []
     monkeypatch.setattr("estilo.erro", lambda *a: avisos.append(a[1]))
@@ -227,3 +245,31 @@ def test_tela_de_quem_so_capta(abrir):
     app.update()
     t = app.tela("dashboard")
     assert t.q_leads.winfo_ismapped() and not any(q.winfo_ismapped() for q in (t.q_guia, t.q_hoje, t.q_vendas, t.q_caminho)) and not t.bt_config.winfo_ismapped()
+
+
+def test_escolher_o_dia_na_semana(abrir):
+    no_funil(Central=("Ligar", 0, ""), Drogaria=("Ligar", 2, "09:00"), Fone=("Ligar", 9, ""))
+    app = abrir()
+    t = app.tela("dashboard")
+    t.semana.escolher(2)
+    app.update()
+    assert [l.cget("text") for l in links(t)] == ["Registrar contato"] and [i["titulo"] for _, itens in t._mostrado[2] for i in itens] == ["Ligar para =Drogaria Ação"]
+    t.semana.escolher(3)
+    app.update()
+    assert links(t) == []
+    t.semana.escolher(-1)
+    assert t.semana.escolhido == 0
+
+
+def test_valor_resumido():
+    from dashboard import resumido
+    assert [resumido(v) for v in (0, 85000, 1250000, 99999900, 120000000)] == ["0", "R$ 850", "12,5 mil", "1 mi", "1,2 mi"]
+
+
+def test_numero_grande_nao_fica_cortado(abrir):
+    pedido(999999900)
+    app = abrir()
+    app.geometry("1160x600")
+    app.update()
+    valor = app.tela("dashboard").numeros["mes"].valor
+    assert valor.cget("text") == "R$ 9.999.999" and valor.winfo_reqwidth() <= valor.master.winfo_width()

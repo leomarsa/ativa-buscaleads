@@ -1,4 +1,4 @@
-"""Tela Início: o que fazer hoje, as vendas do mês, o caminho do lead à venda, os leads novos e as buscas recentes.
+"""Tela Início: indicadores, agenda da semana, vendas por mês, funil, leads novos e buscas recentes.
 
 Os dados e as regras ficam em inicio_dados.py. Clima, hora e dólar vão no topo.
 """
@@ -38,7 +38,8 @@ MESES = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "a
 PADROES = {"clima": "1", "hora": "1", "dolar": "1", "nome": "", "cidade": "", "uf": "", "fuso": "", "fonte_dolar": "awesomeapi",
            "int_clima": "30", "int_dolar": "15", "linhas": "8"}
 LINHA = "#ECEAE4"
-MAX_PENDENCIAS = 40
+MAX_PENDENCIAS, LINHA_AGENDA = 40, 46
+COLUNA_VAZIA, LARANJA_CLARO = "#F3F1EB", "#F8B48F"      # trilho das colunas e meses anteriores
 
 
 def preferencias() -> dict:
@@ -52,6 +53,15 @@ def salvar_preferencias(valores: dict):
 
 def milhar(n: int) -> str:
     return f"{n:,}".replace(",", ".")
+
+
+def resumido(centavos) -> str:
+    """Valor curto para caber sobre a coluna: R$ 850, 12,5 mil, 1,2 mi."""
+    r = round(centavos / 100)
+    if r < 1000:
+        return f"R$ {r}" if r else "0"
+    n, nome = (r / 1e6, "mi") if r >= 999950 else (r / 1e3, "mil")
+    return f"{n:.1f}".replace(".", ",").removesuffix(",0") + f" {nome}"
 
 
 # ------------------------------------------------------------ peças
@@ -93,81 +103,190 @@ def cartao(pai, titulo="", link="", acao=None):
     return c, corpo, cab
 
 
-class Ranking(tk.Canvas):
-    """Lista com nome, barra e quantidade. Mostra até 10 itens, em duas colunas quando falta altura e sobra largura."""
+class Desenho(tk.Canvas):
+    """Base dos gráficos: guarda os dados e redesenha quando a largura ou a altura mudam."""
 
-    ALTURA = 21
-
-    def __init__(self, pai):
-        self.escala = UI.escala(pai)
-        super().__init__(pai, bg=E.BRANCO, highlightthickness=0, bd=0, height=round(self.ALTURA * self.escala) * 2, width=100)
-        self.dados = []
-        self.bind("<Configure>", lambda e: self._desenhar())
+    def __init__(self, pai, altura):
+        self.escala, self.dados, self._imagens = UI.escala(pai), None, []       # o Tk apaga a imagem sem referência
+        super().__init__(pai, bg=E.BRANCO, highlightthickness=0, bd=0, width=100, height=round(altura * self.escala))
+        self.bind("<Configure>", lambda e: self._redesenhar())
 
     def definir(self, dados):
         self.dados = dados
-        self._desenhar()
+        self._redesenhar()
 
-    def _desenhar(self):
+    def _redesenhar(self):
         self.delete("all")
-        larg, alt, s = self.winfo_width(), self.winfo_height(), self.escala
-        if larg < 50:
-            return
-        if not self.dados:
-            self.create_text(larg / 2, alt / 2, text="Faça uma busca para ver os números.", fill=E.TEXTO_SUAVE, font=E.F_NORMAL)
-            return
-        linhas = max(1, int(alt / (self.ALTURA * s)))
-        colunas = 2 if len(self.dados) > linhas and larg > 520 * s else 1
-        itens = self.dados[:min(10, linhas * colunas)]
-        linhas = min(linhas, 5 if colunas == 2 else 10)
-        linha, vao = min(alt / linhas, 30 * s), 32 * s
-        cada, fonte = (larg - vao * (colunas - 1)) / colunas, tkfont.Font(self, E.F_NORMAL)
-        self._barras = []               # o Tk apaga a imagem sem referência
-        for i, (nome, n) in enumerate(itens):
-            x, y = (i // linhas) * (cada + vao), linha * (i % linhas + .5)
-            x0, x1 = x + max(110 * s, cada * .42), x + cada - 48 * s
-            self.create_text(x, y, text=encurtar(nome, fonte, x0 - x - 12 * s), anchor="w", fill=E.TEXTO, font=E.F_NORMAL)
-            self._barras.append(UI.trilha(self, max(10, round(x1 - x0)), round(6 * s), n / self.dados[0][1], E.LARANJA_ATIVA, E.MARFIM_ESCURO))
-            self.create_image(x0, y, image=self._barras[-1], anchor="w")
-            self.create_text(x + cada - 2, y, text=milhar(n), anchor="e", fill=E.TEXTO, font=E.F_NEGRITO)
+        self._imagens = []
+        if self.dados is not None and self.winfo_width() > 50:
+            self._desenhar(self.winfo_width(), self.winfo_height(), self.escala)
 
+    def _aviso(self, texto):
+        self.create_text(self.winfo_width() / 2, self.winfo_height() / 2, text=texto, fill=E.TEXTO_SUAVE, font=E.F_NORMAL, width=self.winfo_width() - 20, justify="center")
 
-class Semanas(tk.Canvas):
-    """Colunas com os leads novos de cada semana."""
-
-    def __init__(self, pai):
-        super().__init__(pai, bg=E.BRANCO, highlightthickness=0, bd=0, width=100, height=round(56 * UI.escala(pai)))
-        self.dados = []
-        self.bind("<Configure>", lambda e: self._desenhar())
-
-    def definir(self, dados):
-        self.dados = dados
-        self._desenhar()
-
-    def _desenhar(self):
+    def bloco(self, x, y, larg, alt, raio, cor, ancora="nw"):
+        """Retângulo arredondado."""
         from PIL import Image, ImageDraw, ImageTk
-        self.delete("all")
-        larg, alt, s = self.winfo_width(), self.winfo_height(), UI.escala(self)
-        if larg < 50 or not self.dados:
-            return
-        maior = max(n for _, n in self.dados)
-        if not maior:
-            self.create_text(larg / 2, alt / 2, text="Nenhum lead novo nas últimas semanas.", fill=E.TEXTO_SUAVE, font=E.F_NORMAL)
-            return
-        rotulo = tkfont.Font(self, E.F_PEQUENA).metrics("linespace")
-        base, cada, coluna = alt - rotulo - 3, larg / len(self.dados), round(24 * s)
-        espaco = base - rotulo - 6
-        self.create_line(0, base, larg, base, fill=E.BORDA)
-        self._barras = []               # o Tk apaga a imagem sem referência
-        for i, (dia, n) in enumerate(self.dados):
-            x, h = cada * (i + .5), max(2, round(espaco * n / maior)) if n else 0
-            if h:
-                img = Image.new("RGB", (coluna * 3, h * 3), E.BRANCO)
-                ImageDraw.Draw(img).rounded_rectangle((0, 0, coluna * 3 - 1, h * 3 + 12 * s), 12 * s, fill=E.LARANJA_ATIVA)
-                self._barras.append(ImageTk.PhotoImage(img.resize((coluna, h), Image.Resampling.LANCZOS), master=self))
-                self.create_image(x, base, image=self._barras[-1], anchor="s")
-            self.create_text(x, base - h - 1, text=milhar(n), anchor="s", fill=E.TEXTO, font=E.F_NEGRITO_PEQUENA)
-            self.create_text(x, alt, text=dia, anchor="s", fill=E.TEXTO_SUAVE, font=E.F_PEQUENA)
+        larg, alt = max(1, round(larg)), max(1, round(alt))
+        img = Image.new("RGBA", (larg * 4, alt * 4))
+        ImageDraw.Draw(img).rounded_rectangle((0, 0, larg * 4 - 1, alt * 4 - 1), min(raio * 4, larg * 2, alt * 2), fill=cor)
+        self._imagens.append(ImageTk.PhotoImage(img.resize((larg, alt), Image.Resampling.LANCZOS), master=self))
+        self.create_image(round(x), round(y), image=self._imagens[-1], anchor=ancora)
+
+
+class Barras(Desenho):
+    """Linhas com nome, barra e quantidade: [(nome, n, cor)]. As que não cabem ficam de fora."""
+
+    LINHA, MAIOR_LINHA = 22, 44
+
+    def __init__(self, pai, linhas):
+        super().__init__(pai, self.LINHA * linhas)
+
+    def _desenhar(self, larg, alt, s):
+        if not self.dados:
+            return self._aviso("Faça uma busca para ver os números.")
+        itens = self.dados[:max(1, int(alt / (self.LINHA * s)))]
+        linha, maior, fonte = min(alt / len(itens), self.MAIOR_LINHA * s), max(n for _, n, _ in itens) or 1, tkfont.Font(self, E.F_NORMAL)
+        x0 = min(max(fonte.measure(nome) for nome, _, _ in itens) + 14 * s, larg * .5)
+        x1 = larg - tkfont.Font(self, E.F_NEGRITO).measure(milhar(maior)) - 14 * s
+        for i, (nome, n, cor) in enumerate(itens):
+            y = linha * (i + .5)
+            self.create_text(0, y, text=encurtar(nome, fonte, x0 - 12 * s), anchor="w", fill=E.TEXTO, font=E.F_NORMAL)
+            self._imagens.append(UI.trilha(self, max(10, round(x1 - x0)), round(8 * s), n / maior, cor if n else COLUNA_VAZIA, COLUNA_VAZIA))
+            self.create_image(x0, y, image=self._imagens[-1], anchor="w")
+            self.create_text(larg - 1, y, text=milhar(n), anchor="e", fill=E.TEXTO if n else E.TEXTO_SUAVE, font=E.F_NEGRITO if n else E.F_NORMAL)
+
+
+class Colunas(Desenho):
+    """Uma coluna por período: [(rótulo, valor, texto)]. A última é o período atual e fica em destaque."""
+
+    def __init__(self, pai):
+        super().__init__(pai, 96)
+
+    def _desenhar(self, larg, alt, s):
+        texto = tkfont.Font(self, E.F_PEQUENA).metrics("linespace")
+        topo, base = texto + round(5 * s), alt - texto - round(5 * s)
+        maior, cada, atual = max(v for _, v, _ in self.dados) or 1, larg / len(self.dados), len(self.dados) - 1
+        coluna = min(cada * .5, 36 * s)
+        for i, (rotulo, valor, escrito) in enumerate(self.dados):
+            x, h = cada * (i + .5), (base - topo) * valor / maior
+            self.bloco(x, base, coluna, base - topo, 6 * s, COLUNA_VAZIA, "s")
+            if valor:
+                self.bloco(x, base, coluna, max(h, 6 * s), 6 * s, E.LARANJA_ATIVA if i == atual else LARANJA_CLARO, "s")
+            self.create_text(x, 0, text=escrito, anchor="n", fill=E.TEXTO if valor else E.TEXTO_SUAVE, font=E.F_NEGRITO_PEQUENA if valor else E.F_PEQUENA)
+            self.create_text(x, alt, text=rotulo, anchor="s", fill=E.TEXTO if i == atual else E.TEXTO_SUAVE, font=E.F_NEGRITO_PEQUENA if i == atual else E.F_PEQUENA)
+
+
+class Semana(Desenho):
+    """Os próximos sete dias, com a quantidade de ações: [(data, n, há atraso)]. Um clique, ou as setas do teclado, escolhe o dia."""
+
+    def __init__(self, pai, ao_mudar):
+        super().__init__(pai, 52)
+        self.escolhido, self.ao_mudar = 0, ao_mudar
+        self.configure(cursor="hand2", takefocus=1)
+        self.bind("<Button-1>", lambda e: self.escolher(int(e.x * 7 / max(1, self.winfo_width()))))
+        self.bind("<Left>", lambda e: self.escolher(self.escolhido - 1))
+        self.bind("<Right>", lambda e: self.escolher(self.escolhido + 1))
+        for evento in ("<FocusIn>", "<FocusOut>"):
+            self.bind(evento, lambda e: self._redesenhar())
+
+    def escolher(self, n):
+        self.escolhido = max(0, min(6, n))
+        self._redesenhar()
+        self.ao_mudar()
+
+    def _desenhar(self, larg, alt, s):
+        vao = 6 * s
+        cada = (larg - 6 * vao) / 7
+        for i, (dia, n, atraso) in enumerate(self.dados):
+            d, x, aqui = date.fromisoformat(dia), i * (cada + vao), i == self.escolhido
+            if aqui and self.focus_get() is self:
+                self.bloco(x, 0, cada, alt, 8 * s, E.TERRACOTA)
+                self.bloco(x + 2, 2, cada - 4, alt - 4, 7 * s, E.ITEM_ATIVO)
+            else:
+                self.bloco(x, 0, cada, alt, 8 * s, E.ITEM_ATIVO if aqui else E.LINHA_ALTERNADA)
+            meio, y, fonte, pequena = x + cada / 2, alt * .67, E.fonte_titulo(14), tkfont.Font(self, E.F_NEGRITO_PEQUENA)
+            self.create_text(meio, alt * .28, text="Hoje" if i == 0 else inicio_dados.SEMANA[d.weekday()], fill=E.TERRACOTA_ESCURO if aqui else E.TEXTO_SUAVE,
+                             font=E.F_NEGRITO_PEQUENA if aqui else E.F_PEQUENA)
+            if not n:
+                self.create_text(meio, y, text=d.day, fill=E.TEXTO, font=fonte)
+                continue
+            escrito, lado, numero = str(n) if n < 100 else "99+", 17 * s, tkfont.Font(self, fonte).measure(str(d.day))
+            selo = max(lado, pequena.measure(escrito) + 9 * s)
+            x1 = meio - (numero + 5 * s + selo) / 2             # o número e a quantidade ficam centralizados juntos
+            self.create_text(x1, y, text=d.day, fill=E.TEXTO, font=fonte, anchor="w")
+            x1 += numero + 5 * s
+            self.bloco(x1, y - lado / 2, selo, lado, lado / 2, E.NEGATIVO if atraso else E.TERRACOTA)
+            self.create_text(x1 + selo / 2, y, text=escrito, fill=E.BRANCO, font=E.F_NEGRITO_PEQUENA)
+
+
+class Buscas(Desenho):
+    """Buscas recentes em duas linhas cada, só as que cabem. Um clique abre a busca no Histórico."""
+
+    LINHA = 42
+
+    def __init__(self, pai, ao_abrir):
+        super().__init__(pai, self.LINHA * 3)
+        self.maximo, self.visiveis, self.ao_abrir = 8, [], ao_abrir
+        self.bind("<Button-1>", self._clicar)
+        self.bind("<Motion>", lambda e: self.configure(cursor="hand2" if self._em(e.y) else ""))
+
+    def _em(self, y):
+        i = int(y // (self.LINHA * self.escala))
+        return self.visiveis[i] if 0 <= i < len(self.visiveis) else None
+
+    def _clicar(self, ev):
+        b = self._em(ev.y)
+        if b:
+            self.ao_abrir(b["id"])
+
+    def _desenhar(self, larg, alt, s):
+        linha = self.LINHA * s
+        self.visiveis = self.dados[:min(self.maximo, max(1, int(alt / linha)))]
+        if not self.dados:
+            return self._aviso("Suas buscas aparecem aqui.")
+        forte, pequena = tkfont.Font(self, E.F_NEGRITO), tkfont.Font(self, E.F_PEQUENA)
+        for i, b in enumerate(self.visiveis):
+            y = linha * i
+            if i:
+                self.create_line(0, y, larg, y, fill=LINHA)
+            leads_, novos = qtd(b["encontrados"], "lead", "leads"), qtd(b["novos"], "novo", "novos")
+            cabe = larg - max(forte.measure(leads_), pequena.measure(novos)) - 14 * s
+            apoio = f"{b['cidade']}/{b['uf']}, {dia_hora(b['criada_em'])}" + ("" if b["situacao"] == "Concluída" else f", {b['situacao'].lower()}")
+            tipo = b["tipo"][:1].upper() + b["tipo"][1:]
+            for parte, texto_, texto2, fonte, fonte2, cor in ((.32, tipo, leads_, E.F_NEGRITO, E.F_NEGRITO, E.TEXTO), (.71, apoio, novos, E.F_PEQUENA, E.F_PEQUENA, E.TEXTO_SUAVE)):
+                self.create_text(0, y + linha * parte, text=encurtar(texto_, forte if parte < .5 else pequena, cabe), anchor="w", fill=cor, font=fonte)
+                self.create_text(larg - 1, y + linha * parte, text=texto2, anchor="e", fill=cor, font=fonte2)
+
+
+class Indicador(ttk.Frame):
+    """Cartão com ícone, nome, número grande e uma linha de apoio. Um clique abre a tela de onde vem o número."""
+
+    def __init__(self, pai, nome, icone, abrir):
+        super().__init__(pai, style="Cartao.TFrame", padding=E.FOLGA_CARTAO, cursor="hand2")
+        f = tk.Frame(self, bg=E.BRANCO)
+        f.pack(fill="both", expand=True, padx=12, pady=(7, 6))
+        f.columnconfigure(0, weight=1)
+        self.nome, self.apoio = Cortado(f, nome, E.F_NORMAL, E.TEXTO_SUAVE), Cortado(f, "", E.F_PEQUENA, E.TEXTO_SUAVE)
+        self.valor = texto(f, "", E.fonte_titulo(20))
+        self.nome.grid(row=0, column=0, sticky="ew")
+        UI.selo(f, icone, E.TERRACOTA, E.SELECAO, E.BRANCO, 28).grid(row=0, column=1, sticky="ne")
+        self.valor.grid(row=1, column=0, columnspan=2, sticky="w")
+        self.apoio.grid(row=2, column=0, columnspan=2, sticky="ew")
+        for w in (self, f, *f.winfo_children()):
+            w.bind("<Button-1>", lambda e: abrir())
+        f.bind("<Configure>", lambda e: self._caber(e.width))
+
+    def _caber(self, largura):
+        """Um número cortado enganaria: em cartão estreito, a letra diminui até caber."""
+        tamanho = next((t for t in (20, 17, 14) if tkfont.Font(self, E.fonte_titulo(t)).measure(self.valor.cget("text")) <= largura), 11)
+        self.valor.configure(font=E.fonte_titulo(tamanho))
+
+    def definir(self, valor, apoio, zero=False, alerta=False):
+        self.valor.configure(text=valor, fg=E.TEXTO_SUAVE if zero else E.TEXTO)
+        if self.valor.master.winfo_width() > 1:
+            self._caber(self.valor.master.winfo_width())
+        self.apoio.definir(apoio, E.NEGATIVO if alerta else E.TEXTO_SUAVE)
 
 
 class Abas(tk.Frame):
@@ -178,7 +297,7 @@ class Abas(tk.Frame):
         self.atual, self.ao_mudar, self.partes = opcoes[0][0], ao_mudar, {}
         for chave, nome in opcoes:
             f = tk.Frame(self, bg=E.BRANCO)
-            f.pack(side="left", padx=(0, 18))
+            f.pack(side="left", padx=(0, 14))
             lb = tk.Label(f, text=nome, bg=E.BRANCO, bd=0, cursor="hand2", takefocus=1, highlightthickness=1, highlightbackground=E.BRANCO, highlightcolor=E.TERRACOTA)
             lb.pack()
             traco = tk.Frame(f, height=2)
@@ -225,30 +344,26 @@ class Ambiente(tk.Frame):
 
 # ------------------------------------------------------------ tela
 class TelaDashboard(ttk.Frame):
-    COLUNAS = (("data", "Data", 120, "w"), ("tipo", "Tipo ou nome", 170, "w"), ("local", "Local", 160, "w"),
-               ("situacao", "Situação", 90, "w"), ("leads", "Leads", 60, "e"), ("novos", "Novos", 60, "e"))
+    INDICADORES = (("leads", "Leads salvos", "fornecedores", "fornecedores"), ("negociacoes", "Em negociação", "funil", "funil"), ("mes", "Vendas do mês", "lucro", "vendas"),
+                   ("receber", "A receber", "moedas", "vendas"), ("orcamentos", "Orçamentos", "licitacoes", "vendas"))
 
     def __init__(self, pai, app):
         super().__init__(pai)
-        self.app, self.recentes, self._pendencias, self._dia, self.passos = app, [], None, None, []
+        self.app, self.recentes, self._pendencias, self._mostrado, self._dia, self.passos = app, [], None, None, None, []
+        self._abas_tocadas = False
         self.so_ultima = False
         self.fontes = {k: {"dados": None, "erro": "", "quando": 0, "ocupada": False} for k in ("clima", "dolar")}
         area = AreaRolavel(self)
         area.pack(fill="both", expand=True)
         c = self.corpo = area.corpo
-        c.columnconfigure(0, weight=195, uniform="lado")
-        c.columnconfigure(1, weight=100, uniform="lado")
+        c.columnconfigure(0, weight=7, uniform="lado")
+        c.columnconfigure(1, weight=5, uniform="lado")
         self._montar_topo()
         self._montar_guia()
+        self._montar_indicadores()
         self._montar_hoje()
         self._montar_vendas()
-        self._montar_caminho()
-        self._montar_leads()
-        self.q_vazio = painel(c)
-        f = tk.Frame(self.q_vazio, bg=E.BRANCO)
-        f.pack(expand=True, pady=14)
-        texto(f, "Suas vendas e buscas recentes aparecem aqui", E.F_TITULO).pack()
-        texto(f, "Assim que houver a primeira busca ou o primeiro orçamento.", E.F_NORMAL, E.TEXTO_SUAVE).pack()
+        self._montar_baixo()
         self._tique()
 
     # ------------------------------------------------------------ montagem
@@ -275,76 +390,57 @@ class TelaDashboard(ttk.Frame):
         self.lb_guia.pack(side="left", padx=(10, 0))
         self.f_guia = corpo
 
+    def _montar_indicadores(self):
+        self.q_numeros = ttk.Frame(self.corpo)
+        self.numeros = {k: Indicador(self.q_numeros, nome, icone, lambda t=tela: self.app.mostrar(t)) for k, nome, icone, tela in self.INDICADORES}
+
     def _montar_hoje(self):
-        self.q_hoje, corpo, cab = cartao(self.corpo, "Para hoje")
+        self.q_hoje, corpo, cab = cartao(self.corpo, "Agenda")
         self.lb_total = texto(cab, "", E.F_NORMAL, E.TEXTO_SUAVE)
-        self.lb_total.pack(side="left", padx=(10, 0))
-        self.lb_amanha = texto(cab, "", E.F_NORMAL, E.TEXTO_SUAVE)
-        self.lb_amanha.pack(side="right")
+        self.lb_total.pack(side="right")
+        self.semana = Semana(corpo, lambda: self._mostrar_lista())
+        self.semana.pack(fill="x", pady=(0, 4))
         self.lista = AreaRolavel(corpo, E.BRANCO)
         self.lista.canvas.configure(width=200, height=round(130 * UI.escala(self)))
         self.lista.pack(fill="both", expand=True)
         self.lista.corpo.columnconfigure(0, weight=1)
+        self.lista.bind("<Configure>", lambda e: self._mostrar_lista(), add="+")
 
     def _montar_vendas(self):
-        self.q_vendas, corpo, cab = cartao(self.corpo, "Vendas", "Abrir vendas", lambda: self.app.mostrar("vendas"))
-        self.lb_vendas, self.numeros = cab.titulo, {}
-        corpo.columnconfigure(0, weight=1)
-        for i, (k, nome) in enumerate((("mes", "Vendido"), ("receber", "A receber"), ("orcamentos", "Orçamentos em aberto"))):
-            corpo.rowconfigure(i, weight=1)
-            f = tk.Frame(corpo, bg=E.BRANCO)
-            f.grid(row=i, column=0, sticky="nsew")
-            if i:
-                tk.Frame(f, bg=LINHA, height=1).pack(fill="x")
-            dentro = tk.Frame(f, bg=E.BRANCO)
-            dentro.pack(fill="x", expand=True)
-            texto(dentro, nome, E.F_NORMAL, E.TEXTO_SUAVE).pack(anchor="w")
-            linha = tk.Frame(dentro, bg=E.BRANCO)
-            linha.pack(fill="x")
-            valor, apoio = texto(linha, "", E.F_NUMERO), Cortado(linha, "", E.F_PEQUENA, E.TEXTO_SUAVE)
-            valor.pack(side="left")
-            apoio.pack(side="left", fill="x", expand=True, padx=(9, 0), anchor="s", pady=(0, 3))
-            self.numeros[k] = valor, apoio
-            if k == "mes":
-                self.barra_meta = ttk.Progressbar(dentro, style="Progresso.Horizontal.TProgressbar", maximum=100)
+        self.q_vendas, corpo, cab = cartao(self.corpo, "Vendas por mês", "Abrir vendas", lambda: self.app.mostrar("vendas"))
+        self.lb_vendas = cab.titulo
+        self.lb_seis = texto(corpo, "", E.F_PEQUENA, E.TEXTO_SUAVE)
+        self.lb_seis.pack(anchor="w")
+        self.f_meta = tk.Frame(corpo, bg=E.BRANCO)
+        self.f_meta.pack(side="bottom", fill="x")
+        tk.Frame(self.f_meta, bg=LINHA, height=1).pack(fill="x", pady=(8, 6))
+        linha = tk.Frame(self.f_meta, bg=E.BRANCO)
+        linha.pack(fill="x")
+        self.lb_meta = texto(linha, "", E.F_NORMAL)
+        self.lb_meta.pack(side="left")
+        self.lb_pct = texto(linha, "", E.F_NEGRITO)
+        self.lk_meta = Link(linha, "Definir meta", lambda: self._ir("metas"), E.TERRACOTA, E.F_NEGRITO)
+        self.barra_meta = ttk.Progressbar(self.f_meta, style="Progresso.Horizontal.TProgressbar", maximum=100)
+        self.meses = Colunas(corpo)
+        self.meses.pack(fill="both", expand=True, pady=(8, 0))
 
-    def _montar_caminho(self):
-        self.q_caminho, corpo, _ = cartao(self.corpo, "Do lead à venda", "Abrir funil", lambda: self.app.mostrar("funil"))
-        self.etapas = []
-        for i in range(len(funil_dados.ETAPAS) + 2):
-            corpo.columnconfigure(i, weight=1, uniform="etapa")
-            f = tk.Frame(corpo, bg=E.BRANCO)
-            f.grid(row=0, column=i, sticky="nsew")
-            if i:
-                tk.Frame(f, bg=LINHA, width=1).pack(side="left", fill="y", padx=(0, 12))
-            valor = texto(f, "", E.F_NUMERO)
-            valor.pack(anchor="w")
-            nome = texto(f, "", E.F_NORMAL, E.TEXTO_SUAVE)
-            nome.pack(anchor="w")
-            self.etapas.append((valor, nome))
-
-    def _montar_leads(self):
-        baixo = self.q_leads = ttk.Frame(self.corpo)
-        baixo.columnconfigure(0, weight=100, uniform="baixo")
-        baixo.columnconfigure(1, weight=195, uniform="baixo")
-        baixo.rowconfigure(0, weight=1)
-        c, corpo, cab = cartao(baixo, "Leads novos")
-        c.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+    def _montar_baixo(self):
+        self.q_baixo = ttk.Frame(self.corpo)
+        self.q_baixo.rowconfigure(0, weight=1)
+        self.q_caminho, corpo, _ = cartao(self.q_baixo, "Funil", "Abrir funil", lambda: self.app.mostrar("funil"))
+        self.etapas = Barras(corpo, len(funil_dados.ETAPAS) + 1)
+        self.etapas.pack(fill="both", expand=True)
+        self.q_leads, corpo, cab = cartao(self.q_baixo, "Leads novos")
         texto(cab, "por semana", E.F_NORMAL, E.TEXTO_SUAVE).pack(side="right")
-        self.semanas = Semanas(corpo)
-        self.semanas.pack(fill="both", expand=True)
-        c, corpo, cab = cartao(baixo)
-        c.grid(row=0, column=1, sticky="nsew")
-        self.abas = Abas(cab, (("buscas", "Buscas recentes"), ("cidades", "Leads por cidade"), ("categorias", "Leads por categoria")), self._mostrar_aba)
+        self.semanas = Colunas(corpo)
+        self.semanas.pack(fill="both", expand=True, pady=(4, 0))
+        self.q_listas, corpo, cab = cartao(self.q_baixo)
+        self.abas = Abas(cab, (("buscas", "Buscas"), ("cidades", "Cidades"), ("categorias", "Categorias")), self._trocar_aba)
         self.abas.pack(side="left")
         self.lk_lado = Link(cab, "", self._lado, E.TERRACOTA, E.F_NEGRITO)
-        self.lk_lado.pack(side="right", anchor="n")
-        corpo.columnconfigure(0, weight=1)
-        corpo.rowconfigure(0, weight=1)
-        self.q_tabela, self.tv = E.tabela_com_rolagem(corpo, self.COLUNAS, 2, ("situacao",), moldura=False, selectmode="browse")
-        self.tv.bind("<Double-1>", self._abrir_busca)
-        self.tv.bind("<Configure>", lambda e: self._mostrar_recentes(), add="+")
-        self.ranking = Ranking(corpo)
+        cab.bind("<Configure>", lambda e: self._ajustar_link())
+        tooltip(self.lk_lado, lambda: "Abrir o Histórico" if self.abas.atual == "buscas" else "Contar os leads de todas as buscas" if self.so_ultima else "Contar só os leads da última busca")
+        self.buscas, self.ranking = Buscas(corpo, self._abrir_busca), Barras(corpo, 6)
 
     def _distribuir(self):
         """Mostra os quadros que o perfil alcança. Os da mesma linha dividem a largura."""
@@ -352,21 +448,24 @@ class TelaDashboard(ttk.Frame):
         agenda = not guia and any(acesso.pode_tela(t) for t in ("funil", "vendas", "agente"))
         vendas = not guia and acesso.pode_tela("vendas")
         funil = acesso.pode_tela("funil")
-        captar = acesso.pode_tela("historico") and (not guia or leads.totais()["leads"] > 0)
-        for q in (self.q_guia, self.q_hoje, self.q_vendas, self.q_caminho, self.q_leads, self.q_vazio):
+        captar = acesso.pode_tela("historico")
+        for q in (self.q_guia, self.q_numeros, self.q_hoje, self.q_vendas, self.q_baixo):
             q.grid_forget()
         if guia:
-            self.q_guia.grid(row=1, column=0, columnspan=2, sticky="nsew", pady=(0, 10))
+            self.q_guia.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(0, 10))
+        else:
+            self._em_linha(self.q_numeros, [self.numeros[k] for k, _, _, tela in self.INDICADORES if acesso.pode_tela(tela)], "numeros")
+            self.q_numeros.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 10))
         if agenda:
-            self.q_hoje.grid(row=1, column=0, columnspan=1 if vendas else 2, sticky="nsew", pady=(0, 10), padx=(0, 10 if vendas else 0))
+            self.q_hoje.grid(row=2, column=0, columnspan=1 if vendas else 2, sticky="nsew", pady=(0, 10), padx=(0, 10 if vendas else 0))
         if vendas:
-            self.q_vendas.grid(row=1, column=1, sticky="nsew", pady=(0, 10))
-        if funil:
-            self.q_caminho.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
-        if captar or guia:
-            (self.q_leads if captar else self.q_vazio).grid(row=3, column=0, columnspan=2, sticky="nsew", pady=(0, 10))
-        c.rowconfigure(1, weight=2 if agenda else 0)
-        c.rowconfigure(3, weight=1)
+            self.q_vendas.grid(row=2, column=1, sticky="nsew", pady=(0, 10))
+        baixo = [q for q, sim in ((self.q_caminho, funil), (self.q_leads, captar), (self.q_listas, captar)) if sim]
+        if baixo:
+            self._em_linha(self.q_baixo, baixo, "baixo")
+            self.q_baixo.grid(row=3, column=0, columnspan=2, sticky="nsew", pady=(0, 10))
+        c.rowconfigure(2, weight=3 if agenda else 2 if guia else 0)
+        c.rowconfigure(3, weight=2 if baixo else 0)
         # um botão principal por vez: no guia, ele fica no passo da vez
         if acesso.pode_tela("buscar") and not guia:
             if not self.bt_buscar.winfo_manager():
@@ -378,6 +477,17 @@ class TelaDashboard(ttk.Frame):
         for k in ("dolar", "clima"):
             if self.pref[k] == "1":
                 self.ambiente[k].pack(side="right", padx=(18, 6))
+
+    @staticmethod
+    def _em_linha(pai, quadros, grupo):
+        """Põe os quadros lado a lado, com a mesma largura."""
+        for q in pai.winfo_children():
+            q.grid_forget()
+        for i in range(pai.grid_size()[0]):
+            pai.columnconfigure(i, weight=0, uniform="")
+        for i, q in enumerate(quadros):
+            pai.columnconfigure(i, weight=1, uniform=grupo)
+            q.grid(row=0, column=i, sticky="nsew", padx=(10 if i else 0, 0))
 
     # ------------------------------------------------------------ dados do banco
     def ao_mostrar(self):
@@ -391,12 +501,19 @@ class TelaDashboard(ttk.Frame):
         if acesso.pode_tela("vendas"):
             self._mostrar_vendas()
         if acesso.pode_tela("funil"):
-            for (valor, nome), (rotulo, n, _) in zip(self.etapas, inicio_dados.caminho()):
-                valor.configure(text=milhar(n), fg=E.POSITIVO if n and rotulo.startswith("Ganhas") else E.TEXTO)
-                nome.configure(text=rotulo)
+            self.etapas.definir([(nome, n, E.POSITIVO if nome.startswith("Ganhas") else E.LARANJA_ATIVA) for nome, n in inicio_dados.caminho()])
+            g = inicio_dados.negociacoes()
+            self.numeros["negociacoes"].definir(milhar(g["n"]), f"{qtd(g['atrasadas'], 'ação atrasada', 'ações atrasadas')}" if g["atrasadas"] else
+                                                f"{inteiro(g['valor'])} estimados" if g["valor"] else "Nenhuma ação atrasada" if g["n"] else "Nenhuma empresa no funil",
+                                                not g["n"], bool(g["atrasadas"]))
         if acesso.pode_tela("historico"):
-            self.semanas.definir(inicio_dados.leads_por_semana())
+            semanas, total = inicio_dados.leads_por_semana(), leads.totais()["leads"]
+            self.semanas.definir([(dia, n, milhar(n)) for dia, n in semanas])
+            self.numeros["leads"].definir(milhar(total), f"{qtd(semanas[-1][1], 'novo', 'novos')} em 7 dias", not total)
             self.recentes = leads.buscas()
+            if not self._abas_tocadas:                      # com poucas buscas, as categorias dizem mais
+                self.abas.atual = "categorias" if 0 < len(self.recentes) < 3 else "buscas"
+                self.abas._pintar()
             self._mostrar_aba()
         self._saudar()
         local = self._local()
@@ -414,8 +531,11 @@ class TelaDashboard(ttk.Frame):
         feitos, da_vez = sum(p["feito"] for p in self.passos), next((p for p in self.passos if not p["feito"]), None)
         self.lb_guia.configure(text=f"{feitos} de {len(self.passos)} passos feitos")
         self.f_guia.columnconfigure(1, weight=1)
+        for i in range(self.f_guia.grid_size()[1]):
+            self.f_guia.rowconfigure(i, weight=0, uniform="")
         lado = round(38 * UI.escala(self))
         for i, p in enumerate(self.passos):
+            self.f_guia.rowconfigure(2 * i + 1, weight=1, uniform="passo")
             tk.Frame(self.f_guia, bg=LINHA, height=1).grid(row=2 * i, column=0, columnspan=3, sticky="ew")
             if p["feito"]:
                 UI.icone(self.f_guia, "ok", E.POSITIVO, E.BRANCO, 21).grid(row=2 * i + 1, column=0)
@@ -440,78 +560,126 @@ class TelaDashboard(ttk.Frame):
         self.ao_mostrar()
 
     def _mostrar_pendencias(self):
-        p = inicio_dados.pendencias()
-        if p == self._pendencias:
+        self._pendencias, self._sugestoes = inicio_dados.pendencias(), inicio_dados.sugestoes()
+        p = self._pendencias
+        self.lb_total.configure(text=f"{qtd(p['total'], 'ação', 'ações')} para hoje" if p["total"] else "Nada pendente para hoje")
+        self.semana.definir(p["dias"])
+        self._mostrar_lista()
+
+    def _mostrar_lista(self):
+        """As ações do dia escolhido. Em Hoje, o espaço que sobra mostra os próximos dias e depois as sugestões."""
+        if self._pendencias is None:
             return
-        self._pendencias = p
-        self.lb_total.configure(text=qtd(p["total"], "pendência", "pendências") if p["total"] else "")
-        self.lb_amanha.configure(text=f"Amanhã: {qtd(p['amanha'], 'ação', 'ações')}" if p["amanha"] else "")
-        pai = self.lista.corpo
+        s, p, dia = UI.escala(self), self._pendencias, self.semana.escolhido
+        cabem = self.lista.winfo_height() / (LINHA_AGENDA * s)
+        grupos = []
+        if dia:
+            data = p["dias"][dia][0]
+            grupos.append(("", [i for i in p["proximos"] if i["dia"] == data]))
+        else:
+            grupos.append(("", p["itens"][:MAX_PENDENCIAS]))
+            usado = len(grupos[0][1]) or 1
+            for titulo, itens in (("Próximos dias", p["proximos"]), ("Sugestões", self._sugestoes)):
+                sobra = int(cabem - usado - .6)
+                if itens and sobra > 0:
+                    grupos.append((titulo, itens[:sobra]))
+                    usado += .6 + len(itens[:sobra])
+        if (dia, p["total"], grupos) == self._mostrado:
+            return
+        self._mostrado = dia, p["total"], grupos
+        pai, linha = self.lista.corpo, 0
         for w in pai.winfo_children():
             w.destroy()
-        for i in range(pai.grid_size()[1]):
-            pai.rowconfigure(i, weight=0, uniform="")
-        itens = p["itens"][:MAX_PENDENCIAS]
-        for i, item in enumerate(itens):
-            pai.rowconfigure(i, weight=1, uniform="linha")
-            self._linha(pai, item).grid(row=i, column=0, sticky="nsew")
-        fim = len(itens)
-        if len(p["itens"]) > fim:
-            texto(pai, f"Mais {len(p['itens']) - fim}. Resolva as primeiras para ver as próximas.", E.F_PEQUENA, E.TEXTO_SUAVE).grid(row=fim, column=0, sticky="w", pady=6)
-        elif not itens:
-            f = tk.Frame(pai, bg=E.BRANCO)
-            f.grid(row=0, column=0)
-            pai.rowconfigure(0, weight=1)
-            texto(f, "Nada pendente para hoje", E.F_TITULO).pack()
-            texto(f, "As próximas ações do funil, os recebimentos e as entregas aparecem aqui no dia certo.", E.F_NORMAL, E.TEXTO_SUAVE).pack()
-        elif fim < 5:
-            pai.rowconfigure(fim, weight=5 - fim)       # poucas linhas ficam no alto, sem se espalhar
+        for titulo, itens in grupos:
+            if titulo:
+                texto(pai, titulo, E.F_NEGRITO_PEQUENA, E.TEXTO_SUAVE).grid(row=linha, column=0, sticky="sw", pady=(round(7 * s), round(2 * s)))
+                linha += 1
+            for item in itens:
+                self._linha(pai, item).grid(row=linha, column=0, sticky="nsew")
+                linha += 1
+            if not itens:
+                f = tk.Frame(pai, bg=E.BRANCO, height=round(LINHA_AGENDA * s))
+                f.grid(row=linha, column=0, sticky="ew")
+                f.pack_propagate(False)
+                UI.selo(f, "ok", E.POSITIVO, E.FUNDO_POSITIVO, E.BRANCO, 30).pack(side="left", padx=(0, 12))
+                texto(f, "Nada marcado para este dia" if dia else "Tudo em dia por aqui", E.F_NEGRITO).pack(side="left")
+                linha += 1
+        resto = len(p["itens"]) - MAX_PENDENCIAS
+        if not dia and resto > 0:
+            texto(pai, f"Mais {resto}. Resolva as primeiras para ver as próximas.", E.F_PEQUENA, E.TEXTO_SUAVE).grid(row=linha, column=0, sticky="w", pady=6)
         self.lista._agendar_ajuste()
 
     def _linha(self, pai, item):
-        s, tarde = UI.escala(self), item["dias"] > 0
-        f = tk.Frame(pai, bg=E.BRANCO)
-        f.columnconfigure(2, weight=1)
-        f.rowconfigure(1, weight=1)
-        tk.Frame(f, bg=LINHA, height=1).grid(row=0, column=0, columnspan=4, sticky="ew")
-        f.columnconfigure(0, minsize=round(112 * s))
-        texto(f, item["quando"], E.fonte_titulo(11), E.NEGATIVO if tarde else E.TEXTO).grid(row=1, column=0, sticky="w")
-        UI.icone(f, item["icone"], E.NEGATIVO if tarde else E.TERRACOTA, E.BRANCO, 18).grid(row=1, column=1, padx=(0, 12))
+        """Uma ação da agenda ou uma sugestão (sem data)."""
+        s, sugestao, tarde = UI.escala(self), "quando" not in item, item.get("dias", 0) > 0
+        f = tk.Frame(pai, bg=E.BRANCO, height=round(LINHA_AGENDA * s))
+        f.grid_propagate(False)
+        f.columnconfigure(1, weight=1)
+        f.rowconfigure(0, weight=1)
+        cor, fundo = (E.NEGATIVO, E.FUNDO_NEGATIVO) if tarde else (E.TEXTO_SUAVE, COLUNA_VAZIA) if sugestao else (E.TERRACOTA, E.SELECAO)
+        UI.selo(f, item["icone"], cor, fundo, E.BRANCO, 30).grid(row=0, column=0, padx=(0, 12))
         meio = tk.Frame(f, bg=E.BRANCO)
-        meio.grid(row=1, column=2, sticky="ew", pady=2)
+        meio.grid(row=0, column=1, sticky="ew")
         Cortado(meio, item["titulo"], E.F_NEGRITO, E.TEXTO).pack(fill="x")
         Cortado(meio, item["detalhe"], E.F_PEQUENA, E.TEXTO_SUAVE).pack(fill="x")
-        f.link = Link(f, item["botao"], lambda: self._ir(item["tipo"], item["alvo"]), E.TERRACOTA, E.F_NEGRITO)
-        f.link.grid(row=1, column=3, sticky="e", padx=(12, 2))
+        if not sugestao:
+            texto(f, item["quando"], E.F_NEGRITO_PEQUENA if tarde else E.F_PEQUENA, E.NEGATIVO if tarde else E.TEXTO_SUAVE).grid(row=0, column=2, sticky="e", padx=(12, 0))
+        f.link = Link(f, item["botao"], lambda: self._ir(item["tipo"], item.get("alvo")), E.TERRACOTA, E.F_NEGRITO)
+        f.link.sugestao = sugestao
+        f.link.configure(anchor="e")
+        f.link.grid(row=0, column=3, sticky="e", padx=(12, 2))
+        f.columnconfigure(3, minsize=round(130 * s))
+        tk.Frame(f, bg=LINHA, height=1).place(relx=0, rely=1, anchor="sw", relwidth=1)
         return f
 
     def _mostrar_vendas(self):
-        v = inicio_dados.vendas_do_mes()
-        self.lb_vendas.configure(text=f"{'Vendas' if v['todos'] else 'Minhas vendas'} em {MESES[self._dia.month - 1]}")
-        apoio = {"mes": qtd(v["mes"]["n"], "venda", "vendas"), "receber": f"{inteiro(v['atrasado'])} em atraso" if v["atrasado"] else "nada em atraso" if v["receber"]["valor"] else "",
-                 "orcamentos": qtd(v["orcamentos"]["n"], "orçamento", "orçamentos")}
+        v, mes = inicio_dados.vendas_do_mes(), MESES[self._dia.month - 1]
+        self.lb_vendas.configure(text="Vendas por mês" if v["todos"] else "Minhas vendas por mês")
+        soma, (nome, anterior) = sum(n for _, n in v["meses"]), v["meses"][-2]
+        self.lb_seis.configure(text=f"{inteiro(soma)} nos últimos {len(v['meses'])} meses" if soma else f"Nenhuma venda nos últimos {len(v['meses'])} meses")
+        self.meses.definir([(m, n, resumido(n)) for m, n in v["meses"]])
+        self.numeros["mes"].definir(inteiro(v["mes"]["valor"]), qtd(v["mes"]["n"], "venda", "vendas") + (f", {inteiro(anterior)} em {nome.lower()}" if anterior else ""), not v["mes"]["valor"])
+        self.numeros["receber"].definir(inteiro(v["receber"]["valor"]), f"{inteiro(v['atrasado'])} em atraso" if v["atrasado"] else "Nada em atraso", not v["receber"]["valor"], bool(v["atrasado"]))
+        self.numeros["orcamentos"].definir(inteiro(v["orcamentos"]["valor"]), f"{v['orcamentos']['n']} em aberto", not v["orcamentos"]["n"])
+        for w in (self.lb_pct, self.lk_meta, self.barra_meta):
+            w.pack_forget()
         if v["meta"]:
             pct = 100 * v["mes"]["valor"] / v["meta"]
-            apoio["mes"] = f"{int(pct)}% da meta de {inteiro(v['meta'])}"
+            self.lb_meta.configure(text=f"Meta de {mes}: {inteiro(v['meta'])}", fg=E.TEXTO)
+            self.lb_pct.configure(text=f"{int(pct)}%", fg=E.POSITIVO if pct >= 100 else E.TEXTO)
+            self.lb_pct.pack(side="right")
             self.barra_meta.configure(value=min(100, pct))
-            self.barra_meta.pack(fill="x", pady=(3, 2))
+            self.barra_meta.pack(fill="x", pady=(5, 2))
         else:
-            self.barra_meta.pack_forget()
-        for k, (valor, lb) in self.numeros.items():
-            valor.configure(text=inteiro(v[k]["valor"]))
-            lb.definir(apoio[k], E.NEGATIVO if k == "receber" and v["atrasado"] else E.TEXTO_SUAVE)
+            self.lb_meta.configure(text=f"Sem meta para {mes}", fg=E.TEXTO_SUAVE)
+            if acesso.pode("valores.custo") and vendas_dados.vendedores():
+                self.lk_meta.pack(side="right")
+
+    def _trocar_aba(self):
+        self._abas_tocadas = True
+        self._mostrar_aba()
 
     def _mostrar_aba(self):
         aba = self.abas.atual
-        self.lk_lado.configure(text="Ver histórico" if aba == "buscas" else "Ver todos os leads" if self.so_ultima else "Ver só a última busca")
+        self.lk_lado.configure(text="Histórico" if aba == "buscas" else "Todas" if self.so_ultima else "Última")
+        self._ajustar_link()
+        self.ranking.pack_forget()
+        self.buscas.pack_forget()
         if aba == "buscas":
-            self.ranking.grid_remove()
-            self.q_tabela.grid(row=0, column=0, sticky="nsew")
-            return self._mostrar_recentes()
-        self.q_tabela.grid_remove()
-        self.ranking.grid(row=0, column=0, sticky="nsew")
+            self.buscas.maximo = int(self.pref["linhas"])
+            self.buscas.definir(self.recentes)
+            return self.buscas.pack(fill="both", expand=True)
+        self.ranking.pack(fill="both", expand=True)
         ultima = next((b["id"] for b in self.recentes if b["encontrados"]), None) if self.so_ultima else None
-        self.ranking.definir(leads.ranking(ultima)[aba])
+        self.ranking.definir([(nome, n, E.LARANJA_ATIVA) for nome, n in leads.ranking(ultima)[aba]])
+
+    def _ajustar_link(self):
+        """O link ao lado das abas só aparece quando cabe e quando muda alguma coisa."""
+        cabe = self.abas.master.winfo_width() >= self.abas.winfo_reqwidth() + self.lk_lado.winfo_reqwidth()
+        if cabe and (self.abas.atual == "buscas" or len(self.recentes) > 1):
+            self.lk_lado.pack(side="right", anchor="n")
+        else:
+            self.lk_lado.pack_forget()
 
     def _lado(self):
         if self.abas.atual == "buscas":
@@ -519,23 +687,12 @@ class TelaDashboard(ttk.Frame):
         self.so_ultima = not self.so_ultima
         self._mostrar_aba()
 
-    def _mostrar_recentes(self):
-        """Só as linhas que cabem: a lista completa fica no Histórico."""
-        altura = int(ttk.Style(self).lookup("Treeview", "rowheight"))
-        cabem = min(int(preferencias()["linhas"]), max(2, (self.tv.winfo_height() - round(altura * 1.1)) // altura))
-        self.tv.delete(*self.tv.get_children())
-        for n, b in enumerate(self.recentes[:cabem]):
-            self.tv.insert("", "end", iid=str(b["id"]), tags=("impar" if n % 2 else "par",), values=(
-                dia_hora(b["criada_em"]), b["tipo"], f"{b['cidade']} - {b['uf']}", b["situacao"], b["encontrados"], b["novos"]))
-
-    def _abrir_busca(self, ev):
-        iid = self.tv.identify_row(ev.y)
-        if iid and self.tv.identify_region(ev.x, ev.y) == "cell":
-            acesso.exigir("leads.usar")
-            historico = self.app.tela("historico")
-            historico.ao_mostrar()
-            historico.tv.selection_set(iid)
-            historico.ver()
+    def _abrir_busca(self, busca_id):
+        acesso.exigir("leads.usar")
+        historico = self.app.tela("historico")
+        historico.ao_mostrar()
+        historico.tv.selection_set(str(busca_id))
+        historico.ver()
 
     # ------------------------------------------------------------ atalhos
     def _ir(self, tipo, alvo=None):
@@ -556,6 +713,10 @@ class TelaDashboard(ttk.Frame):
             elif tipo in ("aprovar", "respostas"):
                 self.app.mostrar("agente")
                 return self.app.tela("agente").nb.select(1 if tipo == "aprovar" else 2)
+            elif tipo == "metas":
+                self.app.mostrar("vendas")
+                t = self.app.tela("vendas")
+                return t.nb.select(t.vendedores)
             elif tipo == "emitente":
                 return self.app.configurar("emitente")
             else:

@@ -1,4 +1,4 @@
-"""Tela Início: o que há para fazer hoje, os números do mês e os primeiros passos (SQLite). Use somente na thread principal.
+"""Tela Início: a agenda da semana, os números do mês, as sugestões e os primeiros passos (SQLite). Use somente na thread principal.
 
 Cada parte segue a permissão da tela de onde vêm os dados: quem não abre o Funil não vê as ações do Funil aqui.
 """
@@ -15,6 +15,11 @@ import vendas_dados as V
 from database import conexao
 
 SEMANAS = 7
+MESES = 6                       # meses do gráfico de vendas, com o atual
+DIAS_AGENDA = 7                 # hoje e os próximos seis dias
+DIAS_SEM_BUSCA = 7
+SEMANA = ("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
+MES = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
 DIAS_ORCAMENTO = 2              # o orçamento aparece nos últimos dias de validade
 OCULTAR = "inicio_passos_ocultos"
 # ação do funil -> começo da frase, antes do nome da empresa
@@ -32,32 +37,42 @@ def frase(acao: str, empresa: str) -> str:
     return f"{FRASES[acao]} {empresa}" if acao in FRASES else f"{acao}: {empresa}"
 
 
+def _quando(dias, d, hora) -> str:
+    if dias > 0:
+        return f"Atrasada {dias} dia{'s' if dias > 1 else ''}"
+    if dias == 0:
+        return hora or "Hoje"
+    return ("Amanhã" if dias == -1 else f"{SEMANA[d.weekday()]}, {d:%d/%m}") + (f", {hora}" if hora else "")
+
+
 def _item(dia, titulo, detalhe, icone, botao, tipo, alvo=None, hora="", n=1) -> dict:
     """dia: AAAA-MM-DD da ação. tipo e alvo: o que a tela abre."""
-    dias = (date.today() - date.fromisoformat(dia)).days
-    return {"dias": dias, "quando": f"Atrasada {dias} dia{'s' if dias > 1 else ''}" if dias > 0 else hora or "Hoje", "titulo": titulo, "detalhe": detalhe,
+    d = date.fromisoformat(dia)
+    dias = (date.today() - d).days
+    return {"dia": dia, "dias": dias, "quando": _quando(dias, d, hora), "titulo": titulo, "detalhe": detalhe,
             "icone": icone, "botao": botao, "tipo": tipo, "alvo": alvo, "hora": hora, "n": n}
 
 
-def _do_funil(hoje) -> list:
-    r, novas = [], []
+def _do_funil(hoje, fim) -> list:
+    r, novas = [], {}
     for o in F.abertas():
-        if o["acao_data"] > hoje:
+        if o["acao_data"] > fim:
             continue
         if o["acao"] == F.PRIMEIRO_CONTATO and not o["acao_hora"]:
-            novas.append(o)
+            novas.setdefault(max(o["acao_data"], hoje), []).append(o)
             continue
         valor = F.mostrar_valor(o["valor"])
         r.append(_item(o["acao_data"], frase(o["acao"], o["nome"]), f"Funil, etapa {F.ETAPAS[o['etapa']]}" + (f", {valor}" if valor else ""),
                        ICONES.get(o["acao"], "funil"), "Registrar contato", "contato", o["id"], o["acao_hora"]))
-    if len(novas) == 1:
-        o = novas[0]
-        r.append(_item(o["acao_data"], frase(o["acao"], o["nome"]), f"Funil, etapa {F.ETAPAS[o['etapa']]}", "fornecedores", "Registrar contato", "contato", o["id"]))
-    elif novas:
-        nomes = ", ".join(o["nome"] for o in novas[:2]) + (f" e mais {len(novas) - 2}" if len(novas) > 2 else "")
-        r.append(_item(novas[0]["acao_data"], f"Fazer o primeiro contato com {len(novas)} empresas", nomes, "fornecedores", "Abrir funil", "funil", n=len(novas)))
+    for grupo in novas.values():                    # os primeiros contatos do mesmo dia ficam em uma linha
+        o = grupo[0]
+        if len(grupo) == 1:
+            r.append(_item(o["acao_data"], frase(o["acao"], o["nome"]), f"Funil, etapa {F.ETAPAS[o['etapa']]}", "fornecedores", "Registrar contato", "contato", o["id"]))
+        else:
+            nomes = ", ".join(o["nome"] for o in grupo[:2]) + (f" e mais {len(grupo) - 2}" if len(grupo) > 2 else "")
+            r.append(_item(o["acao_data"], f"Fazer o primeiro contato com {len(grupo)} empresas", nomes, "fornecedores", "Abrir funil", "funil", n=len(grupo)))
     for o in F.encerradas():
-        if o["acao_data"] and o["acao_data"] <= hoje:
+        if o["acao_data"] and o["acao_data"] <= fim:
             r.append(_item(o["acao_data"], frase(o["acao"], o["nome"]),
                            f"Funil, {'venda fechada' if o['desfecho'] == F.GANHO else 'negociação perdida'} em {F.mostrar_data(o['encerrada_em'])}",
                            ICONES.get(o["acao"], "clientes"), "Abrir ficha", "ficha", o["id"]))
@@ -73,17 +88,17 @@ def _entrega(p: dict) -> tuple:
     return (p["entrega"], "Concluir a entrega para") if p["situacao"] == V.ANDAMENTO else ("", "")
 
 
-def _de_vendas(hoje, pedidos, parcelas) -> list:
+def _de_vendas(hoje, fim, pedidos, parcelas) -> list:
     r, orcamentos, receber = [], [], acesso.pode("pedidos.receber")
     for x in parcelas:
-        if not x["recebida_em"] and x["vencimento"] <= hoje:
-            r.append(_item(x["vencimento"], f"Cobrar {C.reais(x['valor'])} de {x['cliente']}",
+        if not x["recebida_em"] and x["vencimento"] <= fim:
+            r.append(_item(x["vencimento"], f"{'Cobrar' if x['vencimento'] <= hoje else 'A receber:'} {C.reais(x['valor'])} de {x['cliente']}",
                            f"Pedido {x['numero_pedido']}, parcela {x['parcela']}, vencimento {x['vencimento_br']}", "moedas",
                            "Receber" if receber else "Abrir pedido", "receber" if receber else "pedido", x if receber else x["pedido_id"]))
     limite = (date.today() + timedelta(days=DIAS_ORCAMENTO)).isoformat()
     for p in pedidos:
         dia, texto = _entrega(p)
-        if dia and dia <= hoje:
+        if dia and dia <= fim:
             r.append(_item(dia, f"{texto} {p['cliente']}", f"Pedido {p['numero']}, {p['total_reais']}", "pacote", "Abrir pedido", "pedido", p["id"]))
         elif p["situacao"] == V.ORCAMENTO and hoje <= p["validade"] <= limite:
             orcamentos.append(_item(hoje, f"Retomar o orçamento de {p['cliente']}", f"Orçamento {p['numero']}, {p['total_reais']}, vale até {p['validade_br']}",
@@ -108,35 +123,79 @@ def _vendas() -> tuple:
 
 
 def pendencias() -> dict:
-    """{"itens": do mais atrasado para o mais tranquilo, "total", "amanha": quantas ações há para amanhã}."""
-    hoje, amanha = date.today().isoformat(), (date.today() + timedelta(days=1)).isoformat()
-    pedidos, parcelas = _vendas()
-    itens, datas = _de_vendas(hoje, pedidos, parcelas), [x["vencimento"] for x in parcelas if not x["recebida_em"]] + [_entrega(p)[0] for p in pedidos]
+    """{"itens": o que vence até hoje, do mais atrasado para o mais tranquilo; "proximos": os dias seguintes, em ordem; "total": ações até hoje;
+    "dias": [(data, ações, há atraso)] da semana que começa hoje. O atraso conta no dia de hoje}."""
+    agora = date.today()
+    hoje, fim = agora.isoformat(), (agora + timedelta(days=DIAS_AGENDA - 1)).isoformat()
+    todos = _de_vendas(hoje, fim, *_vendas())
     if acesso.pode_tela("funil"):
-        itens += _do_funil(hoje)
-        datas += [o["acao_data"] for o in F.abertas() + F.encerradas()]
+        todos += _do_funil(hoje, fim)
     if acesso.pode_tela("agente"):
-        itens += _do_copiloto(hoje)
-    itens.sort(key=lambda i: (-i["dias"], not i["hora"], i["hora"]))
-    return {"itens": itens, "total": sum(i["n"] for i in itens), "amanha": datas.count(amanha)}
+        todos += _do_copiloto(hoje)
+    todos.sort(key=lambda i: (-i["dias"], not i["hora"], i["hora"]))
+    itens, proximos = [i for i in todos if i["dias"] >= 0], [i for i in todos if i["dias"] < 0]
+    dias = [(hoje, sum(i["n"] for i in itens), any(i["dias"] > 0 for i in itens))]
+    for n in range(1, DIAS_AGENDA):
+        d = (agora + timedelta(days=n)).isoformat()
+        dias.append((d, sum(i["n"] for i in proximos if i["dia"] == d), False))
+    return {"itens": itens, "proximos": proximos, "total": dias[0][1], "dias": dias}
 
 
 def vendas_do_mes() -> dict:
-    """Só os pedidos que a pessoa pode ver. meta: soma das metas dos vendedores, ou None."""
-    hoje = date.today()
+    """Só os pedidos que a pessoa pode ver. meta: soma das metas dos vendedores, ou None. meses: [(mês, valor vendido)], até o atual."""
+    primeiro = date.today().replace(day=1)
     pedidos, parcelas = _vendas()
     r = V.resumo(pedidos)
-    fim = (V.somar_meses(hoje.replace(day=1), 1) - timedelta(days=1)).isoformat()
-    meta = sum(v["meta"] or 0 for v in V.desempenho(hoje.replace(day=1).isoformat(), fim))
-    return {**r, "meta": meta or None, "atrasado": sum(x["valor"] for x in parcelas if x["atrasada"]), "todos": acesso.pode("pedidos.todos")}
+    fim = (V.somar_meses(primeiro, 1) - timedelta(days=1)).isoformat()
+    meta = sum(v["meta"] or 0 for v in V.desempenho(primeiro.isoformat(), fim))
+    meses = []
+    for n in range(MESES - 1, -1, -1):
+        m = V.somar_meses(primeiro, -n)
+        meses.append((MES[m.month - 1], sum(p["total"] for p in pedidos if p["situacao"] in V.VENDIDOS and p["confirmado_em"][:7] == m.isoformat()[:7])))
+    return {**r, "meta": meta or None, "atrasado": sum(x["valor"] for x in parcelas if x["atrasada"]), "todos": acesso.pode("pedidos.todos"), "meses": meses}
+
+
+def negociacoes() -> dict:
+    """Negociações abertas: quantas, a soma dos valores informados e quantas estão com a ação atrasada."""
+    abertas = F.abertas()
+    return {"n": len(abertas), "valor": sum(o["valor"] or 0 for o in abertas), "atrasadas": sum(F.atraso(o) > 0 for o in abertas)}
 
 
 def caminho() -> list:
-    """[(rótulo, quantidade, tela)] do lead à venda."""
+    """[(etapa, quantidade)] do primeiro contato à venda ganha."""
     abertas, mes = F.abertas(), date.today().isoformat()[:7]
     ganhas = sum(1 for o in F.encerradas() if o["desfecho"] == F.GANHO and o["encerrada_em"][:7] == mes)
-    return [("Leads salvos", leads.totais()["leads"], "fornecedores"), *((nome, sum(o["etapa"] == e for o in abertas), "funil") for e, nome in F.ETAPAS.items()),
-            ("Ganhas no mês", ganhas, "funil")]
+    return [*((nome, sum(o["etapa"] == e for o in abertas)) for e, nome in F.ETAPAS.items()), ("Ganhas no mês", ganhas)]
+
+
+def sugestoes() -> list:
+    """O que vale a pena fazer quando a agenda está leve, pelo que falta de fato no programa. Mesmo formato dos passos, com icone."""
+    con, r = conexao(), []
+
+    def por(permissao, falta, icone, titulo, detalhe, botao, tipo):
+        if acesso.pode(permissao) and falta:
+            r.append({"icone": icone, "titulo": titulo, "detalhe": detalhe, "botao": botao, "tipo": tipo})
+    if acesso.pode_tela("funil"):
+        n = con.execute("SELECT COUNT(*) FROM leads WHERE id NOT IN (SELECT lead_id FROM oportunidades)").fetchone()[0]
+        por("leads.usar", n, "funil", f"Levar {n} leads para o funil" if n > 1 else "Levar 1 lead para o funil", "Já estão salvos, mas ainda sem próxima ação." if n > 1
+            else "Já está salvo, mas ainda sem próxima ação.", "Ver leads", "fornecedores")
+    ultima = con.execute("SELECT MAX(criada_em) FROM buscas").fetchone()[0]
+    parado = (date.today() - date.fromisoformat(ultima[:10])).days if ultima else None
+    por("leads.usar", parado is None or parado >= DIAS_SEM_BUSCA, "buscar", "Fazer uma nova busca", f"A última foi há {parado} dias." if parado else
+        "Escolha o tipo de negócio e a cidade.", "Buscar leads", "buscar")
+    por("pedidos.criar", not con.execute("SELECT 1 FROM pedidos LIMIT 1").fetchone(), "licitacoes", "Montar o primeiro orçamento",
+        "Sai em PDF e vira pedido quando o cliente confirmar.", "Abrir vendas", "vendas")
+    if acesso.pode_tela("vendas"):
+        por("valores.custo", V.vendedores() and not con.execute("SELECT 1 FROM vendedor_metas WHERE meta > 0 LIMIT 1").fetchone(), "alvo", "Definir a meta de vendas",
+            "O avanço do mês passa a aparecer nesta tela.", "Definir meta", "metas")
+    por("envios.liberar", boas_vindas.teste() is None, "whatsapp", "Confirmar o WhatsApp", "Envie um teste para o seu próprio número.", "Enviar teste", "aprovar")
+    if acesso.pode_tela("agente"):
+        por("copiloto.usar", not con.execute("SELECT 1 FROM agente_tarefas WHERE ativa = 1 LIMIT 1").fetchone(), "agente", "Programar buscas automáticas",
+            "O Copiloto IA procura empresas novas no horário que você escolher.", "Abrir Copiloto", "agente")
+    e = emitente.obter()
+    por("sistema.configurar", not (e["razao_social"] or e["nome_fantasia"]), "clientes", "Preencher os dados da empresa",
+        "Nome e contato que saem nos orçamentos.", "Abrir cadastro", "emitente")
+    return r
 
 
 def leads_por_semana() -> list:
