@@ -414,9 +414,6 @@ MIGRACOES = {
     ALTER TABLE agente_tarefas ADD COLUMN saudacao_id INTEGER REFERENCES modelos(id) ON DELETE SET NULL;
     ALTER TABLE agente_execucoes ADD COLUMN boas_vindas INTEGER NOT NULL DEFAULT 0;
     """,
-    12: """
-    CREATE TABLE usuarios (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, login TEXT NOT NULL DEFAULT '', perfil TEXT NOT NULL DEFAULT '', ativo INTEGER NOT NULL DEFAULT 1);
-    """,
     13: """
     CREATE TABLE pedidos (
         id              INTEGER PRIMARY KEY AUTOINCREMENT,
