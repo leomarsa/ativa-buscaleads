@@ -414,6 +414,37 @@ MIGRACOES = {
     ALTER TABLE agente_tarefas ADD COLUMN saudacao_id INTEGER REFERENCES modelos(id) ON DELETE SET NULL;
     ALTER TABLE agente_execucoes ADD COLUMN boas_vindas INTEGER NOT NULL DEFAULT 0;
     """,
+    # as permissões são chaves de acesso.py separadas por espaço; o perfil 1 pode tudo. As de pedidos e relatórios esperam os módulos deles
+    12: """
+    CREATE TABLE perfis (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome       TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        descricao  TEXT NOT NULL DEFAULT '',
+        permissoes TEXT NOT NULL DEFAULT ''
+    );
+    INSERT INTO perfis (id, nome, descricao, permissoes) VALUES
+        (1, 'Administrador', 'Acesso completo, inclusive usuários, perfis e backup.', ''),
+        (2, 'Gerente', 'Acompanha e libera o trabalho da equipe, com custo e margem.',
+         'leads.usar funil.usar clientes.usar catalogo.usar catalogo.editar valores.custo whatsapp.enviar campanhas.usar marketing.usar copiloto.usar envios.liberar dados.exportar registros.excluir pedidos.ver pedidos.criar pedidos.todos pedidos.confirmar pedidos.cancelar pedidos.receber pedidos.excluir relatorios.ver relatorios.exportar'),
+        (3, 'Vendedor', 'Busca empresas, conduz o funil e atende clientes.',
+         'leads.usar funil.usar clientes.usar catalogo.usar whatsapp.enviar pedidos.ver pedidos.criar pedidos.confirmar relatorios.ver'),
+        (4, 'Operador', 'Cuida dos cadastros e prepara listas, campanhas e materiais.',
+         'leads.usar clientes.usar catalogo.usar catalogo.editar whatsapp.enviar campanhas.usar marketing.usar copiloto.usar pedidos.ver pedidos.todos pedidos.receber relatorios.ver');
+    CREATE TABLE usuarios (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome          TEXT NOT NULL,
+        login         TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        email         TEXT NOT NULL DEFAULT '',
+        telefone      TEXT NOT NULL DEFAULT '',
+        perfil_id     INTEGER NOT NULL REFERENCES perfis(id) ON DELETE RESTRICT,
+        senha         TEXT NOT NULL,
+        trocar_senha  INTEGER NOT NULL DEFAULT 0 CHECK (trocar_senha IN (0, 1)),
+        ativo         INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+        ultimo_acesso TEXT NOT NULL DEFAULT '',
+        criado_em     TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        atualizado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    """,
     13: """
     CREATE TABLE pedidos (
         id              INTEGER PRIMARY KEY AUTOINCREMENT,

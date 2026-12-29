@@ -7,6 +7,7 @@ from datetime import datetime
 from tkinter import ttk
 from zoneinfo import ZoneInfo
 
+import acesso
 import busca
 import cofre
 import database
@@ -125,6 +126,8 @@ class TelaDashboard(ttk.Frame):
         for texto, icone, estilo, acao in (("Buscar leads", "buscar", "Accent.TButton", lambda: self.app.mostrar("buscar")),
                                            ("Configurar", "config", "TButton", lambda: self.app.configurar("dashboard")),
                                            ("Apoie o projeto", "apoio", "TButton", lambda: self.app.mostrar("info"))):
+            if icone in acesso.TELAS and not acesso.pode_tela(icone):
+                continue
             bt = ttk.Button(topo, text=texto, style=estilo, command=acao)
             UI.botao(bt, icone, E.BRANCO if estilo.startswith("Accent") else E.TEXTO)
             bt.pack(side="right", padx=(8, 0))
@@ -259,6 +262,7 @@ class TelaDashboard(ttk.Frame):
     def _abrir(self, ev):
         iid = self.tv.identify_row(ev.y)
         if iid and self.tv.identify_region(ev.x, ev.y) == "cell":
+            acesso.exigir("leads.usar")
             historico = self.app.tela("historico")
             historico.ao_mostrar()
             historico.tv.selection_set(iid)
@@ -272,7 +276,8 @@ class TelaDashboard(ttk.Frame):
     def _saudar(self):
         hora = self._agora().hour
         texto = "Bom dia" if 5 <= hora < 12 else "Boa tarde" if 12 <= hora < 18 else "Boa noite"
-        nome = self.pref["nome"] or os.environ.get("USERNAME", "")
+        u = acesso.usuario()
+        nome = u["nome"].split()[0] if u else self.pref["nome"] or os.environ.get("USERNAME", "")
         empresa = self.empresa["nome_fantasia"] or self.empresa["razao_social"]
         self.lb_saudacao.configure(text=f"{texto}{', ' + nome if nome else ''}. Acompanhe seus leads e suas buscas"
                                         f"{' na ' + empresa if empresa else ''}.")

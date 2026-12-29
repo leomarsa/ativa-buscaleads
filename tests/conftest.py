@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import acesso  # noqa: E402
 import busca  # noqa: E402
 import database  # noqa: E402
 
@@ -90,7 +91,10 @@ def motor(monkeypatch):
 @pytest.fixture
 def banco(tmp_path, monkeypatch):
     monkeypatch.setenv("ATIVABUSCALEADS_DADOS", str(tmp_path / "data"))
+    acesso.sair()
+    acesso._erros.clear()
     yield database.inicializar()
+    acesso.sair()
     database.fechar()
 
 

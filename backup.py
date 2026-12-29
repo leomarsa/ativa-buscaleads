@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+import acesso
 import boas_vindas
 import cofre
 import database
@@ -35,7 +36,7 @@ CONTEUDO = (("Leads", "leads"), ("Buscas", "buscas"), ("Números autorizados do 
             ("Mensagens do WhatsApp", "whatsapp_mensagens"),
             ("Listas de empresas", "listas"), ("Permissões do WhatsApp", "whatsapp_permissoes"),
             ("Campanhas", "campanhas"), ("Funil de vendas", "oportunidades"), ("Clientes", "clientes"),
-            ("Pedidos de venda", "pedidos"), ("Produtos", "produtos"), ("Serviços", "servicos"),
+            ("Pedidos de venda", "pedidos"), ("Usuários", "usuarios"), ("Produtos", "produtos"), ("Serviços", "servicos"),
             ("Tarefas do Copiloto IA", "agente_tarefas"), ("Materiais e saudações", "modelos"), ("Configurações", "configuracoes"))
 LIMITE = 2 * 1024 ** 3
 
@@ -207,12 +208,13 @@ def _conferir_banco(dados: bytes) -> dict:
 def importar(p: Pacote) -> dict:
     """Troca os dados atuais pelos do pacote, na thread principal. Se algo falhar, os dados anteriores voltam."""
     anterior, bloqueados = database.fazer_backup("antes_importacao"), permissoes.bloqueados()
-    enviados, decididas = disparos.enviados(), boas_vindas.decididas()
+    enviados, decididas, usuarios = disparos.enviados(), boas_vindas.decididas(), acesso.fotografar()
     try:
         _gravar_banco(p.banco)
         permissoes.manter_bloqueios(bloqueados)         # quem pediu para sair depois do backup continua fora
         disparos.manter_enviados(enviados)              # e quem já recebeu uma campanha não recebe de novo
         boas_vindas.manter_decididas(decididas)         # nem boas-vindas, nem quem foi recusado
+        acesso.manter(usuarios)                         # um backup sem usuários não deixa o programa sem senha
         disparos.recuperar()
         for nome, conteudo in p.imagens.items():
             if not imagens.existe(nome):
