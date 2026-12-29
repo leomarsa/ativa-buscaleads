@@ -74,9 +74,9 @@ class AbaGeral(ttk.Frame):
         cb = ttk.Combobox(f, textvariable=v, values=MODOS, state="readonly", width=16)
         cb.pack(side="left")
         cb.bind("<<ComboboxSelected>>", lambda e: app.layout.escolher(v.get()))
-        f = self._secao("Robô do Copiloto IA", "Fica no menu e avisa quando uma busca ou uma tarefa termina.", lado, 1)
+        f = self._secao("Robô do Copiloto IA", "Fica no canto inferior direito e avisa quando uma busca ou uma tarefa termina.", lado, 1)
         self.v_mascote = tk.BooleanVar(self, app.mascote.visivel())
-        ttk.Checkbutton(f, text="Mostrar o robô no menu", variable=self.v_mascote, command=lambda: (
+        ttk.Checkbutton(f, text="Mostrar o robô", variable=self.v_mascote, command=lambda: (
             database.salvar_config("mascote", int(self.v_mascote.get())), app.mascote.atualizar())).pack(side="left")
         self.bind("<Map>", lambda e: self.v_mascote.set(app.mascote.visivel()))     # também pode ser ocultado pelo menu dele
 

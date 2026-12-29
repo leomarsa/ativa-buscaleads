@@ -300,9 +300,18 @@ def test_mascote(app):
     assert app.tela_atual == "funil" and m.balao is None
     for olhos in ("sorriso", "abertos", "meio", "fechado", "piscada"):
         assert m.desenho.quadro(olhos, (7, 0), 1, 2).height() == m.tamanho + 1
-    app._alternar_lateral()
-    app.update()
-    app.update()
+    def cabe():
+        """O robô e o balão ficam no canto de baixo, à direita, e o robô não cobre as telas."""
+        for _ in range(3):
+            app.update()
+        assert m.winfo_rootx() + m.winfo_width() > app.winfo_rootx() + app.winfo_width() - 20
+        assert m.winfo_rooty() >= app.area.winfo_rooty() + app.area.winfo_height() and m.winfo_height() >= m.tamanho
+        assert m.balao.winfo_rootx() + m.balao.winfo_width() <= m.winfo_rootx() and m.balao.winfo_rooty() + m.balao.winfo_height() <= app.winfo_rooty() + app.winfo_height()
+    m.clicar()
+    cabe()
+    app.minsize(1, 1)
+    app.geometry("1160x600")
+    cabe()
     assert m.desenho.cabeca and m.tamanho
     m.ocultar()
     m.dizer("Oi")

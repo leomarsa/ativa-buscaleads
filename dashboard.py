@@ -100,7 +100,7 @@ class Ranking(tk.Canvas):
 
     def __init__(self, pai):
         self.escala = UI.escala(pai)
-        super().__init__(pai, bg=E.BRANCO, highlightthickness=0, bd=0, height=round(self.ALTURA * self.escala) * 3, width=100)
+        super().__init__(pai, bg=E.BRANCO, highlightthickness=0, bd=0, height=round(self.ALTURA * self.escala) * 2, width=100)
         self.dados = []
         self.bind("<Configure>", lambda e: self._desenhar())
 
@@ -136,7 +136,7 @@ class Semanas(tk.Canvas):
     """Colunas com os leads novos de cada semana."""
 
     def __init__(self, pai):
-        super().__init__(pai, bg=E.BRANCO, highlightthickness=0, bd=0, width=100, height=round(90 * UI.escala(pai)))
+        super().__init__(pai, bg=E.BRANCO, highlightthickness=0, bd=0, width=100, height=round(56 * UI.escala(pai)))
         self.dados = []
         self.bind("<Configure>", lambda e: self._desenhar())
 
@@ -341,7 +341,7 @@ class TelaDashboard(ttk.Frame):
         self.lk_lado.pack(side="right", anchor="n")
         corpo.columnconfigure(0, weight=1)
         corpo.rowconfigure(0, weight=1)
-        self.q_tabela, self.tv = E.tabela_com_rolagem(corpo, self.COLUNAS, 3, ("situacao",), moldura=False, selectmode="browse")
+        self.q_tabela, self.tv = E.tabela_com_rolagem(corpo, self.COLUNAS, 2, ("situacao",), moldura=False, selectmode="browse")
         self.tv.bind("<Double-1>", self._abrir_busca)
         self.tv.bind("<Configure>", lambda e: self._mostrar_recentes(), add="+")
         self.ranking = Ranking(corpo)
